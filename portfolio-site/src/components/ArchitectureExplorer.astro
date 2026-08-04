@@ -1,0 +1,495 @@
+---
+/**
+ * ArchitectureExplorer.astro — Interactive service dependency graph for AETHEL Cloud.
+ *
+ * Renders the typed service catalog (src/data/architecture.ts) as an SVG graph:
+ *  - one column per domain, services stacked vertically
+ *  - curved directed edges for declared dependencies
+ *  - pan / zoom (wheel + drag + buttons)
+ *  - filter by domain, search by name/description
+ *  - click a node for a detail panel; hover to highlight its edges
+ *
+ * The graph is rendered server-side so it works without JavaScript; the client
+ * script progressively enhances it with interaction. Fully self-contained —
+ * no third-party dependencies.
+ */
+import { services, SERVICE_DOMAINS, serviceIndex } from '../data/architecture';
+
+const NODE_W = 176;
+const NODE_H = 48;
+const COL_GAP = 56;
+const ROW_GAP = 24;
+const PAD = 40;
+
+const DOMAIN_COLORS: Record<string, { fill: string; stroke: string }> = {
+  Billing: { fill: '#0c2a3a', stroke: '#38bdf8' },
+  Orders: { fill: '#0c3327', stroke: '#34d399' },
+  Analytics: { fill: '#332b0c', stroke: '#fbbf24' },
+  'AI/ML': { fill: '#33112a', stroke: '#f472b6' },
+  Storage: { fill: '#211233', stroke: '#a78bfa' },
+};
+
+interface Position { x: number; y: number; col: number; row: number; }
+const positions: Record<string, Position> = {};
+const columnCounts: Record<string, number> = {};
+
+SERVICE_DOMAINS.forEach((domain, di) => {
+  const domainServices = services.filter((s) => s.domain === domain);
+  columnCounts[domain] = domainServices.length;
+  domainServices.forEach((s, ri) => {
+    positions[s.id] = { x: di * (NODE_W + COL_GAP), y: ri * (NODE_H + ROW_GAP), col: di, row: ri };
+  });
+});
+
+const width = SERVICE_DOMAINS.length * NODE_W + (SERVICE_DOMAINS.length - 1) * COL_GAP + PAD * 2;
+const maxRows = Math.max(...Object.values(positions).map((p) => p.row), 0);
+const height = (maxRows + 1) * (NODE_H + ROW_GAP) + PAD * 2;
+
+interface Edge { id: string; d: string; source: string; target: string; type: 'sync' | 'async'; topic?: string; }
+const edges: Edge[] = [];
+for (const svc of services) {
+  for (const dep of svc.dependencies) {
+    const src = positions[svc.id];
+    const tgt = positions[dep.target];
+    if (!src || !tgt || !serviceIndex[dep.target]) continue;
+    const sx = src.x + NODE_W / 2;
+    const sy = src.y + NODE_H / 2;
+    const tx = tgt.x + NODE_W / 2;
+    const ty = tgt.y + NODE_H / 2;
+    let d: string;
+    if (tgt.col > src.col) {
+      // left → right: exit right edge, enter left edge
+      const x1 = src.x + NODE_W, y1 = sy, x2 = tgt.x, y2 = ty;
+      d = `M ${x1} ${y1} C ${x1 + 46} ${y1}, ${x2 - 46} ${y2}, ${x2} ${y2}`;
+    } else if (tgt.col < src.col) {
+      // right → left: exit left edge, enter right edge (rare, backwards dep)
+      const x1 = src.x, y1 = sy, x2 = tgt.x + NODE_W, y2 = ty;
+      d = `M ${x1} ${y1} C ${x1 - 46} ${y1}, ${x2 + 46} ${y2}, ${x2} ${y2}`;
+    } else {
+      // same column: top → bottom
+      const y1 = src.y + NODE_H, y2 = tgt.y;
+      d = `M ${sx} ${y1} C ${sx} ${y1 + 22}, ${tx} ${y2 - 22}, ${tx} ${y2}`;
+    }
+    edges.push({ id: `${svc.id}->${dep.target}`, d, source: svc.id, target: dep.target, type: dep.type, topic: dep.topic });
+  }
+}
+
+const totalServices = services.length;
+const syncEdges = edges.filter((e) => e.type === 'sync').length;
+const asyncEdges = edges.filter((e) => e.type === 'async').length;
+
+// Derive the event-flow model: topic → producers (publishers) and consumers (subscribers).
+interface TopicFlow { producers: string[]; consumers: string[]; }
+const topics: Record<string, TopicFlow> = {};
+for (const edge of edges) {
+  if (edge.type !== 'async' || !edge.topic) continue;
+  topics[edge.topic] = topics[edge.topic] ?? { producers: [], consumers: [] };
+  if (!topics[edge.topic].producers.includes(edge.source)) topics[edge.topic].producers.push(edge.source);
+  if (!topics[edge.topic].consumers.includes(edge.target)) topics[edge.topic].consumers.push(edge.target);
+}
+const topicList = Object.keys(topics).sort();
+
+const catalog = JSON.stringify({ services, positions, topics });
+---
+
+<div class="arch-explorer" data-services={catalog}>
+  <!-- Toolbar -->
+  <div class="arch-explorer-toolbar" role="toolbar" aria-label="Architecture explorer controls">
+    <div class="arch-explorer-filters" role="group" aria-label="Filter by domain">
+      <button type="button" class="arch-filter-chip is-active" data-filter="all" aria-pressed="true">All</button>
+      {SERVICE_DOMAINS.map((domain) => (
+        <button type="button" class="arch-filter-chip" data-filter={domain} aria-pressed="false" style="--domain: {DOMAIN_COLORS[domain].stroke};">
+          <span class="arch-filter-dot" aria-hidden="true"></span>{domain}
+        </button>
+      ))}
+    </div>
+    <div class="arch-explorer-controls" role="group" aria-label="Zoom controls">
+      <label class="arch-explorer-search">
+        <span class="sr-only">Search services</span>
+        <input type="search" id="arch-explorer-search" placeholder="Search services…" autocomplete="off">
+      </label>
+      <button type="button" class="arch-zoom-btn" data-zoom="in" aria-label="Zoom in">+</button>
+      <button type="button" class="arch-zoom-btn" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" class="arch-zoom-btn" data-zoom="reset" aria-label="Reset view">⤢</button>
+    </div>
+  </div>
+
+  <!-- View mode toggle + event-flow topic bar -->
+  <div class="arch-explorer-toolbar">
+    <div class="arch-mode-toggle" role="group" aria-label="View mode">
+      <button type="button" class="arch-mode-btn is-active" data-mode="deps" aria-pressed="true">Dependencies</button>
+      <button type="button" class="arch-mode-btn" data-mode="events" aria-pressed="false">Event Flow</button>
+    </div>
+    <div class="arch-topic-bar" id="arch-topic-bar" role="group" aria-label="Filter by Kafka topic" hidden>
+      <button type="button" class="arch-filter-chip is-active" data-topic="all" aria-pressed="true">All events</button>
+      {topicList.map((topic) => (
+        <button type="button" class="arch-filter-chip arch-topic-chip" data-topic={topic} aria-pressed="false">
+          <span class="arch-topic-dot" aria-hidden="true"></span>{topic}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="arch-flow-strip" id="arch-flow-strip" aria-live="polite" hidden></div>
+
+  <div class="arch-explorer-meta">
+    <span>{totalServices} services</span>
+    <span>{SERVICE_DOMAINS.length} domains</span>
+    <span>{edges.length} dependencies</span>
+    <span class="arch-legend" role="img" aria-label="Legend: solid line is a synchronous API call, dashed line is an asynchronous Kafka event">
+      <span class="arch-legend-item"><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke="#38bdf8" stroke-width="2"></line></svg> sync (API)</span>
+      <span class="arch-legend-item"><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4 3"></line></svg> async (Kafka)</span>
+    </span>
+    <span class="arch-explorer-hint">Scroll to zoom · drag to pan · click a service for details</span>
+  </div>
+
+  <!-- Graph -->
+  <div class="arch-explorer-viewport" id="arch-explorer-viewport" tabindex="0" role="application" aria-label="Interactive service dependency graph">
+    <svg class="arch-explorer-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="AETHEL Cloud service dependency graph">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--line-strong, #334155)"></path>
+        </marker>
+      </defs>
+      <g class="arch-explorer-stage">
+        {edges.map((edge) => (
+          <path class={`arch-edge${edge.type === 'async' ? ' is-async' : ''}`} data-edge={edge.id} data-source={edge.source} data-target={edge.target} data-type={edge.type} data-topic={edge.topic ?? ''} d={edge.d} marker-end="url(#arrow)"></path>
+        ))}
+        {services.map((svc) => {
+          const pos = positions[svc.id];
+          const color = DOMAIN_COLORS[svc.domain];
+          return (
+            <g class="arch-node" data-node={svc.id} data-domain={svc.domain} transform={`translate(${pos.x + PAD} ${pos.y + PAD})`} role="button" tabindex="0" aria-label={`${svc.name}, ${svc.domain} service`}>
+              <rect class="arch-node-bg" width={NODE_W} height={NODE_H} rx="8" fill={color.fill} stroke={color.stroke} stroke-width="1.2"></rect>
+              <text class="arch-node-label" x={NODE_W / 2} y={NODE_H / 2 + 4} text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-family="ui-monospace, monospace">{svc.name}</text>
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+    <div class="arch-explorer-noscript" hidden>Enable JavaScript for pan, zoom, filtering, and search.</div>
+  </div>
+
+  <!-- Detail panel -->
+  <aside class="arch-explorer-detail" id="arch-explorer-detail" aria-live="polite" aria-label="Service details">
+    <p class="arch-explorer-detail-empty">Select a service to see its dependencies and dependents.</p>
+  </aside>
+</div>
+
+<script>
+  interface CatalogDependency { target: string; type: 'sync' | 'async'; topic?: string; }
+  interface CatalogService {
+    id: string;
+    name: string;
+    domain: string;
+    description: string;
+    dependencies: CatalogDependency[];
+    docs?: string;
+  }
+  interface CatalogPosition { x: number; y: number; col: number; row: number; }
+  interface CatalogTopicFlow { producers: string[]; consumers: string[]; }
+
+  const root = document.querySelector<HTMLElement>('.arch-explorer');
+  if (!root) throw new Error('Architecture explorer root missing');
+
+  const catalog: { services: CatalogService[]; positions: Record<string, CatalogPosition>; topics: Record<string, CatalogTopicFlow> } =
+    JSON.parse(root.getAttribute('data-services') || '{"services":[],"positions":{},"topics":{}}');
+
+  const viewport = document.getElementById('arch-explorer-viewport') as HTMLElement;
+  const svg = viewport.querySelector<SVGSVGElement>('.arch-explorer-svg');
+  const stage = svg?.querySelector<SVGGElement>('.arch-explorer-stage');
+  const detail = document.getElementById('arch-explorer-detail');
+  const searchInput = document.getElementById('arch-explorer-search') as HTMLInputElement;
+  const flowStrip = document.getElementById('arch-flow-strip');
+  const topicBar = document.getElementById('arch-topic-bar');
+  if (!svg || !stage || !detail || !searchInput || !flowStrip || !topicBar) throw new Error('Explorer DOM incomplete');
+
+  const nodes = Array.from(svg.querySelectorAll<SVGGElement>('.arch-node'));
+  const edges = Array.from(svg.querySelectorAll<SVGPathElement>('.arch-edge'));
+  const nodeById = new Map(nodes.map((n) => [n.getAttribute('data-node'), n]));
+  const edgeByPair = new Map(edges.map((e) => [`${e.getAttribute('data-source')}->${e.getAttribute('data-target')}`, e]));
+
+  // -- Pan / zoom -----------------------------------------------------------
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+  let startTx = 0;
+  let startTy = 0;
+  const MIN_SCALE = 0.5;
+  const MAX_SCALE = 2.5;
+
+  function applyTransform() {
+    stage?.setAttribute('transform', `translate(${tx} ${ty}) scale(${scale})`);
+  }
+
+  function zoomAt(cx: number, cy: number, factor: number) {
+    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
+    const k = next / scale;
+    tx = cx - (cx - tx) * k;
+    ty = cy - (cy - ty) * k;
+    scale = next;
+    applyTransform();
+  }
+
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.12 : 0.89);
+  }, { passive: false });
+
+  svg.addEventListener('mousedown', (e) => {
+    if ((e.target as Element).closest('.arch-node')) return;
+    dragging = true;
+    startX = e.clientX; startY = e.clientY;
+    startTx = tx; startTy = ty;
+    viewport.setPointerCapture?.(e.pointerId);
+  });
+  viewport.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    tx = startTx + (e.clientX - startX);
+    ty = startTy + (e.clientY - startY);
+    applyTransform();
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const rect = svg.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const z = btn.getAttribute('data-zoom');
+      if (z === 'in') zoomAt(cx, cy, 1.25);
+      else if (z === 'out') zoomAt(cx, cy, 0.8);
+      else { scale = 1; tx = 0; ty = 0; applyTransform(); }
+    });
+  });
+
+  // -- View state ------------------------------------------------------------
+  const activeDomains = new Set<string>(['all']);
+  const filterChips = Array.from(document.querySelectorAll<HTMLButtonElement>('.arch-filter-chip[data-filter]'));
+  let mode: 'deps' | 'events' = 'deps';
+  let focusedTopic: string | null = null; // null = all events
+  let selectedId: string | null = null;
+
+  const modeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.arch-mode-btn'));
+  const topicChips = Array.from(document.querySelectorAll<HTMLButtonElement>('.arch-topic-chip'));
+
+  function nodeVisible(domain: string) {
+    return activeDomains.has('all') || activeDomains.has(domain);
+  }
+
+  function nodeInTopic(id: string) {
+    if (!focusedTopic) return true;
+    const t = catalog.topics[focusedTopic];
+    return !!t && (t.producers.includes(id) || t.consumers.includes(id));
+  }
+
+  function renderFlowStrip() {
+    if (mode !== 'events') { flowStrip.hidden = true; return; }
+    if (!focusedTopic || !catalog.topics[focusedTopic]) { flowStrip.hidden = true; return; }
+    const t = catalog.topics[focusedTopic];
+    const chip = (id: string) => `<button type="button" class="arch-flow-node" data-jump="${id}">${id}</button>`;
+    const producers = t.producers.map(chip).join(' ');
+    const consumers = t.consumers.map(chip).join(' ');
+    flowStrip.innerHTML = `
+      <span class="arch-flow-label">Event flow</span>
+      <span class="arch-flow-chain">
+        <span class="arch-flow-producers">${producers}</span>
+        <span class="arch-flow-topic" title="Kafka topic"><span class="arch-topic-dot" aria-hidden="true"></span>${focusedTopic}</span>
+        <span class="arch-flow-consumers">${consumers}</span>
+      </span>
+      <span class="arch-flow-caption">${t.producers.length} producer${t.producers.length === 1 ? '' : 's'} → ${t.consumers.length} consumer${t.consumers.length === 1 ? '' : 's'}</span>`;
+    flowStrip.hidden = false;
+  }
+
+  // -- Unified view ----------------------------------------------------------
+  function applyViews() {
+    const query = searchInput.value.trim().toLowerCase();
+    const isEvents = mode === 'events';
+
+    for (const node of nodes) {
+      const svc = catalog.services.find((s) => s.id === node.getAttribute('data-node'));
+      const id = node.getAttribute('data-node') || '';
+      const domain = node.getAttribute('data-domain') || '';
+      const visible = nodeVisible(domain);
+      const matchesQuery = !query || !svc || (svc.name + ' ' + svc.domain + ' ' + svc.description).toLowerCase().includes(query);
+      const inTopic = isEvents ? nodeInTopic(id) : true;
+      const selected = id === selectedId;
+      node.classList.toggle('is-hidden', !visible);
+      node.classList.toggle('is-dimmed', visible && !selected && (!matchesQuery || (isEvents && !inTopic)));
+      node.classList.toggle('is-focused', isEvents && focusedTopic !== null && visible && matchesQuery && inTopic);
+      node.classList.toggle('is-selected', selected);
+    }
+
+    for (const edge of edges) {
+      const s = edge.getAttribute('data-source') || '';
+      const t = edge.getAttribute('data-target') || '';
+      const type = edge.getAttribute('data-type');
+      const eTopic = edge.getAttribute('data-topic') || '';
+      const sNode = nodeById.get(s);
+      const tNode = nodeById.get(t);
+      const sVisible = !!sNode && !sNode.classList.contains('is-hidden');
+      const tVisible = !!tNode && !tNode.classList.contains('is-hidden');
+      const relatedToSelection = selectedId !== null && (s === selectedId || t === selectedId);
+      const edgeInTopic = !focusedTopic || eTopic === focusedTopic;
+
+      edge.classList.toggle('is-hidden', !sVisible || !tVisible || (isEvents && type === 'sync'));
+      if (edge.classList.contains('is-hidden')) continue;
+      edge.classList.toggle('is-related', relatedToSelection);
+      if (isEvents) {
+        edge.classList.toggle('is-dimmed', type === 'async' && !edgeInTopic && !relatedToSelection);
+        edge.classList.toggle('is-focused', type === 'async' && focusedTopic !== null && edgeInTopic);
+      } else {
+        edge.classList.toggle('is-dimmed', false);
+        edge.classList.toggle('is-focused', false);
+      }
+    }
+    renderFlowStrip();
+  }
+
+  // -- Mode toggle -----------------------------------------------------------
+  function setActiveBtn(el: HTMLElement, active: boolean) {
+    el.classList.toggle('is-active', active);
+    el.setAttribute('aria-pressed', String(active));
+  }
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = (btn.getAttribute('data-mode') === 'events') ? 'events' : 'deps';
+      modeBtns.forEach((b) => setActiveBtn(b, b === btn));
+      root.classList.toggle('is-event-flow', mode === 'events');
+      topicBar.hidden = mode !== 'events';
+      if (mode === 'deps') {
+        focusedTopic = null;
+        topicChips.forEach((c) => setActiveBtn(c, false));
+        const all = document.querySelector<HTMLButtonElement>('[data-topic="all"]');
+        all?.setAttribute('aria-pressed', 'true');
+        all?.classList.add('is-active');
+      }
+      applyViews();
+    });
+  });
+
+  // -- Topic focus -----------------------------------------------------------
+  topicChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const t = chip.getAttribute('data-topic') || '';
+      const isActive = chip.classList.contains('is-active');
+      setActiveBtn(chip, !isActive);
+      focusedTopic = isActive ? null : t;
+      topicChips.forEach((c) => { if (c !== chip) setActiveBtn(c, false); });
+      const all = document.querySelector<HTMLButtonElement>('[data-topic="all"]');
+      all?.classList.toggle('is-active', focusedTopic === null);
+      all?.setAttribute('aria-pressed', String(focusedTopic === null));
+      applyViews();
+    });
+  });
+
+  // -- Domain filter + search ------------------------------------------------
+  filterChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const f = chip.getAttribute('data-filter') || 'all';
+      if (f === 'all') {
+        activeDomains.clear(); activeDomains.add('all');
+        filterChips.forEach((c) => setActiveBtn(c, c === chip));
+      } else {
+        activeDomains.delete('all');
+        const isActive = chip.classList.contains('is-active');
+        setActiveBtn(chip, !isActive);
+        if (isActive) activeDomains.delete(f);
+        else activeDomains.add(f);
+        const all = document.querySelector<HTMLButtonElement>('[data-filter="all"]');
+        all?.classList.toggle('is-active', activeDomains.size === 0);
+        all?.setAttribute('aria-pressed', String(activeDomains.size === 0));
+        if (activeDomains.size === 0) activeDomains.add('all');
+      }
+      applyViews();
+    });
+  });
+
+  searchInput.addEventListener('input', applyViews);
+
+  // -- Selection & detail ----------------------------------------------------
+  const detailByService = (svc: CatalogService) => {
+    const deps = svc.dependencies
+      .map((d) => ({ ...d, svc: catalog.services.find((s) => s.id === d.target) }))
+      .filter((d) => d.svc) as Array<CatalogDependency & { svc: CatalogService }>;
+    const dependents = catalog.services.filter((s) => s.dependencies.some((d) => d.target === svc.id));
+    const depsList = deps.length
+      ? deps.map((d) => `<li>
+          <button type="button" class="arch-detail-link" data-jump="${d.target}">${d.target}</button>
+          <span class="arch-detail-type arch-detail-type-${d.type}" title="${d.type === 'async' ? `Kafka topic: ${d.topic ?? ''}` : 'Synchronous API call'}">${d.type === 'async' ? 'event' : 'sync'}</span>
+          ${d.type === 'async' && d.topic ? `<code class="arch-detail-topic">${d.topic}</code>` : ''}
+        </li>`).join('')
+      : '<li>No declared dependencies</li>';
+    const depsByList = dependents.length
+      ? dependents.map((d) => `<li><button type="button" class="arch-detail-link" data-jump="${d.id}">${d.id}</button></li>`).join('')
+      : '<li>Nothing depends on this service</li>';
+    const docs = svc.docs ? `<a class="arch-detail-docs" href="${svc.docs}">Read the documentation →</a>` : '';
+    return `
+      <div class="arch-detail-header" style="--domain-color: var(--domain-${svc.domain});">
+        <span class="arch-detail-domain">${svc.domain}</span>
+        <h3 class="arch-detail-name">${svc.name}</h3>
+      </div>
+      <p class="arch-detail-desc">${svc.description}</p>
+      <div class="arch-detail-cols">
+        <div>
+          <h4>Depends on</h4>
+          <ul>${depsList}</ul>
+        </div>
+        <div>
+          <h4>Depended on by</h4>
+          <ul>${depsByList}</ul>
+        </div>
+      </div>
+      ${docs}
+    `;
+  };
+
+  function selectNode(id: string | null) {
+    selectedId = id;
+    applyViews();
+    if (!id) { detail.innerHTML = '<p class="arch-explorer-detail-empty">Select a service to see its dependencies and dependents.</p>'; return; }
+    const svc = catalog.services.find((s) => s.id === id);
+    detail.innerHTML = svc ? detailByService(svc) : '';
+  }
+
+  nodes.forEach((node) => {
+    const id = node.getAttribute('data-node') as string;
+    node.addEventListener('click', () => selectNode(id === selectedId ? null : id));
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNode(id === selectedId ? null : id); }
+      if (e.key === 'Escape') selectNode(null);
+    });
+    node.addEventListener('mouseenter', () => {
+      for (const edge of edges) {
+        const related = edge.getAttribute('data-source') === id || edge.getAttribute('data-target') === id;
+        edge.classList.toggle('is-hover', related);
+      }
+    });
+    node.addEventListener('mouseleave', () => {
+      for (const edge of edges) edge.classList.remove('is-hover');
+    });
+  });
+
+  // Jump links (detail panel + flow strip) — select a service
+  [detail, flowStrip].forEach((container) => {
+    container.addEventListener('click', (e) => {
+      const jump = (e.target as HTMLElement).closest<HTMLElement>('[data-jump]');
+      if (!jump) return;
+      const id = jump.getAttribute('data-jump');
+      if (!id) return;
+      selectNode(id);
+      nodeById.get(id)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { selectNode(null); focusedTopic = null; applyViews(); }
+  });
+
+  applyViews();
+</script>

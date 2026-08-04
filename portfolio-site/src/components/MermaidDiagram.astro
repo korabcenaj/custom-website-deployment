@@ -1,0 +1,208 @@
+---
+/**
+ * MermaidDiagram.astro — Reusable Mermaid v11 client-side renderer.
+ *
+ * Two modes:
+ *   1. Explicit: <MermaidDiagram definition="graph TD\n  A-->B" />
+ *      Renders a single diagram from the `definition` prop.
+ *
+ *   2. Auto-render: include <MermaidDiagram /> on any page containing
+ *      ```mermaid code blocks (e.g. MDX blog posts). The script finds
+ *      all `pre code.language-mermaid` elements and renders them in-place.
+ *
+ * Mermaid is loaded from CDN (v11) for maximum compatibility and full
+ * feature support. The dark theme matches the site design system.
+ *
+ * Astro deduplicates identical <script> blocks, so multiple instances
+ * on one page only emit the initialisation once.
+ */
+interface Props {
+  definition?: string;
+  id?: string;
+}
+const { definition, id } = Astro.props;
+const diagramId = id ?? `mermaid-${Math.random().toString(36).slice(2, 10)}`;
+---
+
+{definition ? (
+  <div class="mermaid-diagram" id={diagramId} data-definition={definition}>
+    <noscript><pre>{definition}</pre></noscript>
+  </div>
+) : null}
+
+<script>
+  let initialised = false;
+  let mermaidLib: any = null;
+
+  function escapeHtml(value: string): string {
+    return value.replace(/[&<>"]/g, (ch) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] ?? ch
+    ));
+  }
+
+  function failureMarkup(def: string): string {
+    return `<div class="mermaid-fallback" role="img" aria-label="Diagram could not be rendered">
+      <p>Diagram could not be rendered (CDN unavailable).</p>
+      <pre>${escapeHtml(def)}</pre>
+    </div>`;
+  }
+
+  function loadingMarkup(def: string): string {
+    return `<div class="mermaid-loading" role="status" aria-live="polite">
+      <span class="mermaid-loading-spinner" aria-hidden="true"></span>
+      <span>Rendering diagram…</span>
+      <pre class="mermaid-loading-source">${escapeHtml(def)}</pre>
+    </div>`;
+  }
+
+  function getConfig() {
+    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    if (prefersLight) {
+      return {
+        startOnLoad: false,
+        theme: 'base',
+        themeVariables: {
+          background: '#ffffff',
+          primaryColor: '#e0f2fe',
+          primaryTextColor: '#0f172a',
+          primaryBorderColor: '#0284c7',
+          lineColor: '#64748b',
+          secondaryColor: '#f1f5f9',
+          tertiaryColor: '#f8fafc',
+          fontSize: '14px',
+        },
+        flowchart: { htmlLabels: true, curve: 'basis' },
+        sequence: { actorFontSize: '14px', noteFontSize: '13px' },
+      };
+    }
+    return {
+      startOnLoad: false,
+      theme: 'dark',
+      themeVariables: {
+        background: '#050914',
+        primaryColor: '#0f2a47',
+        primaryTextColor: '#f8fafc',
+        primaryBorderColor: '#38bdf8',
+        lineColor: '#38bdf8',
+        secondaryColor: '#0a1120',
+        tertiaryColor: '#0f172a',
+        fontSize: '14px',
+      },
+      flowchart: { htmlLabels: true, curve: 'basis' },
+      sequence: { actorFontSize: '14px', noteFontSize: '13px' },
+    };
+  }
+
+  async function renderDiagrams() {
+    if (initialised) return;
+    initialised = true;
+
+    try {
+      // Dynamic import so a CDN failure is catchable and can render a fallback.
+      const module = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      mermaidLib = module.default ?? module;
+      mermaidLib.initialize(getConfig());
+    } catch {
+      // CDN unreachable: leave a visible fallback on every diagram.
+      document.querySelectorAll<HTMLDivElement>('.mermaid-diagram[data-definition]').forEach((el) => {
+        const def = el.getAttribute('data-definition') ?? '';
+        el.innerHTML = failureMarkup(def);
+      });
+      document.querySelectorAll('pre code.language-mermaid, pre[data-language="mermaid"]').forEach((el) => {
+        const pre = (el as HTMLElement).closest('pre') ?? (el as HTMLElement);
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mermaid-diagram';
+        wrapper.innerHTML = failureMarkup(pre.textContent ?? '');
+        pre.replaceWith(wrapper);
+      });
+      return;
+    }
+
+    // 1. Render explicit <MermaidDiagram definition="..." /> containers
+    const explicit = document.querySelectorAll<HTMLDivElement>('.mermaid-diagram[data-definition]');
+    for (const el of explicit) {
+      if (el.querySelector('svg')) continue;
+      const def = el.getAttribute('data-definition') ?? '';
+      el.innerHTML = loadingMarkup(def);
+      try {
+        const { svg } = await mermaidLib.render(
+          `mermaid-${Math.random().toString(36).slice(2, 10)}`,
+          def,
+        );
+        el.innerHTML = svg;
+      } catch {
+        el.innerHTML = `<pre class="mermaid-error">${def}</pre>`;
+      }
+    }
+
+    // 2. Auto-render MDX/markdown ```mermaid code blocks. Two markup forms:
+    //    - Shiki-rendered markdown: <pre data-language="mermaid"><code>
+    //    - hand-written AETHEL pages: <pre><code class="language-mermaid">
+    const mermaidBlocks = Array.from(
+      document.querySelectorAll<HTMLElement>('pre[data-language="mermaid"], pre code.language-mermaid'),
+    ).map((el) => {
+      // Normalise to the <pre> element in both cases.
+      return el.matches('pre') ? el : (el.closest('pre') as HTMLElement);
+    });
+
+    for (const pre of mermaidBlocks) {
+      if (!pre) continue;
+      if (pre.closest('.mermaid-diagram')) continue;
+      const def = pre.textContent ?? '';
+      const wrapper = document.createElement('div');
+      wrapper.className = 'mermaid-diagram';
+      wrapper.innerHTML = loadingMarkup(def);
+      pre.replaceWith(wrapper);
+      try {
+        const { svg } = await mermaidLib.render(
+          `mermaid-${Math.random().toString(36).slice(2, 10)}`,
+          def,
+        );
+        wrapper.innerHTML = svg;
+      } catch {
+        wrapper.innerHTML = `<pre class="mermaid-error">${def}</pre>`;
+      }
+    }
+  }
+
+  renderDiagrams();
+</script>
+
+<style>
+  .mermaid-loading,
+  .mermaid-fallback {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    color: var(--muted, #94a3b8);
+    font-size: 0.875rem;
+  }
+
+  .mermaid-loading-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--line-strong, rgba(56, 189, 248, 0.35));
+    border-top-color: var(--accent, #38bdf8);
+    border-radius: 50%;
+    animation: mermaid-spin 0.8s linear infinite;
+    flex: none;
+  }
+
+  @keyframes mermaid-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .mermaid-fallback pre,
+  .mermaid-loading-source {
+    max-width: 100%;
+    overflow-x: auto;
+    font-family: var(--mono, monospace);
+    font-size: 0.8rem;
+    background: var(--panel, rgba(12, 20, 37, 0.65));
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.07));
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin: 0.5rem 0 0;
+  }
+</style>

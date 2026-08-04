@@ -1,0 +1,198 @@
+---
+title: "Building AETHEL Cloud: From 15 to 50 Microservices"
+description: "How we designed the service decomposition strategy, GitOps adoption, and platform engineering foundations that took AETHEL from a monolithic core to 50 independent microservices over 18 months."
+date: 2026-01-15
+author: "Korab Cenaj"
+categories: ["Platform Engineering", "Architecture"]
+tags: ["Kubernetes", "GitOps", "Microservices", "Terraform", "ArgoCD", "DDD"]
+series: "Building AETHEL Cloud"
+seriesOrder: 1
+featured: true
+readingTime: 12
+---
+
+> **Note:** AETHEL Cloud is a fictional enterprise platform created for educational purposes and to demonstrate Platform Engineering, Infrastructure, DevOps, Cloud Architecture and SRE practices. The service counts, deployment frequency, and recovery figures in this article are illustrative, not claims of production operation.
+
+When we started AETHEL Cloud, we had a monolithic application core — roughly 15 services
+glued together with shared databases, tight coupling, and a deployment model that required
+coordinated releases across every team. Fourteen months later, we run 50 independent
+microservices on three cloud providers, deploy roughly 40 times per day, and recover from
+region failures in 42 seconds. This post explains the decisions that made that possible.
+
+## Why Decompose at All
+
+The push to decompose wasn't ideological. It was operational. Every time we wanted to scale
+the order-processing service for a promotional campaign, we had to scale the entire
+application. Every time we updated the authentication library, every team was blocked
+waiting for the new version to propagate. And when any component crashed, the entire
+platform degraded.
+
+The deciding factor was **deployment coupling**. When three separate teams couldn't deploy
+independently on the same day because of a shared database migration, we knew we had to act.
+
+## Defining Boundaries with Domain-Driven Design
+
+The first step wasn't writing code — it was mapping the domain. We ran a series of
+[Event Storming](https://www.eventstorming.com/) workshops over three weeks, involving
+engineers, product managers, and domain experts. The output was a set of **bounded contexts**
+that became the blueprint for our service decomposition:
+
+| Bounded Context | Services | Primary Datastore |
+|:---|:---|:---|
+| Identity | `auth-service`, `session-service` | PostgreSQL |
+| Orders | `order-api`, `order-processor`, `fulfilment` | PostgreSQL + Kafka |
+| Billing | `billing-api`, `invoice-service`, `payment-gateway` | PostgreSQL |
+| Notifications | `email-service`, `sms-service`, `webhook-dispatcher` | Redis + Kafka |
+| Analytics | `event-collector`, `pipeline-service`, `report-api` | ClickHouse + Kafka |
+| Infrastructure | `config-service`, `feature-flags`, `audit-log` | PostgreSQL |
+
+Each bounded context became an **autonomous deployment unit** — it owns its schema,
+its data, and its API contract. No cross-context direct database access.
+
+## The Strangler Fig Pattern
+
+We couldn't rewrite everything at once. Instead, we used the
+[Strangler Fig pattern](https://martinfowler.com/bliki/StranglerFigApplication.html):
+route traffic through a facade, extract services one bounded context at a time, and
+decommission the corresponding monolith code when the new service is stable.
+
+The extraction sequence mattered enormously. We started with the **least coupled** bounded
+contexts first — notifications and analytics — because they could be extracted without
+touching the order flow. Once those were stable and load-tested, we tackled the more
+load-bearing identity and billing contexts.
+
+```
+Before: Monolith → PostgreSQL (shared)
+                 → Redis (shared)
+
+During: API Gateway → Monolith (shrinking)
+                   → auth-service (extracted)
+                   → notification-service (extracted)
+
+After:  Gateway API → [50 independent services]
+                    → [per-service databases]
+```
+
+## GitOps Adoption: Why ArgoCD App-of-Apps
+
+Once we had independent services, we needed a way to manage 50 deployments without losing
+our minds. Imperative `kubectl apply` pipelines don't scale — they're stateful, order-dependent,
+and invisible to auditing.
+
+We adopted **GitOps with ArgoCD** using the
+[App-of-Apps pattern](https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/).
+A root ArgoCD Application watches our `gitops/apps/` directory in the platform repository.
+Any folder added there automatically becomes a managed application:
+
+```yaml
+# gitops/apps/order-processor/application.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: order-processor
+  namespace: argocd
+spec:
+  project: aethel-production
+  source:
+    repoURL: https://gitea.internal/aethel/platform
+    path: services/order-processor/helm
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: orders
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+```
+
+This means adding a new microservice is a **pull request** — not a pipeline change,
+not a Terraform apply, not a manual Kubernetes operation.
+
+## Standardising the Helm Chart
+
+With 50 services, chart drift is a real risk. We built a single **opinionated base Helm chart**
+that every service inherits from via Helm library charts. It encodes our standards:
+
+- Mandatory resource requests and limits
+- HorizontalPodAutoscaler with KEDA fallback
+- PodDisruptionBudget (minimum 1 available)
+- NetworkPolicy (deny-all default, explicit allow)
+- OpenTelemetry sidecar injection annotation
+- Liveness and readiness probe templates
+
+Services override only what they need to. The base chart handles everything else.
+
+## Platform Team Structure
+
+Our three-person Platform Team supports 8 product teams. The structure that works:
+
+1. **Golden Path** — A curated set of tools, templates, and patterns that "just work". Teams
+   following the Golden Path get automatic CI pipelines, dashboards, alerts, and runbooks.
+
+2. **Self-service via Backstage** — Database creation, Kafka topic provisioning, certificate
+   requests, and namespace creation are all self-service through the Internal Developer Portal.
+   Platform Team approval is not in the critical path.
+
+3. **Paved Road, not guardrails** — Teams can deviate from the Golden Path, but they own the
+   consequences. We don't block non-standard choices; we just don't support them at the same SLA.
+
+## What the Mermaid Diagram Looks Like
+
+```mermaid
+flowchart LR
+    subgraph Before["Monolith (18 months ago)"]
+      M["Application\nMonolith"]
+      DB_M[("Shared\nPostgreSQL")]
+      M --- DB_M
+    end
+
+    subgraph After["AETHEL Cloud (today)"]
+      GW["Cloudflare Edge\n+ Gateway API"]
+
+      subgraph Orders
+        O1["order-api"]
+        O2["order-processor"]
+        O3["fulfilment"]
+      end
+
+      subgraph Billing
+        B1["billing-api"]
+        B2["invoice-service"]
+      end
+
+      subgraph Notifications
+        N1["email-service"]
+        N2["webhook-dispatcher"]
+      end
+
+      DB_O[("Orders\nPostgreSQL")]
+      DB_B[("Billing\nPostgreSQL")]
+      KF[("Kafka")]
+
+      GW --> Orders
+      GW --> Billing
+      Orders --> KF
+      KF --> Notifications
+      Orders --- DB_O
+      Billing --- DB_B
+    end
+```
+
+## Lessons Learned
+
+**What worked:**
+- Starting decomposition from the least-coupled contexts (notifications, analytics)
+- Making everything GitOps-first before it was tempting to hack a `kubectl apply` pipeline
+- Building the internal platform library chart before the 20th service, not the 50th
+
+**What we'd do differently:**
+- Event Storming should happen before the first line of extraction code, not during it
+- API versioning contracts need to be enforced from day one — we retrofitted this and it hurt
+- Database-per-service needs a service mesh or explicit network policy to prevent accidental
+  cross-service queries (which can silently happen when teams share a Kubernetes namespace)
+
+The next part of this series covers how we set up Cilium Cluster Mesh to connect our three
+cloud provider clusters without a service mesh overlay.

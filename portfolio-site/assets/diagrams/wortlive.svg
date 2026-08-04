@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 560" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">WortLive language-learning overlay architecture</title>
+  <desc id="diagram-desc">Android media capture sends ordered audio frames over an authenticated WebSocket to a local speech worker, which returns timed captions to an on-device overlay. Backpressure and recovery controls bound the stream.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, ui-sans-serif, system-ui, sans-serif; fill: #0f172a; }
+      .heading { font-size: 22px; font-weight: 800; }
+      .label { font-size: 17px; font-weight: 750; }
+      .detail { font-size: 14px; fill: #475569; }
+      .boundary { fill: #f8fafc; stroke: #64748b; stroke-width: 2; }
+      .android { fill: #e0f2fe; stroke: #0284c7; stroke-width: 2; }
+      .worker { fill: #dcfce7; stroke: #15803d; stroke-width: 2; }
+      .control { fill: #fef3c7; stroke: #b45309; stroke-width: 2; }
+      .flow { fill: none; stroke: #334155; stroke-width: 3; marker-end: url(#arrow); }
+      .return { fill: none; stroke: #7c3aed; stroke-width: 3; marker-end: url(#purple-arrow); }
+      .hint { font-size: 13px; font-weight: 700; fill: #334155; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+    <marker id="purple-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+
+  <rect width="1320" height="560" rx="24" fill="#ffffff"/>
+  <text x="48" y="48" class="heading">WortLive — bounded, local-first speech pipeline</text>
+
+  <rect x="40" y="78" width="770" height="432" rx="18" class="boundary"/>
+  <text x="68" y="112" class="label">Android / DeX device</text>
+
+  <rect x="72" y="150" width="200" height="112" rx="14" class="android"/>
+  <text x="172" y="184" text-anchor="middle" class="label">MediaProjection</text>
+  <text x="172" y="210" text-anchor="middle" class="detail">Playback audio only</text>
+  <text x="172" y="232" text-anchor="middle" class="detail">No microphone permission</text>
+
+  <rect x="326" y="150" width="200" height="112" rx="14" class="android"/>
+  <text x="426" y="184" text-anchor="middle" class="label">Capture service</text>
+  <text x="426" y="210" text-anchor="middle" class="detail">PCM frames + sequence</text>
+  <text x="426" y="232" text-anchor="middle" class="detail">Lifecycle recovery</text>
+
+  <rect x="580" y="150" width="200" height="112" rx="14" class="control"/>
+  <text x="680" y="184" text-anchor="middle" class="label">Stream controls</text>
+  <text x="680" y="210" text-anchor="middle" class="detail">Authenticated session</text>
+  <text x="680" y="232" text-anchor="middle" class="detail">Queue + backpressure</text>
+
+  <rect x="326" y="344" width="454" height="116" rx="14" class="android"/>
+  <text x="553" y="380" text-anchor="middle" class="label">Caption overlay</text>
+  <text x="553" y="406" text-anchor="middle" class="detail">Ordered timed text, language controls, reconnect state</text>
+  <text x="553" y="430" text-anchor="middle" class="detail">CSV review export remains on the device</text>
+
+  <rect x="862" y="78" width="418" height="432" rx="18" class="boundary"/>
+  <text x="890" y="112" class="label">User-managed speech worker</text>
+
+  <rect x="900" y="150" width="342" height="112" rx="14" class="worker"/>
+  <text x="1071" y="184" text-anchor="middle" class="label">WebSocket + VAD</text>
+  <text x="1071" y="210" text-anchor="middle" class="detail">Session validation and speech segmentation</text>
+  <text x="1071" y="232" text-anchor="middle" class="detail">Local network boundary</text>
+
+  <rect x="900" y="344" width="342" height="116" rx="14" class="worker"/>
+  <text x="1071" y="380" text-anchor="middle" class="label">Faster Whisper</text>
+  <text x="1071" y="406" text-anchor="middle" class="detail">Transcription with sequence-aware results</text>
+  <text x="1071" y="430" text-anchor="middle" class="detail">Model and compute stay operator-controlled</text>
+
+  <path d="M272 206 H326" class="flow"/>
+  <path d="M526 206 H580" class="flow"/>
+  <path d="M780 206 H900" class="flow"/>
+  <path d="M1071 262 V344" class="flow"/>
+  <path d="M900 402 H780" class="return"/>
+  <text x="839" y="192" text-anchor="middle" class="hint">audio frames</text>
+  <text x="838" y="388" text-anchor="middle" class="hint">timed captions</text>
+
+  <rect x="72" y="344" width="200" height="116" rx="14" class="control"/>
+  <text x="172" y="380" text-anchor="middle" class="label">Explicit consent</text>
+  <text x="172" y="406" text-anchor="middle" class="detail">Capture permission</text>
+  <text x="172" y="430" text-anchor="middle" class="detail">Stop / retry controls</text>
+  <path d="M272 402 H326" class="flow"/>
+</svg>

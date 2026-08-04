@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HashiConf 2024 — Terraform at Enterprise Scale</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="slide-body">
+  <section class="slide">
+    <p class="slide-kicker">HashiConf 2024 · Infrastructure</p>
+    <h1>Terraform at Enterprise Scale</h1>
+    <p>Managing Terraform across multiple cloud providers and teams: module registries, state management strategies, policy-as-code, and CI/CD integration.</p>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Agenda</p>
+    <h2>What we will cover</h2>
+    <ul>
+      <li>Scaling Terraform across teams</li>
+      <li>Module structure and registries</li>
+      <li>State management that stays safe</li>
+      <li>Policy-as-code with Sentinel</li>
+      <li>CI/CD for infrastructure changes</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Scale</p>
+    <h2>When Terraform stops scaling</h2>
+    <ul>
+      <li>One giant state, many teams → plan conflicts and slow applies</li>
+      <li>Duplicated code across environments → drift</li>
+      <li>No review of plan output → surprise changes in production</li>
+    </ul>
+    <div class="callout warn">The failure mode of Terraform at scale is organisational, not technical.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Modules</p>
+    <h2>Modules and registries</h2>
+    <ul>
+      <li>Focused modules: network, kubernetes, observability</li>
+      <li>A private registry with semantic versions</li>
+      <li>Root modules per environment compose the children</li>
+    </ul>
+    <pre><code>modules/
+  network/   # VPCs, subnets, gateways
+  kubernetes/# clusters, node pools
+  observability/ # dashboards, alerts, sinks</code></pre>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">State</p>
+    <h2>State that stays safe</h2>
+    <ul>
+      <li>Remote backend with locking and encryption</li>
+      <li>State per environment, not one giant blob</li>
+      <li>Versioning and soft-delete protect production state</li>
+      <li>Least-privilege access to the state bucket</li>
+    </ul>
+    <div class="callout ok">State is a database. Treat it like one.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Policy</p>
+    <h2>Policy-as-code with Sentinel</h2>
+    <pre><code># enforce required tags on every resource
+main = all tfplan.resources as _, r {
+  all r.applied as _, attr {
+    attr.tags is not null and attr.tags.env != ""
+  }
+}</code></pre>
+    <ul>
+      <li>Enforce naming, tags, regions, and instance sizing</li>
+      <li>Policies block plans, not just alert afterwards</li>
+      <li>Policy libraries reviewed like code</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">CI/CD</p>
+    <h2>CI/CD for infrastructure</h2>
+    <ol>
+      <li>Format + validate on every PR</li>
+      <li>Plan in the PR — the diff is the review artifact</li>
+      <li>Apply only after merge, from main, with audit trail</li>
+      <li>Pin providers; commit the lock file</li>
+    </ol>
+    <pre><code>terraform fmt -check
+terraform validate
+terraform plan -out=tfplan
+# review gate
+terraform apply tfplan</code></pre>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Lessons</p>
+    <h2>Lessons learned</h2>
+    <ul>
+      <li>Review the plan, not the config — the plan is the truth</li>
+      <li>Ownership boundaries prevent merge wars</li>
+      <li>Cost guardrails and budgets catch drift early</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Thank you</p>
+    <h2>If the plan cannot be reviewed, it should not be applied.</h2>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>HashiConf 2024</span></div>
+  </section>
+</body>
+</html>

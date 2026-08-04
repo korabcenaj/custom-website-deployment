@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Korab Cenaj - Engineering Blog</title>
+  <subtitle>Technical writing on platform engineering, reliability, and operations.</subtitle>
+  <link href="https://korab.space/atom.xml" rel="self"/>
+  <link href="https://korab.space/engineering/blog/"/>
+  <id>https://korab.space/engineering/blog/</id>
+  <updated>2026-07-23T00:00:00.000Z</updated>
+  <entry>
+    <title>When split DNS made a Firebase site appear offline</title>
+    <link href="https://korab.space/engineering/blog/split-dns-firebase-outage/"/>
+    <id>https://korab.space/engineering/blog/split-dns-firebase-outage/</id>
+    <updated>2026-07-23T00:00:00.000Z</updated>
+    <summary><![CDATA[A real troubleshooting case in which an over-broad Unbound split-DNS redirect sent tailnet clients to a private Caddy listener instead of a healthy Firebase site.]]></summary>
+    <author><name>Korab Cenaj</name></author>
+  </entry>
+  <entry>
+    <title>Why kubectl drain is not enough</title>
+    <link href="https://korab.space/engineering/blog/why-kubectl-drain-is-not-enough/"/>
+    <id>https://korab.space/engineering/blog/why-kubectl-drain-is-not-enough/</id>
+    <updated>2026-07-18T00:00:00.000Z</updated>
+    <summary><![CDATA[A Kubernetes maintenance model for eviction, placement, endpoints, storage, etcd quorum, and return-to-service checks.]]></summary>
+    <author><name>Korab Cenaj</name></author>
+  </entry>
+  <entry>
+    <title>Backup completion does not prove recoverability</title>
+    <link href="https://korab.space/engineering/blog/backup-does-not-prove-recoverability/"/>
+    <id>https://korab.space/engineering/blog/backup-does-not-prove-recoverability/</id>
+    <updated>2026-07-12T00:00:00.000Z</updated>
+    <summary><![CDATA[Why a Kubernetes backup artifact is only the first step toward recoverability, from upload verification and archive inspection to application recovery drills.]]></summary>
+    <author><name>Korab Cenaj</name></author>
+  </entry>
+  <entry>
+    <title>Tracing DNS to Pod in Kubernetes</title>
+    <link href="https://korab.space/engineering/blog/tracing-dns-to-pod/"/>
+    <id>https://korab.space/engineering/blog/tracing-dns-to-pod/</id>
+    <updated>2026-07-05T00:00:00.000Z</updated>
+    <summary><![CDATA[Trace DNS, load balancing, ingress, Service, EndpointSlice, policy, TLS, pod, and application checks in order.]]></summary>
+    <author><name>Korab Cenaj</name></author>
+  </entry>
+  <entry>
+    <title>How to review the engineering evidence</title>
+    <link href="https://korab.space/engineering/blog/engineering-evidence/"/>
+    <id>https://korab.space/engineering/blog/engineering-evidence/</id>
+    <updated>2026-06-28T00:00:00.000Z</updated>
+    <summary><![CDATA[A guided path through platform, request-routing, recovery, and lifecycle evidence.]]></summary>
+    <author><name>Korab Cenaj</name></author>
+  </entry>
+  <entry>
+    <title>Cilium eBPF + WireGuard: Building a Zero-Trust Multi-Cloud Mesh</title>
+    <link href="https://korab.space/engineering/blog/cilium-ebpf-wireguard-mesh/"/>
+    <id>https://korab.space/engineering/blog/cilium-ebpf-wireguard-mesh/</id>
+    <updated>2026-03-20T00:00:00.000Z</updated>
+    <summary><![CDATA[How AETHEL Cloud connects GCP GKE, AWS EKS, and OCI OKE using Cilium Cluster Mesh with WireGuard encryption — achieving zero-trust east-west traffic without a service mesh overlay.]]></summary>
+    <author><name>Korab Cenaj</name></author>
+  </entry>
+  <entry>
+    <title>Gateway API in Production: Migrating from Nginx Ingress</title>
+    <link href="https://korab.space/engineering/blog/kubernetes-gateway-api-production/"/>
+    <id>https://korab.space/engineering/blog/kubernetes-gateway-api-production/</id>
+    <updated>2026-02-28T00:00:00.000Z</updated>
+    <summary><![CDATA[A hands-on migration guide covering HTTPRoute, GRPCRoute, ReferenceGrant, and the operational differences between the legacy Ingress resource and the Kubernetes Gateway API.]]></summary>
+    <author><name>Korab Cenaj</name></author>
+  </entry>
+  <entry>
+    <title>Building AETHEL Cloud: From 15 to 50 Microservices</title>
+    <link href="https://korab.space/engineering/blog/building-aethel-cloud-part-1/"/>
+    <id>https://korab.space/engineering/blog/building-aethel-cloud-part-1/</id>
+    <updated>2026-01-15T00:00:00.000Z</updated>
+    <summary><![CDATA[How we designed the service decomposition strategy, GitOps adoption, and platform engineering foundations that took AETHEL from a monolithic core to 50 independent microservices over 18 months.]]></summary>
+    <author><name>Korab Cenaj</name></author>
+  </entry>
+</feed>

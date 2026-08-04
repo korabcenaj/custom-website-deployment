@@ -1,0 +1,84 @@
+# Backups
+*.bak
+/Archive.zip
+
+# Environment files
+.env
+
+# Webhook secrets (prevent accidental commits)
+*.webhook-secret
+*-secret
+.secret
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Debug artifacts (emergency troubleshooting)
+_debug_*
+_fix_*
+
+# Emergency workaround (containerd insecure registry DaemonSet)
+# This should be removed once Cilium hostServices works on all nodes
+k8s/configure-containerd-insecure.yaml
+
+# Docker
+.docker/
+
+# Terraform
+.terraform/
+terraform.tfstate
+terraform.tfstate.*
+*.tfvars
+!example.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# AWS deploy build artifacts
+/build-deploy-tmp/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+!terraform.tfvars.example
+
+# Node.js
+node_modules/
+dist/
+# Logs
+*.log
+
+# Terraform state and provider files
+terraform/aws/.terraform/
+terraform/aws/terraform.tfstate*
+terraform/aws/terraform.tfvars
+
+# Firebase CLI cache and generated deployment staging
+.firebase/
+
+# Astro
+.astro/
+# Stale pre-outDir-move Astro build output (kept locally for reference)
+hybrid-cloud/.firebase-public-astro/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

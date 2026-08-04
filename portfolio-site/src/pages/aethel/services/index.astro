@@ -1,0 +1,100 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const services = [
+  { name: 'billing-api', domain: 'Billing', desc: 'REST API for billing operations: invoices, subscriptions, payment methods, and account balances.' },
+  { name: 'billing-worker', domain: 'Billing', desc: 'Async worker that processes billing events, generates invoices, and reconciles payment records.' },
+  { name: 'invoice-generator', domain: 'Billing', desc: 'Generates PDF invoices on schedule, handles tax calculations, and delivers via email and portal.' },
+  { name: 'order-api', domain: 'Orders', desc: 'REST API for order management: create, update, cancel, and query orders with real-time status.' },
+  { name: 'order-processor', domain: 'Orders', desc: 'Event-driven order processing pipeline: validation, inventory reservation, payment capture, and fulfilment.' },
+  { name: 'order-history', domain: 'Orders', desc: 'Read-optimised order history service with CQRS pattern, full-text search, and pagination.' },
+  { name: 'analytics-ingest', domain: 'Analytics', desc: 'High-throughput telemetry ingestion service. Receives events from all services and writes to Kafka.' },
+  { name: 'analytics-aggregator', domain: 'Analytics', desc: 'Rolls up raw telemetry into time-bucketed aggregates: minute, hourly, daily, and weekly rollups.' },
+  { name: 'dashboard-api', domain: 'Analytics', desc: 'Serves analytics dashboard queries with pre-computed aggregations and real-time data blending.' },
+  { name: 'ml-inference', domain: 'AI/ML', desc: 'GPU-accelerated model serving endpoint. Handles fraud detection, recommendations, and forecasting.' },
+  { name: 'feature-store', domain: 'AI/ML', desc: 'Centralised feature store for ML models. Serves real-time and batch features with sub-10ms latency.' },
+  { name: 'model-registry', domain: 'AI/ML', desc: 'ML model lifecycle management: versioning, A/B testing, promotion, and rollback capabilities.' },
+  { name: 'object-store-api', domain: 'Storage', desc: 'S3-compatible object storage API for document management, media assets, and backup archives.' },
+  { name: 'cache-manager', domain: 'Storage', desc: 'Redis cluster management service: cache invalidation, warm-up strategies, and eviction policies.' },
+  { name: 'search-indexer', domain: 'Storage', desc: 'Elasticsearch indexing service. Maintains search indices for products, orders, and user content.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Services | AETHEL Cloud"
+    description="Catalogue of AETHEL Cloud's 50 microservices grouped by domain: Billing, Orders, Analytics, AI/ML, and Storage."
+    url="https://korab.space/aethel/services/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to services</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Services</h1>
+      <p class="eng-page-lead">
+        50 microservices organised by business domain. Each service is independently deployable,
+        owns its data store, and communicates via asynchronous events or synchronous gRPC/REST.
+        Below is a representative subset of 15 services across 5 domains.
+      </p>
+    </header>
+
+    <!-- Stats -->
+    <div class="platform-metric-grid" style="margin-bottom: 3rem;">
+      {[
+        { label: 'Total Services', value: '50', sub: 'Across all domains' },
+        { label: 'Domains', value: '5', sub: 'Billing, Orders, Analytics, AI, Storage' },
+        { label: 'Languages', value: '4', sub: 'Go, TypeScript, Python, Rust' },
+        { label: 'Avg Deployments/Day', value: '~40', sub: 'Via ArgoCD GitOps' },
+      ].map(m => (
+        <div class="platform-metric" style="border-color: var(--aethel-border);">
+          <span class="platform-metric-label">{m.label}</span>
+          <span class="platform-metric-value" style="color: var(--aethel);">{m.value}</span>
+          <span class="platform-metric-sub">{m.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    {/* Group services by domain */}
+    {['Billing', 'Orders', 'Analytics', 'AI/ML', 'Storage'].map(domain => {
+      const domainServices = services.filter(s => s.domain === domain);
+      return (
+        <section aria-labelledby={`domain-${domain}`} style="margin-bottom: 2.5rem;">
+          <h2 id={`domain-${domain}`} style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">{domain} ({domainServices.length} services)</h2>
+          <div class="aethel-service-grid">
+            {domainServices.map(svc => (
+              <div class="aethel-service-card" style="border-color: var(--aethel-border);">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                  <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0; font-family: var(--mono);">{svc.name}</h3>
+                  <span class="eng-tag-chip" style="pointer-events: none; font-size: 0.68rem;">{svc.domain}</span>
+                </div>
+                <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.55;">{svc.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    })}
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

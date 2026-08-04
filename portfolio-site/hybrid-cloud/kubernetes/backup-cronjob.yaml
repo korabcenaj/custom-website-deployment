@@ -1,0 +1,65 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: k3s-encrypted-backup
+  namespace: hybrid-cloud
+  labels: {app.kubernetes.io/name: k3s-backup, app.kubernetes.io/part-of: hybrid-cloud}
+spec:
+  schedule: "17 2,14 * * *"
+  timeZone: UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 1800
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata: {labels: {app.kubernetes.io/name: k3s-backup}}
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: backup
+          automountServiceAccountToken: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+          - name: backup
+            # Render the approved immutable image digest locally before apply.
+            image: europe-west1-docker.pkg.dev/__GCP_PROJECT_ID__/portfolio-containers/k3s-backup@sha256:__BACKUP_IMAGE_DIGEST__
+            imagePullPolicy: IfNotPresent
+            env:
+            - {name: BACKUP_BUCKET, valueFrom: {configMapKeyRef: {name: backup-config, key: backup-bucket}}}
+            - {name: GCP_PROJECT_ID, valueFrom: {configMapKeyRef: {name: backup-config, key: gcp-project-id}}}
+            - {name: AGE_RECIPIENT, valueFrom: {configMapKeyRef: {name: backup-config, key: age-recipient}}}
+            - {name: GOOGLE_APPLICATION_CREDENTIALS, value: /var/run/gcp/wif.json}
+            - {name: CLOUDSDK_CONFIG, value: /tmp/gcloud}
+            resources:
+              requests: {cpu: 25m, memory: 96Mi, ephemeral-storage: 32Mi}
+              limits: {cpu: 250m, memory: 256Mi, ephemeral-storage: 256Mi}
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: wif-credentials, mountPath: /var/run/gcp, readOnly: true}
+          volumes:
+          - {name: tmp, emptyDir: {sizeLimit: 256Mi}}
+          - name: wif-credentials
+            projected:
+              defaultMode: 0440
+              sources:
+              - serviceAccountToken:
+                  audience: //iam.googleapis.com/projects/__GCP_PROJECT_NUMBER__/locations/global/workloadIdentityPools/homelab-k3s/providers/k3s-provider
+                  expirationSeconds: 3600
+                  path: token
+              - configMap:
+                  name: backup-config
+                  items:
+                  - {key: wif.json, path: wif.json}

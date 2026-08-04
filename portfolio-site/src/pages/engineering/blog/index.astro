@@ -1,0 +1,160 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import BlogCard from '../../../components/BlogCard.astro';
+
+const posts = (await getCollection('blog', p => !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const featured = posts.filter(p => p.data.featured);
+const recent = posts.slice(0, 9);
+
+const allCategories = [...new Set(posts.flatMap(p => p.data.categories))].sort();
+const allTags = [...new Set(posts.flatMap(p => p.data.tags))].sort();
+const allSeries = [...new Set(posts.flatMap(p => p.data.series ? [p.data.series] : []))].sort();
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Engineering Blog | AETHEL Cloud Engineering"
+    description="Technical articles, deep dives, and operational engineering writing on Platform Engineering, Kubernetes, GitOps, SRE, Infrastructure, and Cloud Architecture."
+    url="https://korab.space/engineering/blog/"
+    rssHref="/engineering/rss.xml"
+    rssTitle="AETHEL Cloud Engineering — Articles"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to articles</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Hero -->
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">AETHEL Cloud Engineering</span>
+        </div>
+        <h1 class="eng-page-title">Engineering Blog</h1>
+        <p class="eng-page-lead">
+          Technical articles on Platform Engineering, Kubernetes, GitOps, SRE, observability,
+          and cloud infrastructure — grounded in real systems and production experience.
+        </p>
+        <div class="eng-filter-bar" style="margin-top: 1.5rem;">
+          <a href="/engineering/rss.xml" class="button ghost" style="padding: 0.3rem 0.75rem; font-size: 0.82rem;">
+            RSS Feed
+          </a>
+        </div>
+      </header>
+
+      <!-- Category filter -->
+      {allCategories.length > 0 && (
+        <nav class="eng-filter-bar" aria-label="Filter by category" id="blog-category-filter">
+          <button type="button" class="eng-filter-chip is-active" data-filter-all>All</button>
+          {allCategories.map(cat => (
+            <button type="button" class="eng-filter-chip" data-filter-cat={cat}>{cat}</button>
+          ))}
+        </nav>
+      )}
+
+      <!-- Featured posts -->
+      {featured.length > 0 && (
+        <section aria-labelledby="featured-heading" style="margin-bottom: 2rem;">
+          <h2 id="featured-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">Featured</h2>
+          <div class="blog-grid">
+            {featured.slice(0, 2).map(post => (
+              <BlogCard
+                title={post.data.title}
+                description={post.data.description}
+                slug={post.id}
+                date={post.data.date}
+                categories={post.data.categories}
+                tags={post.data.tags}
+                series={post.data.series}
+                readingTime={post.data.readingTime}
+                featured
+                cats={post.data.categories.join(',')}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- All articles -->
+      <section aria-labelledby="all-articles-heading">
+        <h2 id="all-articles-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">
+          All Articles <span id="article-count" style="color: var(--accent);">{posts.length}</span>
+        </h2>
+        <div class="blog-grid" id="blog-grid">
+          {recent.map(post => (
+            <BlogCard
+              title={post.data.title}
+              description={post.data.description}
+              slug={post.id}
+              date={post.data.date}
+              categories={post.data.categories}
+              tags={post.data.tags}
+              series={post.data.series}
+              readingTime={post.data.readingTime}
+              cats={post.data.categories.join(',')}
+              tagFilter={post.data.tags.join(',')}
+            />
+          ))}
+          {posts.length === 0 && (
+            <div style="grid-column: 1 / -1; padding: 4rem 2rem; text-align: center; color: var(--subtle);">
+              <p>No articles published yet. Check back soon.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <!-- Tag cloud -->
+      {allTags.length > 0 && (
+        <aside style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line);">
+          <p class="mini-label" style="margin-bottom: 0.75rem;">Browse by tag</p>
+          <div class="eng-filter-bar">
+            {allTags.slice(0, 30).map(tag => (
+              <a href={`/engineering/tags/${tag.toLowerCase().replace(/\s+/g,'-')}/`} class="eng-filter-chip">{tag}</a>
+            ))}
+          </div>
+        </aside>
+      )}
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/rss.xml">RSS</a>
+    </div>
+  </footer>
+
+  <script>
+    // Client-side category filter
+    const filterBtns = document.querySelectorAll<HTMLButtonElement>('[data-filter-cat], [data-filter-all]');
+    const cards = document.querySelectorAll<HTMLElement>('[data-cats]');
+    const countEl = document.getElementById('article-count');
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const cat = btn.dataset.filterCat;
+        let visible = 0;
+        cards.forEach(card => {
+          const cats = card.dataset.cats?.split(',') ?? [];
+          const show = !cat || cats.includes(cat);
+          card.style.display = show ? '' : 'none';
+          if (show) visible++;
+        });
+        if (countEl) countEl.textContent = String(visible);
+      });
+    });
+  </script>
+</body>
+</html>

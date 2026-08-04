@@ -1,0 +1,45 @@
+flowchart LR
+  subgraph public[Public trust boundary]
+    users[Public users]
+    tls[TLS]
+  end
+  subgraph source[Source-control workflow boundary]
+    human[Human authentication]
+    ci[CI authentication]
+    branch[Branch and workflow restrictions]
+    ci --> branch
+  end
+  subgraph cloud[Google Cloud trust boundary]
+    wif[Workload Identity Federation]
+    service[Scoped service accounts]
+    iam[IAM roles]
+    storage[(Private storage)]
+    prevent[Public-access prevention]
+    wif --> service --> iam --> storage
+    prevent -.-> storage
+  end
+  subgraph cluster[k3s trust boundary]
+    ksa[Kubernetes ServiceAccounts]
+    rbac[RBAC]
+    policy[NetworkPolicies]
+    encryption[Backup encryption]
+    ksa --> rbac
+    rbac --> policy
+    encryption --> storage
+  end
+  state[Terraform state protection] -.-> iam
+  secrets[Secret handling: values never backed up] -.-> encryption
+  human --> ci
+  ci --> wif
+  users --> tls
+  tls --> cloud
+  classDef public fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef source fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef cloud fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef cluster fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef control fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  class users,tls public
+  class human,ci,branch source
+  class wif,service,iam,storage,prevent cloud
+  class ksa,rbac,policy,encryption cluster
+  class state,secrets control

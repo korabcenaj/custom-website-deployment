@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CloudNativeCon 2025 — Zero-Trust Networking with WireGuard Mesh</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="slide-body">
+  <section class="slide">
+    <p class="slide-kicker">CloudNativeCon 2025 · Security</p>
+    <h1>Zero-Trust Networking with WireGuard Mesh</h1>
+    <p>Implementing zero-trust network policies across multi-cloud Kubernetes clusters with WireGuard mesh networking, Cilium network policies, and mTLS service identity.</p>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Agenda</p>
+    <h2>What we will cover</h2>
+    <ul>
+      <li>What zero-trust actually means for the network</li>
+      <li>WireGuard mesh for transparent cross-cluster encryption</li>
+      <li>Default-deny with Cilium network policy</li>
+      <li>Service identity with mTLS</li>
+      <li>Measuring the cost of always-on security</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Model</p>
+    <h2>Zero-trust assumptions</h2>
+    <ul>
+      <li>A workload can be compromised — the network cannot be trusted by default</li>
+      <li>Lateral movement is the primary risk to contain</li>
+      <li>Identity is service-level, not just user-level</li>
+    </ul>
+    <div class="callout ok">Assume breach: every path is encrypted, every flow is declared, every identity is verified.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Encryption</p>
+    <h2>WireGuard mesh</h2>
+    <ul>
+      <li>Kernel-level WireGuard: no userspace proxy, no per-connection handshake overhead</li>
+      <li>Cluster Mesh encrypts all east-west traffic by default</li>
+      <li>Measured impact: ~3% throughput, ~3ms p99 — affordable for always-on</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Policy</p>
+    <h2>Default-deny with Cilium</h2>
+    <pre><code>kind: CiliumNetworkPolicy
+spec:
+  endpointSelector: {}
+  egress: []            # deny by default</code></pre>
+    <ul>
+      <li>Every service declares the peers it talks to</li>
+      <li>DNS-based and L7-aware policies for egress control</li>
+      <li>New services cannot go live until policy is reviewed</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Identity</p>
+    <h2>mTLS service identity</h2>
+    <ul>
+      <li>mTLS within the mesh: every service proves who it is</li>
+      <li>Short-lived certificates, automated rotation</li>
+      <li>Identity maps to policy — policy is written in terms of services</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Cost</p>
+    <h2>What always-on security costs</h2>
+    <table>
+      <thead><tr><th>Metric</th><th>Baseline</th><th>WireGuard on</th></tr></thead>
+      <tbody>
+        <tr><td>Throughput</td><td>48,200 req/s</td><td>46,900 req/s (-2.7%)</td></tr>
+        <tr><td>p99 latency</td><td>41ms</td><td>44ms</td></tr>
+        <tr><td>Encryption CPU</td><td>0%</td><td>~4% per node</td></tr>
+      </tbody>
+    </table>
+    <div class="callout ok">The cost of retrofit later is far higher than 3% throughput now.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Lessons</p>
+    <h2>Lessons learned</h2>
+    <ul>
+      <li>Recovery automation is also attack surface — review its egress</li>
+      <li>Security and resilience can conflict; resolve both explicitly</li>
+      <li>Measure the security posture; what you do not measure drifts</li>
+      <li>Default-deny is painful for the first month and priceless after</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Thank you</p>
+    <h2>Trust nothing, verify everything — and make encryption the default, not the exception.</h2>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>CloudNativeCon 2025</span></div>
+  </section>
+</body>
+</html>

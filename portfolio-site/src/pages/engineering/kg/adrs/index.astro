@@ -1,0 +1,43 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import StatusBadge from '../../../../components/StatusBadge.astro';
+import { kg, byStatus, entityName, STATUS_ORDER } from '../../../../data/kg';
+
+const adrs = [...kg.adrs].sort((a, b) => (STATUS_ORDER[a.status] ?? 5) - (STATUS_ORDER[b.status] ?? 5) || a.id.localeCompare(b.id));
+const byS = byStatus(adrs);
+const technologies = [...new Set(adrs.map((a) => a.technology).filter(Boolean))].sort();
+const motivatedBy = (id: string) => kg.edges.filter((e) => e.source === id && e.type === 'motivated_by').map((e) => e.target);
+const relatedDocs = (id: string) => kg.edges.filter((e) => e.source === id && e.type === 'documented_by').map((e) => e.target);
+---
+<KgExplorerLayout
+  title="ADR Explorer"
+  description="Architecture Decision Records from the Knowledge Graph — status, technology and the incidents that motivated each decision."
+  url="https://korab.space/engineering/kg/adrs/"
+  eyebrow="Knowledge Graph · ADR Explorer"
+  heroLead={`${adrs.length} architecture decisions. Generated from the Knowledge Graph — the ADR register is the single source of truth.`}
+>
+  <div class="platform-metric-grid" style="margin-bottom: 2rem;">
+    <div class="platform-metric platform-metric-good"><span class="platform-metric-label">Accepted</span><span class="platform-metric-value">{(byS.get('accepted') ?? []).length}</span></div>
+    <div class="platform-metric platform-metric-warn"><span class="platform-metric-label">Proposed</span><span class="platform-metric-value">{(byS.get('proposed') ?? []).length}</span></div>
+    <div class="platform-metric"><span class="platform-metric-label">Technologies</span><span class="platform-metric-value">{technologies.length}</span></div>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="ADR index">
+      <thead>
+        <tr><th>ID</th><th>Decision</th><th>Status</th><th>Technology</th><th>Motivated by</th></tr>
+      </thead>
+      <tbody>
+        {adrs.map((a) => (
+          <tr>
+            <td class="eng-index-id">{a.id}</td>
+            <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(a.id)}/`}>{a.name}</a></td>
+            <td><StatusBadge status={a.status} size="sm" /></td>
+            <td style="font-size: 0.8rem; color: var(--muted);">{a.technology || '—'}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{motivatedBy(a.id).map(entityName).join(', ') || '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</KgExplorerLayout>

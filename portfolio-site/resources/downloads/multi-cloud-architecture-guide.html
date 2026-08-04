@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Multi-Cloud Architecture Guide — AETHEL Cloud Engineering</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="doc-body">
+  <header class="resource-header">
+    <p class="kicker">Reference · Cloud Architecture</p>
+    <h1>Multi-Cloud Architecture Guide</h1>
+    <p>Designing and operating workloads across GCP, AWS, and OCI: networking, identity, data replication, and cost optimisation.</p>
+  </header>
+
+  <h2>Why Multi-Cloud</h2>
+  <ul>
+    <li><strong>Resilience</strong> — survive a single-cloud or regional failure with a defined failover path.</li>
+    <li><strong>Negotiation leverage</strong> — avoid lock-in and benchmark pricing.</li>
+    <li><strong>Regulatory / data locality</strong> — keep data in the right region or provider.</li>
+  </ul>
+  <div class="callout warn">Multi-cloud adds real complexity. Adopt it deliberately, not for its own sake; single-cloud with solid DR is often the better default.</div>
+
+  <h2>Networking</h2>
+  <table>
+    <thead><tr><th>Concern</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td>CIDR design</td><td>Non-overlapping CIDRs per cloud so inter-cluster connectivity is direct and unambiguous</td></tr>
+      <tr><td>Interconnect</td><td>GCP Interconnect / AWS Transit Gateway / OCI FastConnect for private, low-latency links</td></tr>
+      <tr><td>Encryption</td><td>Encrypt east-west traffic between clouds (e.g. WireGuard or cloud VPN) — never rely on trust</td></tr>
+      <tr><td>DNS</td><td>Managed DNS with DNSSEC and near-zero TTLs for fast failover</td></tr>
+      <tr><td>Egress</td><td>Control and allowlist egress; use NAT for private workloads</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Identity</h2>
+  <ul>
+    <li>Use <strong>federated identity</strong> — SSO with short-lived, workload-attributed credentials.</li>
+    <li>Map Kubernetes Service Accounts to cloud IAM via OIDC (IRSA / Workload Identity Federation).</li>
+    <li>No standing keys across clouds; rotate and revoke automatically.</li>
+  </ul>
+
+  <h2>Data Replication &amp; DR</h2>
+  <pre><code>Primary (GCP)            Standby (AWS)            Archive (OCI)
+  PostgreSQL  ──sync──▶  PostgreSQL (RPO 0s)
+  Kafka       ──mirror──▶ Kafka (MirrorMaker2)
+  Backups     ─────────────────────────────▶ Object Storage</code></pre>
+  <ul>
+    <li>Define <strong>RTO and RPO</strong> per workload before designing replication.</li>
+    <li>Synchronous replication for RPO 0 where latency allows; otherwise tiered async + backups.</li>
+    <li>Rehearse failover and restore regularly — a backup that is never restored is a hypothesis.</li>
+  </ul>
+
+  <h2>Kubernetes Across Clouds</h2>
+  <ul>
+    <li>Run the same GitOps-driven platform on every cluster to keep behaviour consistent.</li>
+    <li>Use a mesh (e.g. Cilium Cluster Mesh) for cross-cluster service discovery and policy.</li>
+    <li>Place stateful workloads deliberately; use anti-affinity and topology spread.</li>
+    <li>Autoscale on real-time metrics (KEDA) rather than static headroom.</li>
+  </ul>
+
+  <h2>Cost Optimisation</h2>
+  <ul>
+    <li><strong>Tag everything</strong> at creation for attribution; enforce via policy.</li>
+    <li>Right-size from real utilisation, not vendor defaults.</li>
+    <li>Use spot/preemptible capacity for stateless, interruptible work.</li>
+    <li>Track unit economics (cost per request / per customer) monthly.</li>
+    <li>Build budgets and alert on drift early.</li>
+  </ul>
+
+  <h2>Operational Checklist</h2>
+  <ol>
+    <li>Every workload has a documented failover path and owner.</li>
+    <li>SLOs and dashboards exist before onboarding a service.</li>
+    <li>Chaos/DR exercises are scheduled and rehearsed.</li>
+    <li>Runbooks cover the top failure modes in each cloud.</li>
+    <li>Cost, security, and compliance are reviewed quarterly.</li>
+  </ol>
+
+  <footer class="resource-footer">AETHEL Cloud Engineering · Korab Cenaj · Reference material · 2026</footer>
+</body>
+</html>

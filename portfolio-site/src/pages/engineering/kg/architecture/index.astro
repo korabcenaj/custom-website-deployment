@@ -1,0 +1,68 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import { kg, entityName, ownerLabel } from '../../../../data/kg';
+
+const arch = kg.architecture;
+const domains = [...arch.domains].sort((a, b) => b.services.length - a.services.length);
+const env = arch.environments;
+const clusters = arch.clusters;
+const namespaces = arch.namespaces;
+const clouds = arch.clouds;
+const envOf = (id: string) => kg.edges.filter((e) => e.source === id && e.type === 'deployed_to').map((e) => e.target);
+const nsOf = (id: string) => kg.edges.filter((e) => e.source === id && e.type === 'deployed_to').map((e) => e.target);
+---
+<KgExplorerLayout
+  title="Architecture Explorer"
+  description="System architecture from the Knowledge Graph — domains, environments, clusters, namespaces and clouds."
+  url="https://korab.space/engineering/kg/architecture/"
+  eyebrow="Knowledge Graph · Architecture Explorer"
+  heroLead={`${domains.reduce((a, d) => a + d.services.length, 0)} services across ${domains.length} domains, ${env.length} environments, ${clusters.length} clusters and ${clouds.length} clouds — generated from the Knowledge Graph.`}
+>
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 0 0 0.75rem;">Domains</h2>
+  <div class="kg-explorer-grid">
+    {domains.map((d) => (
+      <article class="kg-card">
+        <a href={`/engineering/kg/services/?domain=${encodeURIComponent(d.name)}`}>{d.name}</a>
+        <p>{d.services.length} services</p>
+      </article>
+    ))}
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 1.5rem 0 0.75rem;">Environments</h2>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Environments">
+      <thead><tr><th>Environment</th><th>Owner</th><th>Resources</th></tr></thead>
+      <tbody>
+        {env.map((e) => (
+          <tr>
+            <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(e.id)}/`}>{e.name}</a></td>
+            <td>{e.metadata?.owner ? ownerLabel(String(e.metadata.owner)) : '—'}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{envOf(e.id).map(entityName).join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 2.5rem 0 0.75rem;">Clusters</h2>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Clusters">
+      <thead><tr><th>Cluster</th><th>Owner</th><th>Namespaces</th></tr></thead>
+      <tbody>
+        {clusters.map((c) => (
+          <tr>
+            <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(c.id)}/`}>{c.name}</a></td>
+            <td>{c.metadata?.owner ? ownerLabel(String(c.metadata.owner)) : '—'}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{nsOf(c.id).map(entityName).join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 2.5rem 0 0.75rem;">Namespaces</h2>
+  <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 1rem;">{namespaces.map((n) => n.name).join(' · ')}</p>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 2rem 0 0.75rem;">Clouds</h2>
+  <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 1rem;">{clouds.map((c) => c.name).join(' · ')}</p>
+</KgExplorerLayout>

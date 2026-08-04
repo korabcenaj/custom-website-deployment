@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Korab Cenaj">
+  <rect width="512" height="512" rx="64" fill="#111615"/>
+  <path d="M116 128h58v120l120-120h74L242 252l134 132h-78L174 260v124h-58V128Z" fill="#f9f6ee"/>
+  <path d="M354 129c21 0 39 4 54 13v55c-16-11-33-17-52-17-56 0-96 42-96 98s40 97 96 97c20 0 38-6 55-18v55c-16 9-35 14-57 14-89 0-154-64-154-148 0-85 65-149 154-149Z" fill="#75d4c5"/>
+</svg>

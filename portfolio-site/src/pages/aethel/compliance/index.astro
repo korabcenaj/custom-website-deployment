@@ -1,0 +1,161 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const frameworks = [
+  { name: 'SOC2 Type II', status: 'Certified', desc: 'Annual audit covering security, availability, processing integrity, confidentiality, and privacy trust service criteria. Last audit: Q1 2025.', scope: 'All platform services' },
+  { name: 'ISO 27001', status: 'Certified', desc: 'Information security management system (ISMS) with continuous monitoring, risk assessment, and improvement cycle.', scope: 'Organisation-wide' },
+  { name: 'GDPR', status: 'Compliant', desc: 'Full data protection compliance: data processing agreements, right to erasure, data portability, and 72-hour breach notification.', scope: 'EU data subjects' },
+  { name: 'HIPAA', status: 'In Progress', desc: 'Health Insurance Portability and Accountability Act compliance. BAA agreements in place, technical safeguards being implemented.', scope: 'Health data workloads' },
+];
+
+const policies = [
+  { name: 'Access Control Policy', version: 'v3.2', updated: '2025-01-15', desc: 'Defines RBAC model, MFA requirements, privileged access management, and quarterly access reviews.' },
+  { name: 'Data Classification Policy', version: 'v2.1', updated: '2024-11-20', desc: 'Four-tier classification: Public, Internal, Confidential, Restricted. Drives encryption and handling requirements.' },
+  { name: 'Incident Response Policy', version: 'v4.0', updated: '2025-02-01', desc: 'SEV-1 through SEV-4 classification, response SLAs, escalation paths, and mandatory post-mortem process.' },
+  { name: 'Change Management Policy', version: 'v3.5', updated: '2025-01-10', desc: 'All changes via Git PR with automated checks. CAB review for high-risk changes. Rollback plan required.' },
+  { name: 'Vendor Security Policy', version: 'v2.0', updated: '2024-09-15', desc: 'Third-party risk assessment, annual vendor reviews, data processing agreements, and exit strategy requirements.' },
+  { name: 'Business Continuity Policy', version: 'v3.1', updated: '2025-03-01', desc: '42s RTO, 0s RPO targets. Monthly DR game days, Velero backup validation, and cross-region failover testing.' },
+];
+
+const controlStatus = [
+  { control: 'Access reviews', frequency: 'Quarterly', last: '2025-03-01', status: 'Compliant', next: '2025-06-01' },
+  { control: 'Vulnerability scanning', frequency: 'Daily', last: '2025-06-14', status: 'Compliant', next: '2025-06-15' },
+  { control: 'Penetration testing', frequency: 'Annual', last: '2025-01-20', status: 'Compliant', next: '2026-01-20' },
+  { control: 'Backup validation', frequency: 'Monthly', last: '2025-06-01', status: 'Compliant', next: '2025-07-01' },
+  { control: 'Secret rotation', frequency: '30 days', last: '2025-06-10', status: 'Compliant', next: '2025-07-10' },
+  { control: 'DR failover test', frequency: 'Monthly', last: '2025-05-15', status: 'Compliant', next: '2025-06-15' },
+  { control: 'Log review', frequency: 'Weekly', last: '2025-06-09', status: 'Compliant', next: '2025-06-16' },
+  { control: 'Policy exception review', frequency: 'Quarterly', last: '2025-04-01', status: 'Compliant', next: '2025-07-01' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Compliance | AETHEL Cloud"
+    description="AETHEL Cloud compliance and governance: frameworks, policy catalogue, audit trail, and control status."
+    url="https://korab.space/aethel/compliance/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to compliance</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Compliance</h1>
+      <p class="eng-page-lead">
+        AETHEL Cloud maintains compliance with major security and privacy frameworks.
+        Every control is continuously monitored, auditable, and mapped to specific
+        platform implementations.
+      </p>
+    </header>
+
+    <!-- Compliance Frameworks -->
+    <section aria-labelledby="frameworks-heading" style="margin-bottom: 3rem;">
+      <h2 id="frameworks-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Compliance Frameworks</h2>
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {frameworks.map(fw => (
+          <div style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius); display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: start;">
+            <div>
+              <h3 style="font-size: 1rem; font-weight: 700; color: var(--text); margin: 0 0 0.35rem;">{fw.name}</h3>
+              <p style="font-size: 0.82rem; color: var(--muted); margin: 0 0 0.5rem; line-height: 1.6;">{fw.desc}</p>
+              <span style="font-size: 0.72rem; font-family: var(--mono); color: var(--subtle);">Scope: {fw.scope}</span>
+            </div>
+            <span class={`status-badge ${fw.status === 'In Progress' ? 'status-draft' : 'status-accepted'}`}>{fw.status}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Policy Catalogue -->
+    <section aria-labelledby="policies-heading" style="margin-bottom: 3rem;">
+      <h2 id="policies-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Policy Catalogue</h2>
+      <div class="eng-about-grid">
+        {policies.map(p => (
+          <div style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0;">{p.name}</h3>
+              <span style="font-family: var(--mono); font-size: 0.72rem; color: var(--subtle);">{p.version}</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0 0 0.5rem; line-height: 1.55;">{p.desc}</p>
+            <span style="font-size: 0.72rem; font-family: var(--mono); color: var(--subtle);">Updated: {p.updated}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Audit Trail -->
+    <section aria-labelledby="audit-heading" style="margin-bottom: 3rem;">
+      <h2 id="audit-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Audit Trail</h2>
+      <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+        <p style="font-size: 0.95rem; color: var(--muted); line-height: 1.7; margin: 0 0 1rem;">
+          All platform operations are recorded in an immutable audit trail. Every API call,
+          deployment, configuration change, and access event is logged with timestamp, actor,
+          action, and outcome. Logs are shipped to Loki with 365-day retention and tamper-proof
+          checksums.
+        </p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem;">
+          {[
+            { metric: 'Events/day', value: '~2.4M' },
+            { metric: 'Retention', value: '365 days' },
+            { metric: 'Storage', value: 'Loki + S3' },
+            { metric: 'Integrity', value: 'SHA-256 checksums' },
+          ].map(m => (
+            <div style="text-align: center; padding: 1rem; border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+              <p style="font-family: var(--mono); font-size: 1.1rem; font-weight: 700; color: var(--aethel); margin: 0;">{m.value}</p>
+              <p style="font-size: 0.72rem; color: var(--subtle); margin: 0.25rem 0 0;">{m.metric}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Control Status -->
+    <section aria-labelledby="controls-heading">
+      <h2 id="controls-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Control Status</h2>
+      <div style="overflow-x: auto;">
+        <table class="aethel-slo-table" aria-label="Compliance control status table">
+          <thead>
+            <tr>
+              <th>Control</th>
+              <th>Frequency</th>
+              <th>Last Executed</th>
+              <th>Status</th>
+              <th>Next Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            {controlStatus.map(c => (
+              <tr>
+                <td style="color: var(--text); font-weight: 600;">{c.control}</td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">{c.frequency}</td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">{c.last}</td>
+                <td><span class="status-badge status-accepted">{c.status}</span></td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--aethel);">{c.next}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

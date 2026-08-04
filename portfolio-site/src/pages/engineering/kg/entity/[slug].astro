@@ -1,0 +1,180 @@
+---
+/**
+ * Generic Knowledge Graph entity detail page.
+ * Renders the structured data for any entity id from knowledge-graph.json,
+ * plus its relationships (outgoing/incoming links grouped by type).
+ */
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import StatusBadge from '../../../../components/StatusBadge.astro';
+import RelatedContent from '../../../../components/RelatedContent.astro';
+import { kg, entity, entityName, ownerLabel, out, inc } from '../../../../data/kg';
+import { relatedProjects, relatedArticles } from '../../../../lib/content-graph';
+import { getCollection } from 'astro:content';
+
+export function getStaticPaths() {
+  const paths: Array<{ params: { slug: string }; props: { slug: string } }> = [];
+  for (const n of kg.nodes) {
+    paths.push({ params: { slug: n.id }, props: { slug: n.id } });
+    // Legacy aliases so old /engineering/{rfc,adr,incidents}/<prefix-NNN> URLs
+    // (removed content collections) still resolve to the canonical entity.
+    const m = n.id.match(/^([a-z0-9-]+)\.(\d{4})$/);
+    if (m) {
+      const prefix = m[1];
+      const num = m[2];
+      const short = num.replace(/^0+/, '') || '0';
+      for (const alias of new Set([`${prefix}-${num}`, `${prefix}-${num.slice(-3)}`, `${prefix}-${short}`])) {
+        paths.push({ params: { slug: alias }, props: { slug: n.id } });
+      }
+    }
+  }
+  return paths;
+}
+
+const { slug } = Astro.props;
+const e = entity(slug);
+if (!e) throw new Error(`Unknown entity: ${slug}`);
+
+const metadata = e.metadata ?? {};
+const owner = typeof metadata.owner === 'string' ? metadata.owner : '';
+const kind = e.kind;
+
+// Group relationships by link type, skipping references to entities that do not
+// exist in the export (dangling edges would otherwise render 404 links).
+const outgoing = new Map<string, string[]>();
+for (const l of e.links ?? []) {
+  if (!entity(l.target)) continue;
+  outgoing.set(l.type, [...(outgoing.get(l.type) ?? []), l.target]);
+}
+const incoming = new Map<string, string[]>();
+for (const t of ['declares', 'documented_by', 'renders', 'motivated_by', 'implemented_by', 'resolves', 'relates_to', 'managed_by', 'owns', 'alerts_on', 'depends_on', 'produced_by', 'consumed_by']) {
+  const v = inc(slug, t);
+  if (v.length) incoming.set(t, v);
+}
+
+// Kind-specific scalar fields worth showing.
+const scalarFields = [
+  'domain', 'tier', 'sla', 'stack', 'status', 'technology', 'severity', 'category',
+  'mttd', 'mttr', 'alert', 'author', 'capabilityType', 'resourceKind',
+].filter((f) => e[f] !== undefined && e[f] !== null && e[f] !== '');
+
+// Portfolio connections: match this entity against the published project
+// catalogue and engineering articles so the KG links back to real evidence.
+const entityTerms = [
+  e.name,
+  String(e.technology ?? ''),
+  String(e.stack ?? ''),
+  String(e.domain ?? ''),
+  String(e.category ?? ''),
+  e.id,
+].filter(Boolean);
+
+const portfolioProjects = relatedProjects(entityTerms, undefined, 3);
+const [allPosts] = await Promise.all([
+  getCollection('blog', (p) => !p.data.draft),
+]);
+const portfolioArticles = relatedArticles(entityTerms, {
+  blog: allPosts.map((p) => ({ id: p.id, title: p.data.title, description: p.data.description, tags: p.data.tags, categories: p.data.categories })),
+}, undefined, 3);
+---
+<KgExplorerLayout
+  title={`${slug} — ${e.name}`}
+  description={`Knowledge Graph entity ${slug} (${kind}): ${e.name}. Generated from the AETHEL Knowledge Graph.`}
+  url={`https://korab.space/engineering/kg/entity/${encodeURIComponent(slug)}/`}
+  eyebrow={`Knowledge Graph · ${kind}`}
+  heroLead={e.description}
+>
+  <nav class="eng-breadcrumb" aria-label="Breadcrumb" style="margin-bottom: 1.5rem;">
+    <ol>
+      <li><a href="/engineering/kg/">Knowledge Graph</a></li>
+      <li aria-current="page">{slug}</li>
+    </ol>
+  </nav>
+
+  <header style="margin-bottom: 1.5rem;">
+    <p class="eng-doc-id">{slug}</p>
+    {e.status && <StatusBadge status={String(e.status)} />}
+    {owner && <span style="margin-left: 0.5rem; font-size: 0.8rem; color: var(--muted);">owner: <a href={`/engineering/kg/ownership/`} style="color: var(--accent);">{ownerLabel(owner)}</a></span>}
+  </header>
+
+  {scalarFields.length > 0 && (
+    <section style="margin-bottom: 2rem;">
+      <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.75rem;">Attributes</h2>
+      <div class="eng-doc-meta-grid">
+        {scalarFields.map((f) => (
+          <div class="eng-doc-meta-item">
+            <p class="eng-doc-meta-label">{f}</p>
+            <p class="eng-doc-meta-value">
+              {f === 'tier' ? `T${e.tier}` : Array.isArray(e[f]) ? (e[f] as string[]).join(', ') : String(e[f])}
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {outgoing.size > 0 && (
+    <section style="margin-bottom: 2rem;">
+      <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.75rem;">Relationships</h2>
+      {[...outgoing.entries()].map(([type, targets]) => (
+        <div style="margin-bottom: 0.75rem;">
+          <p style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); font-family: var(--mono); margin: 0 0 0.3rem;">{type}</p>
+          <ul style="margin: 0; padding-left: 1.1rem;">
+            {targets.map((t) => (
+              <li style="font-size: 0.85rem;">
+                <a href={`/engineering/kg/entity/${encodeURIComponent(t)}/`} style="color: var(--accent); text-decoration: none;">{entityName(t)}</a>
+                <span style="color: var(--subtle);"> ({t})</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )}
+
+  {incoming.size > 0 && (
+    <section style="margin-bottom: 2rem;">
+      <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.75rem;">Referenced by</h2>
+      {[...incoming.entries()].map(([type, sources]) => (
+        <div style="margin-bottom: 0.75rem;">
+          <p style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); font-family: var(--mono); margin: 0 0 0.3rem;">{type}</p>
+          <ul style="margin: 0; padding-left: 1.1rem;">
+            {sources.map((s) => (
+              <li style="font-size: 0.85rem;">
+                <a href={`/engineering/kg/entity/${encodeURIComponent(s)}/`} style="color: var(--accent); text-decoration: none;">{entityName(s)}</a>
+                <span style="color: var(--subtle);"> ({s})</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )}
+
+  {(portfolioProjects.length > 0 || portfolioArticles.length > 0) && (
+    <RelatedContent
+      title="Portfolio connections"
+      lead="This Knowledge Graph entity is implemented and demonstrated in the following public portfolio work."
+      groups={[
+        ...(portfolioProjects.length > 0 ? [{
+          label: 'Related projects',
+          icon: '🛠️',
+          items: portfolioProjects.map((p) => ({
+            title: p.title,
+            href: `/projects/${p.slug}/`,
+            note: p.summary ? `${p.summary.slice(0, 110)}…` : p.status ?? '',
+          })),
+        }] : []),
+        ...(portfolioArticles.length > 0 ? [{
+          label: 'Related articles',
+          icon: '✍️',
+          items: portfolioArticles.map((a) => ({
+            title: a.title,
+            href: `/engineering/blog/${a.id}/`,
+            note: a.description ? `${a.description.slice(0, 110)}…` : undefined,
+          })),
+        }] : []),
+      ]}
+      seeAll={{ label: 'Browse the project catalogue', href: '/projects/' }}
+    />
+  )}
+</KgExplorerLayout>

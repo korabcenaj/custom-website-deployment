@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PlatformEng 2025 — Platform Engineering: From 0 to 50 Services</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="slide-body">
+  <section class="slide">
+    <p class="slide-kicker">PlatformEng 2025 · Developer Experience</p>
+    <h1>Platform Engineering: From 0 to 50 Services</h1>
+    <p>The journey of building an internal developer platform from scratch: service templates, golden paths, self-service infrastructure, and the organisational changes that made it stick.</p>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Agenda</p>
+    <h2>What we will cover</h2>
+    <ul>
+      <li>Why a platform (and why now)</li>
+      <li>Golden paths and service templates</li>
+      <li>Self-service infrastructure</li>
+      <li>The organisational change nobody budgets for</li>
+      <li>Metrics that prove the platform works</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Why</p>
+    <h2>The problem a platform solves</h2>
+    <ul>
+      <li>Every team re-inventing CI, observability, and infrastructure</li>
+      <li>Deployments coupled by shared databases and manual processes</li>
+      <li>Onboarding measured in weeks, not days</li>
+    </ul>
+    <div class="callout warn">A platform is not a pile of tools. It is the reduction of cognitive load on your teams.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Golden paths</p>
+    <h2>Golden paths beat freedom</h2>
+    <ul>
+      <li>One blessed path to production: template → CI → GitOps → SLOs</li>
+      <li>Freedom to step off the path when justified — with a review</li>
+      <li>Path evolves; the platform team owns its maintenance</li>
+    </ul>
+    <pre><code>service-template/
+  ci/          # build + test + scan
+  manifests/   # Kustomize overlays
+  observability/# SLO, dashboard, alerts
+  docs/        # runbook stub + owner</code></pre>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Templates</p>
+    <h2>Service templates that scaffold everything</h2>
+    <ul>
+      <li>CI/CD pipelines, observability config, IaC boilerplate</li>
+      <li>Every scaffolded service ships with SLOs and a dashboard</li>
+      <li>Consistency makes 50 services reviewable by any engineer</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Self-service</p>
+    <h2>Self-service infrastructure</h2>
+    <ul>
+      <li>Teams request namespaces, queues, databases through the portal</li>
+      <li>Requests provisioned by policy, not tickets</li>
+      <li>Guardrails: quotas, budgets, security defaults are enforced</li>
+    </ul>
+    <div class="callout ok">If a request needs a human, it is not yet self-service. Automate the 90%.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Organisation</p>
+    <h2>The organisational change</h2>
+    <ul>
+      <li>A platform team that treats other teams as customers</li>
+      <li>Product mindset: roadmap, feedback, deprecations</li>
+      <li>Win trust by making the easy path the right path</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Metrics</p>
+    <h2>Prove the platform works</h2>
+    <table>
+      <thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead>
+      <tbody>
+        <tr><td>Onboarding time</td><td>~3 weeks</td><td>~1 day</td></tr>
+        <tr><td>Deployments/day</td><td>~5</td><td>~40</td></tr>
+        <tr><td>Change failure rate</td><td>~9%</td><td>~2%</td></tr>
+        <tr><td>MTTR</td><td>~30m</td><td>~4m</td></tr>
+      </tbody>
+    </table>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Lessons</p>
+    <h2>Lessons learned</h2>
+    <ul>
+      <li>Start with one golden path, not a platform catalogue</li>
+      <li>Adoption is earned; the best salesperson is a happy team</li>
+      <li>Measure DORA metrics — they are the platform's product metrics</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Thank you</p>
+    <h2>The platform succeeds when your teams stop thinking about the platform.</h2>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>PlatformEng 2025</span></div>
+  </section>
+</body>
+</html>

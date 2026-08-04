@@ -1,0 +1,30 @@
+name: Runner Validation
+
+on:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Runner Info
+        run: |
+          echo "=== Runner Operational ==="
+          echo "Hostname: $(hostname)"
+          echo "OS: $(uname -a)"
+          echo "User: $(whoami)"
+          echo "PWD: $(pwd)"
+          echo "Date: $(date -u)"
+          echo "Arch: $(uname -m)"
+          echo "CPU: $(nproc) cores"
+          echo "Memory: $(free -h | awk '/Mem:/{print $2}')"
+          echo "Disk: $(df -h / | awk 'NR==2{print $2 " total, " $4 " free"}')"
+          echo "=== Toolchain ==="
+          node --version 2>/dev/null || true
+          npm --version 2>/dev/null || true
+          python3 --version 2>/dev/null || true
+          git --version 2>/dev/null || true
+          # Intentionally do NOT dump the full environment: it can include
+          # masked secret values that must never reach workflow logs.

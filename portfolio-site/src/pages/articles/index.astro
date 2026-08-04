@@ -1,0 +1,66 @@
+---
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Operational Engineering Articles | Korab Cenaj"
+    description="Operational writing by Korab Cenaj about incident diagnosis, Kubernetes maintenance, recovery evidence, request paths, and engineering architecture."
+    url="https://korab.space/articles/"
+  />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Korab Cenaj Operational Engineering Articles","url":"https://korab.space/articles/","author":{"@type":"Person","name":"Korab Cenaj","url":"https://korab.space/"}}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to articles</a>
+  <EngineeringNav section="engineering" />
+
+  <main id="main" class="catalogue-main">
+    <section class="section" aria-labelledby="articles-title">
+      <div class="section-heading">
+        <span class="section-label">Operational Writing</span>
+        <h1 id="articles-title">Incidents and engineering decisions, explained concisely.</h1>
+        <p>These articles preserve the reasoning behind diagnosis, maintenance, networking, recovery, and architecture decisions without exposing private infrastructure.</p>
+      </div>
+      <div class="article-grid">
+        <article>
+          <span class="mini-label">Incident analysis · 5 min</span>
+          <h2>When split DNS made a Firebase site appear offline</h2>
+          <p>Resolver comparison exposed an over-broad private DNS redirect while the public deployment remained healthy.</p>
+          <a href="/articles/split-dns-firebase-outage.html">Read the incident analysis</a>
+        </article>
+        <article>
+          <span class="mini-label">Maintenance · 3 min</span>
+          <h2>Why <code>kubectl drain</code> is not enough</h2>
+          <p>Drain success does not prove replacement placement, endpoint continuity, storage safety, quorum, or recovery.</p>
+          <a href="/articles/why-kubectl-drain-is-not-enough.html">Read the maintenance article</a>
+        </article>
+        <article>
+          <span class="mini-label">Recovery · 3 min</span>
+          <h2>Backup completion does not prove recoverability</h2>
+          <p>A completed backup job does not prove that data, identity, storage, and bootstrap dependencies restore in order.</p>
+          <a href="/articles/backup-does-not-prove-recoverability.html">Read the recovery article</a>
+        </article>
+        <article>
+          <span class="mini-label">Networking · 3 min</span>
+          <h2>Tracing DNS to Pod in Kubernetes</h2>
+          <p>Following each request-path handoff reveals where declared intent first diverges from observed behavior.</p>
+          <a href="/articles/tracing-dns-to-pod.html">Read the networking article</a>
+        </article>
+        <article>
+          <span class="mini-label">Architecture · Guided review</span>
+          <h2>How to review the engineering evidence</h2>
+          <p>A guided route through platform boundaries, service routing, recovery proof, and lifecycle decisions.</p>
+          <a href="/articles/engineering-evidence.html">Open the evidence guide</a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links"><a href="/">Portfolio home</a><a href="/projects/">Selected projects</a></div>
+  </footer>
+</body>
+</html>

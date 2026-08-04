@@ -1,0 +1,435 @@
+---
+/**
+ * EngineeringNav.astro — Shared navigation for all engineering section pages.
+ * Extends the brand identity with Engineering-section links.
+ * Accepts an optional `section` prop to highlight the active subsection.
+ * Also mounts the shared Pagefind search overlay (Cmd/Ctrl+K) and the Astro
+ * client-side router for same-origin view transitions.
+ */
+import { ClientRouter } from 'astro:transitions';
+import SearchOverlay from './SearchOverlay.astro';
+
+interface Props {
+  section?: string;
+  sectionLabel?: string;   // e.g. "AETHEL Cloud Engineering"
+  isAethel?: boolean;
+}
+const {
+  section = 'engineering',
+  sectionLabel = 'AETHEL Cloud Engineering',
+  isAethel = false,
+} = Astro.props;
+---
+
+<header class="site-header eng-site-header">
+  <nav class="nav" aria-label="Primary navigation">
+    <!-- Brand: always "Korab Cenaj" globally -->
+    <a class="brand" href="/" aria-label="Korab Cenaj home">
+      <span class="brand-mark" aria-hidden="true">KC</span>
+      <span class="brand-copy">
+        <strong>Korab Cenaj</strong>
+        <small class="eng-brand-sub">{sectionLabel}</small>
+      </span>
+    </a>
+
+    <button class="nav-toggle" id="eng-nav-toggle" type="button"
+      aria-label="Toggle navigation" aria-expanded="false" aria-controls="eng-site-menu">
+      <span class="sr-only">Open navigation</span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </button>
+
+    <div class="nav-links eng-nav-links" id="eng-site-menu">
+      <!-- Personal portfolio links -->
+      <a href="/" class="eng-nav-link">Home</a>
+      <a href="/projects/" class="eng-nav-link">Projects</a>
+
+      <!-- About dropdown -->
+      <div class="eng-nav-group" id="eng-dropdown-about">
+        <button type="button" class="eng-nav-group-btn" aria-expanded="false" aria-haspopup="true" aria-controls="eng-menu-about">
+          About <span aria-hidden="true" class="eng-chevron">▾</span>
+        </button>
+        <div class="eng-dropdown" id="eng-menu-about" role="menu">
+          <a href="/about/" role="menuitem" class="eng-dropdown-item">
+            <strong>About</strong>
+            <span>Background &amp; philosophy</span>
+          </a>
+          <a href="/experience/" role="menuitem" class="eng-dropdown-item">
+            <strong>Experience</strong>
+            <span>Career timeline</span>
+          </a>
+          <a href="/skills/" role="menuitem" class="eng-dropdown-item">
+            <strong>Skills</strong>
+            <span>Technical skills matrix</span>
+          </a>
+          <a href="/resume/" role="menuitem" class="eng-dropdown-item">
+            <strong>Resume</strong>
+            <span>Downloadable CV</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Engineering hub dropdown -->
+      <div class="eng-nav-group" id="eng-dropdown-engineering">
+        <button type="button" class="eng-nav-group-btn" aria-expanded="false" aria-haspopup="true" aria-controls="eng-menu-engineering">
+          Engineering <span aria-hidden="true" class="eng-chevron">▾</span>
+        </button>
+        <div class="eng-dropdown" id="eng-menu-engineering" role="menu">
+          <a href="/engineering/" role="menuitem" class="eng-dropdown-item">
+            <strong>Engineering Hub</strong>
+            <span>Blog, docs, architecture, reference</span>
+          </a>
+          <a href="/engineering/blog/" role="menuitem" class="eng-dropdown-item">
+            <strong>Engineering Blog</strong>
+            <span>Technical articles &amp; deep dives</span>
+          </a>
+          <a href="/engineering/docs/" role="menuitem" class="eng-dropdown-item">
+            <strong>Platform Documentation</strong>
+            <span>Reference docs &amp; guides</span>
+          </a>
+          <a href="/engineering/architecture/" role="menuitem" class="eng-dropdown-item">
+            <strong>Architecture</strong>
+            <span>Diagrams &amp; system topology</span>
+          </a>
+          <a href="/engineering/kg/" role="menuitem" class="eng-dropdown-item">
+            <strong>Knowledge Graph</strong>
+            <span>All explorers generated from the KG</span>
+          </a>
+          <a href="/engineering/kg/services/" role="menuitem" class="eng-dropdown-item">
+            <strong>Service Catalog</strong>
+            <span>Microservices from the KG</span>
+          </a>
+          <a href="/engineering/kg/rfcs/" role="menuitem" class="eng-dropdown-item">
+            <strong>RFC Explorer</strong>
+            <span>Request for Comments (from the KG)</span>
+          </a>
+          <a href="/engineering/kg/adrs/" role="menuitem" class="eng-dropdown-item">
+            <strong>ADR Explorer</strong>
+            <span>Architecture Decision Records (from the KG)</span>
+          </a>
+          <a href="/engineering/kg/runbooks/" role="menuitem" class="eng-dropdown-item">
+            <strong>Runbook Explorer</strong>
+            <span>Operational runbooks (from the KG)</span>
+          </a>
+          <a href="/engineering/kg/incidents/" role="menuitem" class="eng-dropdown-item">
+            <strong>Incident Explorer</strong>
+            <span>Incident history (from the KG)</span>
+          </a>
+          <a href="/engineering/architecture/explorer/" role="menuitem" class="eng-dropdown-item">
+            <strong>Architecture Explorer</strong>
+            <span>Interactive service dependency graph</span>
+          </a>
+          <a href="/engineering/research/" role="menuitem" class="eng-dropdown-item">
+            <strong>Research</strong>
+            <span>Whitepapers &amp; findings</span>
+          </a>
+          <a href="/engineering/releases/" role="menuitem" class="eng-dropdown-item">
+            <strong>Release Notes</strong>
+            <span>Platform changelog &amp; upgrades</span>
+          </a>
+          <a href="/engineering/dashboard/" role="menuitem" class="eng-dropdown-item">
+            <strong>Platform Dashboard</strong>
+            <span>DORA metrics &amp; service health</span>
+          </a>
+          <a href="/engineering/status/" role="menuitem" class="eng-dropdown-item">
+            <strong>Status</strong>
+            <span>Lab &amp; multi-cloud status</span>
+          </a>
+          <a href="/engineering/talks/" role="menuitem" class="eng-dropdown-item">
+            <strong>Talks</strong>
+            <span>Conference presentations</span>
+          </a>
+          <a href="/engineering/downloads/" role="menuitem" class="eng-dropdown-item">
+            <strong>Downloads</strong>
+            <span>Cheat sheets &amp; guides</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- AETHEL Cloud dropdown -->
+      <div class="eng-nav-group" id="eng-dropdown-aethel">
+        <button type="button" class="eng-nav-group-btn eng-nav-group-aethel" aria-expanded="false" aria-haspopup="true" aria-controls="eng-menu-aethel">
+          AETHEL Cloud <span aria-hidden="true" class="eng-chevron">▾</span>
+        </button>
+        <div class="eng-dropdown" id="eng-menu-aethel" role="menu">
+          <a href="/aethel/" role="menuitem" class="eng-dropdown-item">
+            <strong>Overview</strong>
+            <span>The AETHEL Cloud platform</span>
+          </a>
+          <a href="/aethel/company/" role="menuitem" class="eng-dropdown-item">
+            <strong>Company</strong>
+            <span>Org structure &amp; culture</span>
+          </a>
+          <a href="/aethel/history/" role="menuitem" class="eng-dropdown-item">
+            <strong>Engineering History</strong>
+            <span>5-year platform evolution</span>
+          </a>
+          <a href="/aethel/services/" role="menuitem" class="eng-dropdown-item">
+            <strong>Services</strong>
+            <span>50 microservices catalogue</span>
+          </a>
+          <a href="/aethel/platform/" role="menuitem" class="eng-dropdown-item">
+            <strong>Platform</strong>
+            <span>Architecture &amp; design principles</span>
+          </a>
+          <a href="/aethel/architecture/" role="menuitem" class="eng-dropdown-item">
+            <strong>Architecture</strong>
+            <span>Logical layers &amp; design principles</span>
+          </a>
+          <a href="/aethel/topology/" role="menuitem" class="eng-dropdown-item">
+            <strong>Cloud Topology</strong>
+            <span>Multi-cloud network maps</span>
+          </a>
+          <a href="/aethel/roadmap/" role="menuitem" class="eng-dropdown-item">
+            <strong>Roadmap</strong>
+            <span>Strategic engineering roadmap</span>
+          </a>
+          <a href="/aethel/status/" role="menuitem" class="eng-dropdown-item">
+            <strong>Platform Status</strong>
+            <span>Live SLO &amp; health metrics</span>
+          </a>
+          <a href="/aethel/metrics/" role="menuitem" class="eng-dropdown-item">
+            <strong>Platform Metrics</strong>
+            <span>DORA &amp; reliability metrics</span>
+          </a>
+          <a href="/aethel/workloads/" role="menuitem" class="eng-dropdown-item">
+            <strong>Workloads</strong>
+            <span>50 continuous workload engines</span>
+          </a>
+          <a href="/aethel/simulation/" role="menuitem" class="eng-dropdown-item">
+            <strong>Simulation Engine</strong>
+            <span>Continuous enterprise load simulation</span>
+          </a>
+          <a href="/aethel/security/" role="menuitem" class="eng-dropdown-item">
+            <strong>Security</strong>
+            <span>Zero-trust &amp; compliance</span>
+          </a>
+          <a href="/aethel/finops/" role="menuitem" class="eng-dropdown-item">
+            <strong>FinOps</strong>
+            <span>Cost management &amp; optimization</span>
+          </a>
+          <a href="/aethel/compliance/" role="menuitem" class="eng-dropdown-item">
+            <strong>Compliance</strong>
+            <span>Governance &amp; audit</span>
+          </a>
+          <a href="/aethel/developer-platform/" role="menuitem" class="eng-dropdown-item">
+            <strong>Developer Platform</strong>
+            <span>Internal developer platform</span>
+          </a>
+          <a href="/aethel/sre/" role="menuitem" class="eng-dropdown-item">
+            <strong>SRE</strong>
+            <span>Reliability &amp; incident management</span>
+          </a>
+          <a href="/aethel/kubernetes/" role="menuitem" class="eng-dropdown-item">
+            <strong>Kubernetes</strong>
+            <span>Multi-cluster architecture</span>
+          </a>
+          <a href="/aethel/gitops/" role="menuitem" class="eng-dropdown-item">
+            <strong>GitOps</strong>
+            <span>ArgoCD &amp; deployment automation</span>
+          </a>
+          <a href="/aethel/ci-cd/" role="menuitem" class="eng-dropdown-item">
+            <strong>CI/CD</strong>
+            <span>Pipelines &amp; release automation</span>
+          </a>
+          <a href="/aethel/observability/" role="menuitem" class="eng-dropdown-item">
+            <strong>Observability</strong>
+            <span>Metrics, logs &amp; tracing</span>
+          </a>
+          <a href="/aethel/infrastructure/" role="menuitem" class="eng-dropdown-item">
+            <strong>Infrastructure</strong>
+            <span>IaC, networking &amp; data stores</span>
+          </a>
+        </div>
+      </div>
+
+      <a href="/engineering/open-source/" class="eng-nav-link">Open Source</a>
+      <a href="/contact/" class="eng-nav-link">Contact</a>
+
+      <!-- Theme toggle -->
+      <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle color theme" aria-pressed="false">
+        <span aria-hidden="true">☾</span>
+      </button>
+
+      <!-- Search button -->
+      <button type="button" class="search-nav-btn" id="search-nav-btn" aria-label="Search (Ctrl+K)">
+        <span aria-hidden="true">&#x1F50D;</span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<!-- Same-origin view transitions + full-text search overlay (Pagefind) -->
+<ClientRouter />
+<SearchOverlay />
+
+<script>
+  // Dropdown keyboard + click behaviour for engineering nav.
+  // Implements the WAI-ARIA menu-button pattern: ArrowDown opens and focuses
+  // the first item, ArrowUp the last, Home/End jump to ends, Escape closes and
+  // returns focus to the trigger, Tab closes the menu.
+  //
+  // All listeners are delegated on `document` so they keep working across
+  // Astro view transitions — ClientRouter swaps the DOM on navigation, which
+  // would otherwise leave the new buttons with no handlers (the old per-element
+  // wiring only worked on the initial page load).
+  function closeAll(except?: HTMLElement) {
+    document.querySelectorAll<HTMLElement>('.eng-nav-group-btn').forEach((b) => {
+      if (b !== except) {
+        b.setAttribute('aria-expanded', 'false');
+        const id = b.getAttribute('aria-controls');
+        const m = id ? document.getElementById(id) : null;
+        m?.removeAttribute('data-open');
+      }
+    });
+  }
+
+  function openMenu(btn: HTMLElement): HTMLElement | null {
+    closeAll(btn);
+    btn.setAttribute('aria-expanded', 'true');
+    const id = btn.getAttribute('aria-controls');
+    const m = id ? document.getElementById(id) : null;
+    m?.setAttribute('data-open', '');
+    return m;
+  }
+
+  function focusItem(menu: HTMLElement, index: number) {
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('.eng-dropdown-item'));
+    if (items.length === 0) return;
+    const next = (index + items.length) % items.length;
+    items[next].focus();
+  }
+
+  function activeItemIndex(menu: HTMLElement): number {
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('.eng-dropdown-item'));
+    const active = document.activeElement;
+    return Math.max(0, items.indexOf(active as HTMLElement));
+  }
+
+  function triggerFor(menu: HTMLElement): HTMLElement | null {
+    const group = menu.closest('.eng-nav-group');
+    return group ? group.querySelector<HTMLElement>('.eng-nav-group-btn') : null;
+  }
+
+  // Click: toggle a trigger, or close all menus on an outside click.
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const btn = target.closest?.('.eng-nav-group-btn');
+    if (btn) {
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      if (expanded) {
+        closeAll();
+      } else {
+        // Mouse activation opens the menu but leaves focus on the trigger
+        // (per the WAI-ARIA menu-button pattern); keyboard activation below
+        // moves focus into the menu.
+        openMenu(btn);
+      }
+      return;
+    }
+    if (!target.closest?.('.eng-dropdown')) {
+      closeAll();
+    }
+  });
+
+  // Keyboard: menu-button pattern on triggers, arrow navigation in menus.
+  document.addEventListener('keydown', (e) => {
+    const target = e.target as HTMLElement;
+    const btn = target.closest?.('.eng-nav-group-btn');
+    if (btn) {
+      const id = btn.getAttribute('aria-controls');
+      const menu = id ? document.getElementById(id) : null;
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!expanded && menu) {
+          openMenu(btn);
+          focusItem(menu, e.key === 'ArrowUp' ? -1 : 0);
+        }
+      } else if (e.key === 'Escape' && expanded) {
+        e.preventDefault();
+        closeAll();
+        btn.focus();
+      }
+      return;
+    }
+    const menu = target.closest?.('.eng-dropdown');
+    if (menu) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        focusItem(menu, activeItemIndex(menu) + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        focusItem(menu, activeItemIndex(menu) - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        focusItem(menu, 0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        focusItem(menu, -1);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        const trigger = triggerFor(menu);
+        closeAll();
+        trigger?.focus();
+      }
+    }
+  });
+
+  // Close when focus leaves an open group (e.g. Tab away).
+  document.addEventListener('focusin', (e) => {
+    document.querySelectorAll<HTMLElement>('.eng-nav-group-btn[aria-expanded="true"]').forEach((b) => {
+      const group = b.closest('.eng-nav-group');
+      if (group && !group.contains(e.target as Node)) {
+        b.setAttribute('aria-expanded', 'false');
+        const id = b.getAttribute('aria-controls');
+        const m = id ? document.getElementById(id) : null;
+        m?.removeAttribute('data-open');
+      }
+    });
+  });
+
+  // Mobile hamburger: Escape closes and returns focus to the toggle.
+  const toggle = document.getElementById('eng-nav-toggle');
+  const siteMenu = document.getElementById('eng-site-menu');
+  toggle?.addEventListener('click', () => {
+    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!expanded));
+    siteMenu?.toggleAttribute('data-open');
+  });
+  toggle?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      toggle.setAttribute('aria-expanded', 'false');
+      siteMenu?.removeAttribute('data-open');
+      toggle.focus();
+    }
+  });
+
+  // Theme toggle: reflects the current theme and flips it via theme.js.
+  const themeBtn = document.getElementById('theme-toggle-btn');
+  function refreshThemeButton() {
+    if (!themeBtn) return;
+    const isLight = document.documentElement.dataset.theme === 'light';
+    themeBtn.setAttribute('aria-pressed', String(isLight));
+    const glyph = themeBtn.querySelector('span');
+    if (glyph) glyph.textContent = isLight ? '☀' : '☾';
+    themeBtn.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+  }
+  themeBtn?.addEventListener('click', () => {
+    window.__toggleTheme?.();
+    refreshThemeButton();
+  });
+  document.addEventListener('astro:page-load', refreshThemeButton);
+  refreshThemeButton();
+
+  // The search button is wired directly by SearchOverlay.astro's script
+  // (event delegation, no synthetic keyboard events).
+
+  // Register the service worker so the engineering portal (and every page
+  // reached from it) gets offline support, matching the legacy homepage.
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    });
+  }
+</script>

@@ -1,0 +1,18 @@
+flowchart LR
+  stateful[Stateful applications] --> pvc[PersistentVolumeClaims]
+  pvc --> pv[PersistentVolumes]
+  pv --> primary[(Primary storage)]
+  primary --> replica[(Replica storage)]
+  primary -.-> backup[Encrypted backup process]
+  backup --> offsite[(Off-site Cloud Storage)]
+  offsite --> retention[Lifecycle retention]
+  offsite -.-> restore[Restore target]
+  note[Replicas improve local availability; backups provide a separate failure domain] -.-> replica
+  classDef app fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef storage fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef backup fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef note fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  class stateful,pvc,pv app
+  class primary,replica storage
+  class backup,offsite,retention,restore backup
+  class note note

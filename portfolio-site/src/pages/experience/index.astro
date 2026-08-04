@@ -1,0 +1,188 @@
+---
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getCollection } from 'astro:content';
+import { relatedProjects, relatedGroupsForTerms } from '../../lib/content-graph';
+
+const timeline = [
+  {
+    date: 'May 2023 — July 2026',
+    title: 'IT Application Specialist',
+    company: 'CGI Inc. · Wroclaw, Poland',
+    description: 'Enterprise application and infrastructure operations across production environments, focused on identity, automation, CI/CD, and reliable application delivery.',
+    achievements: [
+      'Architected and delivered an FTP authentication migration from a deprecated local repository to centralized LDAP/Active Directory for 300+ users, reducing credential sprawl and closing a security gap.',
+      'Designed, implemented, and maintained CI/CD pipelines and automated release workflows with development, operations, and security teams in an Agile environment.',
+      'Implemented Infrastructure as Code (IaC) with Ansible roles and playbooks for application deployment, infrastructure configuration, and automated patching across multiple environments.',
+      'Containerized application delivery with Docker to make builds consistent across development, staging, and production while maintaining and monitoring application infrastructure.',
+      'Authored comprehensive technical documentation, operational runbooks, and procedures to ensure cross-functional knowledge sharing and long-term maintainability.',
+    ],
+    technologies: ['Linux', 'Ansible', 'Docker', 'CI/CD', 'LDAP', 'Active Directory', 'Bash', 'Python'],
+  },
+  {
+    date: 'September 2020 — April 2023',
+    title: 'Business Application Support',
+    company: 'IBM · Wroclaw, Poland',
+    description: 'Service Management and L2/L3 support for critical customer-facing applications across their full application lifecycle, with incident resolution under strict SLAs.',
+    achievements: [
+      'Delivered Service Management and L2/L3 support for critical applications on Linux, AIX, Unix, and Windows Server, implementing permanent fixes under strict SLAs.',
+      'Investigated Java, Python, and Perl codebases; administered WebSphere, Tomcat, Apache, nginx, and IIS.',
+      'Supported SQL Server and MySQL environments together with DataStage, Cognos, and MicroStrategy workloads.',
+      'Administered IBM Tivoli Workload Scheduler job chains and resolved failures affecting business-critical batch processing using Bash and Python scripting.',
+    ],
+    technologies: ['Linux', 'AIX', 'Unix', 'Windows Server', 'Java', 'Python', 'WebSphere', 'Tomcat', 'nginx', 'SQL Server', 'MySQL', 'Tivoli Workload Scheduler'],
+  },
+];
+
+// Evidence per role: related projects + engineering records (ADRs, runbooks,
+// incidents, research, talks) matched on the technologies used in that role.
+const [posts, docs, papers] = await Promise.all([
+  getCollection('blog', (p) => !p.data.draft),
+  getCollection('docs', (d) => !d.data.draft),
+  getCollection('research', (r) => !r.data.draft),
+]);
+const index = {
+  blog: posts.map((p) => ({ id: p.id, title: p.data.title, description: p.data.description, tags: p.data.tags, categories: p.data.categories })),
+  docs: docs.map((d) => ({ slug: d.data.slug, title: d.data.title, description: d.data.description, tags: d.data.tags, category: d.data.category })),
+  research: papers.map((r) => ({ id: r.id, title: r.data.title, description: r.data.description, tags: r.data.tags })),
+};
+
+const evidenceByEntry = timeline.map((entry) => ({
+  entry,
+  projects: relatedProjects(entry.technologies, undefined, 4),
+  groups: relatedGroupsForTerms(entry.technologies, index, {
+    showProjects: false,
+    showTalks: true,
+    showKg: true,
+    articleLimit: 2,
+    researchLimit: 2,
+  }),
+}));
+
+const resumeJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Korab Cenaj — Career Experience',
+  url: 'https://korab.space/experience/',
+  itemListElement: timeline.map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: `${e.title} — ${e.company}`,
+  })),
+}).replace(/</g, '\\u003c');
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Experience | Korab Cenaj"
+    description="Professional experience timeline: IT Application Specialist at CGI and Business Application Support at IBM. Nearly six years of enterprise production operations, each role linked to supporting projects and engineering records."
+    url="https://korab.space/experience/"
+  />
+  <script type="application/ld+json" set:html={resumeJsonLd} />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav section="about" />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Hero -->
+      <header class="eng-page-hero" style="padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 3rem;">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Korab Cenaj</span>
+        </div>
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'About', href: '/about/' },
+            { label: 'Experience' },
+          ]}
+        />
+        <h1 class="eng-page-title">
+          Work<br>
+          <span style="color: var(--accent);">Experience</span>
+        </h1>
+        <p class="eng-page-lead">
+          A timeline of roles, responsibilities, and impact across nearly six years of
+          enterprise infrastructure and platform engineering. Each role links to the
+          projects and engineering records that demonstrate the same skills in practice.
+        </p>
+      </header>
+
+      <!-- Timeline -->
+      <section class="eng-timeline" aria-labelledby="timeline-heading">
+        <h2 id="timeline-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Career Timeline</h2>
+
+        {evidenceByEntry.map(({ entry, projects, groups }, i) => (
+          <div class="eng-timeline-entry">
+            <div class="eng-timeline-marker">
+              <span class="eng-timeline-dot"></span>
+              {i < timeline.length - 1 && <span class="eng-timeline-line"></span>}
+            </div>
+            <div class="eng-timeline-content">
+              <span class="eng-timeline-date">{entry.date}</span>
+              <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text); margin: 0 0 0.15rem;">{entry.title}</h3>
+              <p style="font-size: 0.9rem; color: var(--accent); font-weight: 600; margin: 0 0 0.75rem;">{entry.company}</p>
+              <p style="color: var(--muted); font-size: 0.9rem; line-height: 1.65; margin: 0 0 1rem;">{entry.description}</p>
+
+              <h4 style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); margin: 0 0 0.5rem;">Key Achievements</h4>
+              <ul style="margin: 0 0 1rem; padding-left: 1.25rem; color: var(--muted); font-size: 0.88rem; line-height: 1.7;">
+                {entry.achievements.map(a => <li>{a}</li>)}
+              </ul>
+
+              <ul class="eng-timeline-tags" aria-label={`Technologies used in ${entry.title}`}>
+                {entry.technologies.map(tech => (
+                  <li>{tech}</li>
+                ))}
+              </ul>
+
+              {projects.length > 0 && (
+                <div class="eng-evidence-trail" style="margin-top: 0.9rem;" aria-label={`Projects supporting ${entry.title}`}>
+                  <span class="eng-evidence-trail-label">Related projects</span>
+                  {projects.map(p => (
+                    <a href={`/projects/${p.slug}/`} class="eng-evidence-link">{p.title}</a>
+                  ))}
+                </div>
+              )}
+              {groups.length > 0 && (
+                <div class="eng-evidence-trail" style="margin-top: 0.6rem;" aria-label={`Engineering records supporting ${entry.title}`}>
+                  <span class="eng-evidence-trail-label">Engineering records &amp; writing</span>
+                  {groups.flatMap(g => g.items).slice(0, 6).map(item => (
+                    <a href={item.href} class="eng-evidence-link">{item.title}</a>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <div style="margin-top: 3rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);">
+        <p style="color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">
+          Want the full picture? Follow the trail:
+          <a href="/resume/" style="color: var(--accent);">Resume</a> ·
+          <a href="/projects/" style="color: var(--accent);">Project catalogue</a> ·
+          <a href="/skills/" style="color: var(--accent);">Skills with evidence</a> ·
+          <a href="/engineering/" style="color: var(--accent);">Engineering Hub</a>
+        </p>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/projects/">Projects</a>
+      <a href="/skills/">Skills</a>
+      <a href="/resume/">Resume</a>
+      <a href="/engineering/">Engineering Hub</a>
+    </div>
+  </footer>
+</body>
+</html>

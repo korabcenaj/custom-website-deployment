@@ -1,0 +1,148 @@
+---
+const { project, index } = Astro.props;
+
+const {
+  title,
+  slug,
+  featured,
+  type,
+  status,
+  language,
+  context,
+  summary,
+  outcome,
+  problem,
+  solution,
+  architecture,
+  scope,
+  capabilities,
+  validation,
+  tags,
+  links,
+  caseStudy
+} = project;
+
+function isSafeLink(href) {
+  try {
+    // Internal paths (starting with /) are always safe
+    if (href.startsWith('/')) return true;
+    const url = new URL(href);
+    return url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isInternalLink(href) {
+  return href.startsWith('/');
+}
+---
+
+<article class={`project-card${featured ? ' is-featured' : ''}`} id={`project-${slug}`} tabindex="-1" data-project-index={index}>
+  <div class="project-card-header">
+    <div>
+      <span class="mini-label">{type}</span>
+      <h3>{title}</h3>
+    </div>
+    <div class="project-badges">
+      <span class="status-badge">{status}</span>
+      {language && <span class="language-badge">{language}</span>}
+      {featured && <span class="suite-badge">Featured project</span>}
+      {context && <span class="context-badge">{context}</span>}
+    </div>
+  </div>
+  <p class="project-summary">{summary}</p>
+
+  <dl class="project-meta project-preview">
+    {outcome && (
+      <div>
+        <dt>Outcome</dt>
+        <dd>{outcome}</dd>
+      </div>
+    )}
+  </dl>
+
+  <details class="project-details">
+    <summary>Engineering detail and validation</summary>
+    <div class="project-details-body">
+      <dl class="project-meta">
+        {problem && (
+          <div>
+            <dt>Problem</dt>
+            <dd>{problem}</dd>
+          </div>
+        )}
+        {solution && (
+          <div>
+            <dt>Solution</dt>
+            <dd>{solution}</dd>
+          </div>
+        )}
+        {architecture && (
+          <div>
+            <dt>Architecture</dt>
+            <dd>{architecture}</dd>
+          </div>
+        )}
+        {scope && (
+          <div>
+            <dt>Scope</dt>
+            <dd>{scope}</dd>
+          </div>
+        )}
+      </dl>
+
+      {capabilities && capabilities.length > 0 && (
+        <section class="capability-block">
+          <h4>Core capabilities</h4>
+          <ul class="evidence-list">
+            {capabilities.map((cap) => (
+              <li>{cap}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {validation && validation.length > 0 && (
+        <section class="validation-block">
+          <h4>Validation evidence</h4>
+          <ul class="evidence-list">
+            {validation.map((val) => (
+              <li>{val}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  </details>
+
+  {tags && tags.length > 0 && (
+    <ul class="tag-list" aria-label={`Technologies used by ${title}`}>
+      {tags.slice(0, 6).map((tag) => (
+        <li>{tag}</li>
+      ))}
+      {tags.length > 6 && <li class="tag-overflow">+{tags.length - 6} more</li>}
+    </ul>
+  )}
+
+  {links && links.length > 0 && (
+    <div class="project-links">
+      {links.filter((link) => isSafeLink(link.href)).map((link) => (
+        isInternalLink(link.href)
+          ? <a href={link.href} aria-label={`${link.label} for ${title}`}>{link.label}</a>
+          : <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${link.label} for ${title} (opens in a new tab)`}
+            >{link.label}</a>
+      ))}
+    </div>
+  )}
+
+  {caseStudy && (
+    <a href={`/projects/${slug}/`} class="case-study-link">
+      Read {title} case study
+    </a>
+  )}
+</article>

@@ -1,0 +1,71 @@
+name: Hybrid Cloud Validation and Firebase Deployment
+"on":
+  push: {branches: [dev]}
+env:
+  PROJECT_ID: "${{ secrets.GCP_PROJECT_ID }}"
+  FIREBASE_SITE: "${{ secrets.FIREBASE_SITE_ID }}"
+  MMDC_PINNED: "1"
+jobs:
+  validate-deploy:
+    runs-on: [self-hosted, linux, homelab, buildkit]
+    permissions: {contents: read, id-token: write}
+    steps:
+    - name: Fetch immutable source
+      env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+      run: |
+        set -euo pipefail
+        curl -fsSL -H "Authorization: token ${GITHUB_TOKEN}" -o /tmp/source.tgz "https://git.korab.space/api/v1/repos/${GITHUB_REPOSITORY}/archive/${GITHUB_SHA}.tar.gz"
+        tar xzf /tmp/source.tgz --strip-components=1
+    - name: Validate source and infrastructure
+      run: |
+        set -euo pipefail
+        npm ci --prefer-offline --no-audit --no-fund
+        npx --yes --package=@mermaid-js/mermaid-cli@11.12.0 mmdc --version
+        npm run diagrams
+        npm run diagrams:check
+        npm run docs:links
+        git diff --exit-code -- docs/architecture/generated assets/diagrams
+        npm run check
+        find . -name '*.json' -not -path './node_modules/*' -not -path './.git/*' -print0 | xargs -0 -n1 jq empty
+        find docs hybrid-cloud -name '*.svg' -print0 | xargs -0 -n1 xmllint --noout
+        node -e "JSON.parse(require('fs').readFileSync('firebase.json', 'utf8'))"
+        # npm run check already builds the full Astro site (pages + static assets
+        # + post-build docs sync and case-study pre-render) into the Firebase public
+        # directory. Validate that output instead of re-staging the static-only site.
+        npm run validate:hosting
+        terraform -chdir=hybrid-cloud/terraform fmt -check -recursive
+        terraform -chdir=hybrid-cloud/terraform init -backend=false
+        terraform -chdir=hybrid-cloud/terraform validate
+        shellcheck hybrid-cloud/scripts/*.sh
+        kubectl kustomize hybrid-cloud/kubernetes >/dev/null
+        trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed hybrid-cloud
+    - name: Authenticate with Workload Identity Federation
+      env:
+        WIF_PROVIDER: "${{ secrets.GCP_WIF_PROVIDER }}"
+        DEPLOYER_SA: "${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}"
+        OIDC_TOKEN: "${{ secrets.GITEA_OIDC_TOKEN }}"
+      run: |
+        set -euo pipefail
+        printf '%s' "${OIDC_TOKEN}" > /tmp/oidc-token
+        gcloud iam workload-identity-pools create-cred-config "${WIF_PROVIDER}" --service-account="${DEPLOYER_SA}" --credential-source-file=/tmp/oidc-token --output-file=/tmp/gcp-wif.json
+        gcloud auth login --cred-file=/tmp/gcp-wif.json --brief
+    - name: Deploy immutable static release
+      env:
+        GOOGLE_CLOUD_QUOTA_PROJECT: "${{ env.PROJECT_ID }}"
+        GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-wif.json
+      run: |
+        set -euo pipefail
+        test "${PROJECT_ID}" = "project-d6a29831-9036-4c82-950"
+        test "${FIREBASE_SITE}" = "korab-portfolio-663515649671"
+        CASE_STUDY_PATH="$(node -e "const p=require('./projects.json').projects.find(({slug})=>slug==='hybrid-cloud-backup-static-platform'); if(!p?.caseStudy) process.exit(1); process.stdout.write(p.caseStudy)")"
+        npx --yes firebase-tools@14.16.0 deploy --only hosting --project "${PROJECT_ID}" --non-interactive
+        curl --retry 8 --retry-all-errors --fail "https://${FIREBASE_SITE}.web.app/"
+        curl --retry 8 --retry-all-errors --fail "https://${FIREBASE_SITE}.web.app${CASE_STUDY_PATH}"
+        curl --retry 8 --retry-all-errors --fail "https://korab.space/"
+        curl --retry 8 --retry-all-errors --fail "https://korab.space${CASE_STUDY_PATH}"
+        curl --retry 8 --retry-all-errors --fail "https://www.korab.space/"
+        curl --retry 8 --retry-all-errors --fail --location "https://www.korab.space${CASE_STUDY_PATH}"
+        test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "https://${FIREBASE_SITE}.web.app/__hosting-route-must-not-exist__")" = "404"
+    - name: Remove temporary credentials
+      if: always()
+      run: rm -f /tmp/oidc-token /tmp/gcp-wif.json /tmp/source.tgz

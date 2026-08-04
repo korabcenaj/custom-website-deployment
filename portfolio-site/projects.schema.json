@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://korab.space/projects.schema.json",
+  "title": "Portfolio projects",
+  "type": "object",
+  "required": ["projects"],
+  "additionalProperties": false,
+  "properties": {
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/project"}
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stringList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/nonEmptyString"}
+    },
+    "link": {
+      "type": "object",
+      "required": ["label", "href"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"$ref": "#/$defs/nonEmptyString"},
+        "href": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["title", "detail"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {"$ref": "#/$defs/nonEmptyString"},
+        "detail": {"$ref": "#/$defs/nonEmptyString"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["label", "source", "content"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"$ref": "#/$defs/nonEmptyString"},
+        "source": {
+          "type": "string",
+          "enum": ["Sanitized live output", "Illustrative synthetic example"]
+        },
+        "content": {"$ref": "#/$defs/nonEmptyString"}
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "title",
+        "slug",
+        "featured",
+        "type",
+        "status",
+        "summary",
+        "problem",
+        "solution",
+        "outcome",
+        "demonstrates",
+        "categories",
+        "tags"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {"$ref": "#/$defs/nonEmptyString"},
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "featured": {"type": "boolean"},
+        "type": {"$ref": "#/$defs/nonEmptyString"},
+        "domain": {"$ref": "#/$defs/nonEmptyString"},
+        "context": {"$ref": "#/$defs/nonEmptyString"},
+        "language": {"$ref": "#/$defs/nonEmptyString"},
+        "status": {
+          "type": "string",
+          "enum": ["Validated", "Implemented", "Professional", "Historical", "In progress", "Planned"]
+        },
+        "summary": {"$ref": "#/$defs/nonEmptyString"},
+        "problem": {"$ref": "#/$defs/nonEmptyString"},
+        "solution": {"$ref": "#/$defs/nonEmptyString"},
+        "outcome": {"$ref": "#/$defs/nonEmptyString"},
+        "architecture": {"$ref": "#/$defs/nonEmptyString"},
+        "architectureSteps": {"$ref": "#/$defs/stringList"},
+        "demonstrates": {"$ref": "#/$defs/nonEmptyString"},
+        "mainCapability": {"$ref": "#/$defs/nonEmptyString"},
+        "validationStatus": {"$ref": "#/$defs/nonEmptyString"},
+        "recruiterResult": {"$ref": "#/$defs/nonEmptyString"},
+        "capabilities": {"$ref": "#/$defs/stringList"},
+        "validation": {"$ref": "#/$defs/stringList"},
+        "constraints": {"$ref": "#/$defs/stringList"},
+        "foundation": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/decision"}
+        },
+        "costGovernance": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/decision"}
+        },
+        "backupWorkflow": {"$ref": "#/$defs/stringList"},
+        "decisions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/decision"}
+        },
+        "operationalControls": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/decision"}
+        },
+        "kubernetesConcepts": {"$ref": "#/$defs/stringList"},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "limitations": {"$ref": "#/$defs/stringList"},
+        "challenges": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/decision"}
+        },
+        "currentResult": {"$ref": "#/$defs/nonEmptyString"},
+        "remainingWork": {"$ref": "#/$defs/stringList"},
+        "lessonsLearned": {"$ref": "#/$defs/stringList"},
+        "nextImprovement": {"$ref": "#/$defs/nonEmptyString"},
+        "caseStudy": {
+          "type": "string",
+          "pattern": "^/projects/[a-z0-9]+(?:-[a-z0-9]+)*\\.html$"
+        },
+        "categories": {"$ref": "#/$defs/stringList"},
+        "scope": {"$ref": "#/$defs/nonEmptyString"},
+        "tags": {"$ref": "#/$defs/stringList"},
+        "confidential": {
+          "type": "boolean",
+          "description": "True when the work is confidential internal migration with no public repository."
+        },
+        "links": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/link"}
+        }
+      }
+    }
+  }
+}

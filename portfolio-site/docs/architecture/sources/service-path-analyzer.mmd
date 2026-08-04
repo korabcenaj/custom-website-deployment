@@ -1,0 +1,31 @@
+flowchart TB
+  input[Input hostname or service] --> dns[DNS analysis]
+  dns --> lb[MetalLB and ingress analysis]
+  lb --> tls[TLS and certificate checks]
+  tls --> service[Service and EndpointSlice analysis]
+  service --> pod[Pod readiness]
+  pod --> policy[NetworkPolicy and CNI checks]
+  policy --> probe[HTTP or TLS probe]
+  probe --> result[Actionable result]
+  subgraph findings[Detectable conditions · examples, not current findings]
+    mismatch[DNS mismatch]
+    missing[Missing EndpointSlice target]
+    cert[Invalid certificate]
+    noingress[No matching ingress]
+    selector[Service selector mismatch]
+    notready[Pod not ready]
+    blocked[NetworkPolicy blocked]
+    failed[HTTP probe failed]
+  end
+  result -.-> mismatch
+  result -.-> missing
+  result -.-> cert
+  result -.-> noingress
+  result -.-> selector
+  result -.-> notready
+  result -.-> blocked
+  result -.-> failed
+  classDef stage fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef finding fill:#fef3c7,stroke:#d97706,color:#0f172a
+  class input,dns,lb,tls,service,pod,policy,probe,result stage
+  class mismatch,missing,cert,noingress,selector,notready,blocked,failed finding

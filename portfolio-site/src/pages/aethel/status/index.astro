@@ -1,0 +1,138 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const overallUptime = 99.97;
+const overallStatus = 'operational';
+
+const services = [
+  { name: 'API Gateway', slo: '99.99%', actual: '99.993%', met: true, p99Latency: '42ms', errors: '0.004%' },
+  { name: 'Order Service', slo: '99.95%', actual: '99.961%', met: true, p99Latency: '87ms', errors: '0.021%' },
+  { name: 'Payment Service', slo: '99.99%', actual: '99.984%', met: false, p99Latency: '156ms', errors: '0.019%' },
+  { name: 'Analytics', slo: '99.9%', actual: '99.912%', met: true, p99Latency: '210ms', errors: '0.067%' },
+  { name: 'Notification', slo: '99.5%', actual: '99.734%', met: true, p99Latency: '34ms', errors: '0.112%' },
+  { name: 'Search', slo: '99.9%', actual: '99.928%', met: true, p99Latency: '63ms', errors: '0.045%' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Platform Status | AETHEL Cloud"
+    description="AETHEL Cloud SLO dashboard: uptime metrics, service health, and SLO compliance across all platform services."
+    url="https://korab.space/aethel/status/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to status</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Platform Status</h1>
+      <p class="eng-page-lead">
+        Real-time SLO compliance dashboard for all AETHEL Cloud services. Monitoring uptime,
+        latency, and error rates against defined service-level objectives.
+      </p>
+    </header>
+
+    <!-- Overall status banner -->
+    <div style="padding: 1.5rem 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius); margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+      <span style={`width: 12px; height: 12px; border-radius: 50%; background: ${overallStatus === 'operational' ? 'var(--accent-strong)' : 'var(--danger, #f87171)'}; flex-shrink: 0;`}></span>
+      <div>
+        <p style="font-size: 1rem; font-weight: 700; color: var(--text); margin: 0;">
+          {overallStatus === 'operational' ? 'All Systems Operational' : 'Degraded Performance'}
+        </p>
+        <p style="font-size: 0.82rem; color: var(--muted); margin: 0.25rem 0 0;">
+          Overall platform uptime: <strong style="color: var(--aethel);">{overallUptime}%</strong> (rolling 30 days)
+        </p>
+      </div>
+      <div style="margin-left: auto; display: flex; gap: 1.5rem;">
+        <div style="text-align: center;">
+          <p style="font-family: var(--mono); font-size: 1.2rem; font-weight: 700; color: var(--aethel); margin: 0;">5/6</p>
+          <p style="font-size: 0.72rem; color: var(--subtle); margin: 0;">SLOs Met</p>
+        </div>
+        <div style="text-align: center;">
+          <p style="font-family: var(--mono); font-size: 1.2rem; font-weight: 700; color: var(--danger, #f87171); margin: 0;">1</p>
+          <p style="font-size: 0.72rem; color: var(--subtle); margin: 0;">Breached</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLO table -->
+    <section aria-labelledby="slo-heading" style="margin-bottom: 2rem;">
+      <h2 id="slo-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Service SLO Compliance</h2>
+      <div style="overflow-x: auto;">
+        <table class="aethel-slo-table" aria-label="Service SLO compliance table">
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>SLO Target</th>
+              <th>Actual</th>
+              <th>Status</th>
+              <th>p99 Latency</th>
+              <th>Error Rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {services.map(svc => (
+              <tr>
+                <td style="color: var(--text); font-weight: 600;">{svc.name}</td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">{svc.slo}</td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--aethel);">{svc.actual}</td>
+                <td>
+                  <span class={`status-badge ${svc.met ? 'status-accepted' : 'status-rejected'}`}>
+                    {svc.met ? 'Met' : 'Breached'}
+                  </span>
+                </td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">{svc.p99Latency}</td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">{svc.errors}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Incident summary -->
+    <section aria-labelledby="incidents-heading">
+      <h2 id="incidents-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Recent Incidents (30 days)</h2>
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {[
+          { severity: 'SEV-2', title: 'Payment Service latency spike', duration: '12m', impact: 'Payment processing p99 latency exceeded 500ms', status: 'Resolved' },
+          { severity: 'SEV-3', title: 'Analytics ingestion backlog', duration: '8m', impact: 'Kafka consumer lag exceeded 10k messages', status: 'Resolved' },
+          { severity: 'SEV-4', title: 'Notification delivery delay', duration: '3m', impact: 'Email notifications delayed by ~30 seconds', status: 'Resolved' },
+        ].map(inc => (
+          <div style="padding: 1.25rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius); display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center;">
+            <span class="status-badge status-draft" style="font-family: var(--mono); font-size: 0.72rem;">{inc.severity}</span>
+            <div>
+              <p style="font-size: 0.875rem; font-weight: 600; color: var(--text); margin: 0 0 0.2rem;">{inc.title}</p>
+              <p style="font-size: 0.8rem; color: var(--muted); margin: 0;">{inc.impact}</p>
+            </div>
+            <div style="text-align: right;">
+              <p style="font-family: var(--mono); font-size: 0.78rem; color: var(--aethel); margin: 0;">{inc.duration}</p>
+              <p style="font-size: 0.72rem; color: var(--accent-strong); margin: 0;">{inc.status}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

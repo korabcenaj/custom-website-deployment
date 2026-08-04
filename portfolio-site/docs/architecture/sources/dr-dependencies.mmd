@@ -1,0 +1,25 @@
+flowchart TB
+  cluster[Cluster state] --> control[Control-plane state]
+  control --> bootstrap[GitOps bootstrap]
+  git[Git repository] --> bootstrap
+  auth[Authentication] --> bootstrap
+  data[Persistent volumes] --> backup[Backup storage]
+  dns[DNS] --> cert[TLS certificates]
+  scripts[Restore scripts] --> restore[Restore tests]
+  docs[Recovery documentation] --> restore
+  backup --> restore
+  restore --> recovered[Recovery target]
+  subgraph risks[Analyzer findings or risk patterns]
+    cycle[GitOps credentials only in failed cluster]
+    domain[Backup destination shares failure domain]
+    untested[Data backed up but restore never tested]
+    inside[Bootstrap depends on services inside cluster]
+  end
+  cycle -.-> bootstrap
+  domain -.-> backup
+  untested -.-> restore
+  inside -.-> bootstrap
+  classDef dependency fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef risk fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  class cluster,control,bootstrap,git,auth,data,backup,dns,cert,scripts,restore,docs,recovered dependency
+  class cycle,domain,untested,inside risk

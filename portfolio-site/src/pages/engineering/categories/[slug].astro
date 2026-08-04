@@ -1,0 +1,93 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import { slugifyTaxonomy } from '../../../lib/content-utils';
+
+/**
+ * Category detail page — renders every post in a category.
+ * The category label is resolved from the slug; unknown slugs 404 via a
+ * canonical redirect to the categories index.
+ */
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', (p) => !p.data.draft);
+  const categories = [...new Set(posts.flatMap((p) => p.data.categories))];
+  return categories.map((category) => ({
+    params: { slug: slugifyTaxonomy(category) },
+    props: { category },
+  }));
+}
+
+const { category } = Astro.props;
+const posts = (await getCollection('blog', (p) => !p.data.draft && p.data.categories.includes(category)))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`${category} | AETHEL Cloud Engineering`}
+    description={`Engineering articles in the ${category} category on AETHEL Cloud Engineering by Korab Cenaj.`}
+    url={`https://korab.space/engineering/categories/${slugifyTaxonomy(category)}/`}
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to articles</a>
+  <EngineeringNav />
+
+  <main id="main" class="eng-page-container">
+    <nav class="eng-breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li><a href="/engineering/">Engineering</a></li>
+        <li><a href="/engineering/blog/">Blog</a></li>
+        <li><a href="/engineering/categories/">Categories</a></li>
+        <li aria-current="page">{category}</li>
+      </ol>
+    </nav>
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label">Category</span>
+      </div>
+      <h1 class="eng-page-title">{category}</h1>
+      <p class="eng-page-lead">
+        {posts.length} article{posts.length === 1 ? '' : 's'} in this category.
+      </p>
+    </header>
+
+    <section aria-labelledby="posts-heading">
+      <h2 id="posts-heading" class="sr-only">Articles</h2>
+      <div class="blog-grid">
+        {posts.map(post => (
+          <article class="blog-card">
+            <div class="blog-card-meta">
+              <span class="mini-label">{post.data.categories[0] ?? 'Engineering'}</span>
+              <span class="blog-card-date">
+                {new Date(post.data.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}
+              </span>
+              {post.data.readingTime && <span class="blog-card-rt">{post.data.readingTime} min read</span>}
+            </div>
+            <h3 class="blog-card-title"><a href={`/engineering/blog/${post.id}/`}>{post.data.title}</a></h3>
+            <p class="blog-card-desc">{post.data.description}</p>
+            <a href={`/engineering/blog/${post.id}/`} class="blog-card-cta">Read article →</a>
+          </article>
+        ))}
+        {posts.length === 0 && (
+          <p style="grid-column: 1 / -1; text-align: center; color: var(--subtle); padding: 3rem 0;">No articles in this category yet.</p>
+        )}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/blog/">Engineering Blog</a>
+      <a href="/engineering/categories/">All Categories</a>
+      <a href="/engineering/">Engineering Hub</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,147 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+
+const workloadCategories = [
+  { name: 'API Traffic', count: 12, desc: 'REST and gRPC API request simulation with realistic payload generation, authentication headers, and rate limiting.' },
+  { name: 'IoT Telemetry', count: 8, desc: 'Device telemetry streams: temperature, pressure, GPS coordinates, and heartbeat signals at configurable intervals.' },
+  { name: 'Event Streams', count: 10, desc: 'Kafka event publishing across all business domains: orders, payments, inventory, notifications, and audit events.' },
+  { name: 'AI Inference', count: 6, desc: 'ML model inference requests: fraud detection, product recommendations, demand forecasting, and anomaly detection.' },
+  { name: 'Batch Processing', count: 7, desc: 'Scheduled batch workloads: invoice generation, report aggregation, data warehouse ETL, and backup verification.' },
+  { name: 'Resilience Tests', count: 7, desc: 'Chaos engineering scenarios: pod kills, network partitions, latency injection, DNS failures, and disk pressure.' },
+];
+
+const keyMetrics = [
+  { label: 'Total Engines', value: '50', sub: 'Active workload generators' },
+  { label: 'Events/sec', value: '~24,000', sub: 'Aggregate throughput' },
+  { label: 'API Requests/sec', value: '~12,000', sub: 'Across all endpoints' },
+  { label: 'Kafka Messages/sec', value: '~8,500', sub: 'All topics combined' },
+  { label: 'ML Inferences/sec', value: '~3,200', sub: 'GPU-accelerated' },
+  { label: 'Avg Latency', value: '47ms', sub: 'p50 across all engines' },
+  { label: 'p99 Latency', value: '186ms', sub: 'Across all engines' },
+  { label: 'Error Rate', value: '0.02%', sub: 'Targeted chaos only' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Simulation Engine | AETHEL Cloud"
+    description="Continuous enterprise load simulation: 50 workload engines generating realistic API traffic, IoT telemetry, events, and AI inference load."
+    url="https://korab.space/aethel/simulation/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to simulation</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Simulation Engine</h1>
+      <p class="eng-page-lead">
+        The AETHEL simulation engine runs 50 workload generators continuously, producing
+        realistic enterprise traffic patterns across all 50 microservices. This is not a
+        synthetic benchmark — it is a living, breathing enterprise simulation.
+      </p>
+    </header>
+
+    <!-- Overview -->
+    <section aria-labelledby="overview-heading" style="margin-bottom: 3rem;">
+      <h2 id="overview-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Overview</h2>
+      <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+        <p style="font-size: 0.95rem; color: var(--muted); line-height: 1.7; margin: 0;">
+          The simulation engine is the heartbeat of AETHEL Cloud. It generates continuous,
+          realistic load across every service in the platform — from API gateway requests to
+          Kafka events, ML inference calls, and chaos engineering scenarios. Each workload
+          engine is a Kubernetes CronJob or Deployment that runs independently, scales
+          automatically, and reports metrics via OpenTelemetry. The simulation validates that
+          the platform can handle real enterprise traffic patterns 24/7.
+        </p>
+      </div>
+    </section>
+
+    <!-- Simulation Architecture -->
+    <section aria-labelledby="arch-heading" style="margin-bottom: 3rem;">
+      <h2 id="arch-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Simulation Architecture</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">Workload Generation Pipeline</h3>
+            <p class="arch-diagram-card-desc">How workload engines generate, route, and measure simulated enterprise traffic across the AETHEL platform.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">Kubernetes</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">OpenTelemetry</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="simulation-mermaid">
+          <pre><code class="language-mermaid">flowchart LR
+    Config["Config Maps\n& Secrets"] --> Scheduler["Workload\nScheduler"]
+    Scheduler --> Gen["Workload\nGenerators (50)"]
+    Gen -->|"REST/gRPC"| API["API Gateway"]
+    Gen -->|"Produce"| Kafka["Kafka Topics"]
+    Gen -->|"Inference"| ML["ML Inference\nEndpoint"]
+    API --> Services["50 Microservices"]
+    Kafka --> Services
+    ML --> Services
+    Services -->|"OTel Metrics"| Prometheus["Prometheus"]
+    Services -->|"Logs"| Loki["Loki"]
+    Services -->|"Traces"| Tempo["Tempo"]
+    Prometheus --> Grafana["Grafana\nDashboards"]
+    Loki --> Grafana
+    Tempo --> Grafana</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workload Categories -->
+    <section aria-labelledby="categories-heading" style="margin-bottom: 3rem;">
+      <h2 id="categories-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Workload Categories</h2>
+      <div class="eng-about-grid">
+        {workloadCategories.map(cat => (
+          <div style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0;">{cat.name}</h3>
+              <span style="font-family: var(--mono); font-size: 0.78rem; color: var(--subtle);">{cat.count} engines</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.55;">{cat.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Key Metrics -->
+    <section aria-labelledby="metrics-heading">
+      <h2 id="metrics-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Key Metrics</h2>
+      <div class="platform-metric-grid">
+        {keyMetrics.map(m => (
+          <div class="platform-metric" style="border-color: var(--aethel-border);">
+            <span class="platform-metric-label">{m.label}</span>
+            <span class="platform-metric-value" style="color: var(--aethel);">{m.value}</span>
+            <span class="platform-metric-sub">{m.sub}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

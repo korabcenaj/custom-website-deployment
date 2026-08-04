@@ -1,0 +1,152 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+
+const repoStructure = [
+  { path: 'platform/', desc: 'Kubernetes manifests, Helm charts, and Kustomize overlays for all cluster workloads.' },
+  { path: 'infrastructure/', desc: 'Terraform modules for cloud resources — VPCs, IAM, load balancers, and database instances.' },
+  { path: 'policies/', desc: 'Kyverno and OPA policies for pod security, resource limits, and naming conventions.' },
+  { path: 'apps/', desc: 'Application-specific ArgoCD Application resources and environment-specific values.' },
+  { path: 'secrets/', desc: 'Encrypted secret references managed by External Secrets Operator (ESO) from Vault.' },
+];
+
+const syncPolicies = [
+  { title: 'Automated Sync', desc: 'Applications sync automatically when the Git repository changes. Self-heal reverts manual cluster changes to match the desired state in Git.' },
+  { title: 'Drift Detection', desc: 'ArgoCD continuously compares live cluster state against Git. Drift triggers alerts via Alertmanager and auto-remediation when self-heal is enabled.' },
+  { title: 'Sync Waves', desc: 'Ordered deployment using sync-wave annotations. Infrastructure resources deploy first (wave -5), then workloads (wave 0), then post-deploy jobs (wave 5).' },
+  { title: 'Promotion Workflow', desc: 'Changes promote from staging to production via PR merge. ArgoCD Image Updater handles automated image tag updates based on registry webhooks.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="GitOps | AETHEL Cloud"
+    description="AETHEL Cloud GitOps workflows with ArgoCD: repository structure, sync policies, drift detection, promotion workflows, and sealed secrets."
+    url="https://korab.space/aethel/gitops/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to gitops</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">GitOps</h1>
+      <p class="eng-page-lead">
+        AETHEL Cloud uses ArgoCD as the single source of truth for all cluster state. Every
+        deployment, configuration change, and policy update flows through Git &mdash; ensuring
+        full auditability, reproducibility, and automated drift detection across all six clusters.
+      </p>
+    </header>
+
+    <!-- GitOps stats -->
+    <div class="platform-metric-grid" style="margin-bottom: 3rem;">
+      {[
+        { label: 'ArgoCD Apps', value: '180+', sub: 'Across all clusters' },
+        { label: 'Sync Frequency', value: '3 min', sub: 'Polling interval' },
+        { label: 'Drift Remediation', value: '< 5 min', sub: 'Auto self-heal' },
+        { label: 'Promotion Time', value: '< 2 min', sub: 'Staging to prod' },
+        { label: 'Secrets', value: 'ESO + Vault', sub: 'External Secrets Operator' },
+        { label: 'Repos', value: '4', sub: 'Platform, infra, policies, apps' },
+      ].map(m => (
+        <div class="platform-metric" style="border-color: var(--aethel-border);">
+          <span class="platform-metric-label">{m.label}</span>
+          <span class="platform-metric-value" style="color: var(--aethel); font-size: clamp(0.8rem, 1.5vw, 1.2rem);">{m.value}</span>
+          <span class="platform-metric-sub">{m.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- GitOps flow diagram -->
+    <section aria-labelledby="gitops-flow-heading" style="margin-bottom: 3rem;">
+      <h2 id="gitops-flow-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">GitOps Deployment Flow</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">ArgoCD Continuous Deployment</h3>
+            <p class="arch-diagram-card-desc">Git is the single source of truth. ArgoCD monitors repositories and reconciles cluster state automatically. Sealed secrets are managed via External Secrets Operator pulling from Vault.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">ArgoCD</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">ESO</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">Vault</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="gitops-mermaid">
+          <pre><code class="language-mermaid">flowchart LR
+    Dev["Developer"] -->|"git push"| GitRepo["Git Repository\n(platform/infra/policies/apps)"]
+
+    subgraph ArgoCD["ArgoCD (per cluster)"]
+      AppCtrl["Application Controller"]
+      RepoServer["Repo Server"]
+      SyncEngine["Sync Engine"]
+    end
+
+    GitRepo -->|"Webhook / Poll"| RepoServer
+    AppCtrl -->|"Reconcile"| SyncEngine
+    SyncEngine -->|"Apply manifests"| K8s["Kubernetes Cluster"]
+
+    subgraph Secrets["Secret Management"]
+      Vault["HashiCorp Vault"]
+      ESO["External Secrets Operator"]
+      K8sSecret["K8s Secrets"]
+    end
+
+    Vault -->|"Read"| ESO
+    ESO -->|"Create"| K8sSecret
+    SyncEngine -->|"Deploy"| K8s
+
+    K8s -->|"Health status"| AppCtrl
+    AppCtrl -->|"Alert on drift"| AM["Alertmanager"]</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Repository Structure -->
+    <section aria-labelledby="repo-heading" style="margin-bottom: 3rem;">
+      <h2 id="repo-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Repository Structure</h2>
+      <div class="eng-about-grid">
+        {repoStructure.map(r => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.5rem; font-family: var(--mono);">{r.path}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{r.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Sync Policies -->
+    <section aria-labelledby="sync-heading" style="margin-bottom: 2rem;">
+      <h2 id="sync-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Sync &amp; Promotion Policies</h2>
+      <div class="eng-about-grid">
+        {syncPolicies.map(p => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{p.title}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{p.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

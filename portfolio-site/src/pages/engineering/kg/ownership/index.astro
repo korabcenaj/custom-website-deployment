@@ -1,0 +1,69 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import { kg, entityName, ownerLabel, ownerSlug } from '../../../../data/kg';
+
+const byOwner = [...kg.ownership.byOwner].sort((a, b) => b.count - a.count);
+const gaps = kg.ownership.gaps;
+const kindsTotal = byOwner.reduce((acc, o) => {
+  for (const [k, v] of Object.entries(o.kinds)) acc[k] = (acc[k] ?? 0) + v;
+  return acc;
+}, {} as Record<string, number>);
+---
+<KgExplorerLayout
+  title="Ownership Explorer"
+  description="Engineering ownership from the Knowledge Graph — which team owns which services, platform components, decisions and incidents, plus governance gaps."
+  url="https://korab.space/engineering/kg/ownership/"
+  eyebrow="Knowledge Graph · Ownership Explorer"
+  heroLead={`${byOwner.length} owning teams across ${byOwner.reduce((a, o) => a + o.count, 0)} entities. Ownership is a first-class concept in the Knowledge Graph metadata envelope.`}
+>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Ownership by team">
+      <thead>
+        <tr><th>Team</th><th>Entities</th><th>Kinds</th><th>Representative entities</th></tr>
+      </thead>
+      <tbody>
+        {byOwner.map((o) => (
+          <tr>
+            <td class="eng-index-title"><a href={`#${ownerSlug(o.owner)}`} style="color: var(--accent); text-decoration: none;">{ownerLabel(o.owner)}</a></td>
+            <td>{o.count}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{Object.entries(o.kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ')}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{o.entities.slice(0, 6).map((e) => e.name).join(', ')}{o.entities.length > 6 ? '…' : ''}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 2.5rem 0 1rem;">Kind distribution</h2>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Kind distribution">
+      <thead><tr><th>Kind</th><th>Owned entities</th></tr></thead>
+      <tbody>
+        {Object.entries(kindsTotal).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+          <tr><td class="eng-index-id">{k}</td><td>{v}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 2.5rem 0 1rem;">Team details</h2>
+  {byOwner.map((o) => (
+    <section id={ownerSlug(o.owner)} style="margin: 2rem 0 2.5rem; scroll-margin-top: 6rem;">
+      <h3 style="font-size: 1rem; font-weight: 700; color: var(--accent); margin: 0 0 0.5rem;">{ownerLabel(o.owner)} <span style="font-size: 0.78rem; font-weight: 400; color: var(--muted);">· {o.count} entities</span></h3>
+      <ul style="font-size: 0.82rem; color: var(--muted); columns: 2; column-gap: 2.5rem; padding-left: 1.25rem;">
+        {o.entities.map((e) => (
+          <li style="break-inside: avoid; margin-bottom: 0.25rem;"><a href={`/engineering/kg/entity/${encodeURIComponent(e.id)}/`} style="color: var(--accent); text-decoration: none;">{e.name}</a> <span style="color: var(--subtle);">{e.kind}</span></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  {gaps.length > 0 && (
+    <section style="margin-top: 2.5rem;">
+      <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--warn, #c77700); font-family: var(--mono); margin-bottom: 0.75rem;">Ownership gaps ({gaps.length})</h2>
+      <ul style="font-size: 0.82rem; color: var(--muted);">
+        {gaps.map((g) => <li>{g.id} — {g.name}</li>)}
+      </ul>
+    </section>
+  )}
+</KgExplorerLayout>

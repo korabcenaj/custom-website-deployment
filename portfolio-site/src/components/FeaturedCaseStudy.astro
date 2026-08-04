@@ -1,0 +1,60 @@
+---
+const { project, index } = Astro.props;
+
+const {
+  title,
+  domain,
+  type,
+  summary,
+  recruiterResult,
+  validationStatus,
+  outcome,
+  language,
+  tags,
+  caseStudy
+} = project;
+
+const result = recruiterResult ?? validationStatus ?? outcome;
+
+// Generate up to 3 unique tags — split composite language strings (e.g. "Python / FastAPI") into tokens
+const languageTokens = language ? language.split(' / ').map((t) => t.trim()).filter(Boolean) : [];
+const allTagTokens = [...languageTokens, ...(tags || [])];
+const seen = new Set();
+const cardTags = [];
+for (const item of allTagTokens) {
+  const key = item.toLowerCase();
+  if (!seen.has(key)) {
+    seen.add(key);
+    cardTags.push(item);
+  }
+  if (cardTags.length >= 3) break;
+}
+---
+
+<article class="case-preview">
+  <span class="case-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+  <span class="mini-label">{domain ?? type}</span>
+  <h3>{title}</h3>
+  <p class="case-preview-summary">{summary}</p>
+  
+  {result && (
+    <p class="case-proof">
+      <strong>Verified result</strong>
+      {result}
+    </p>
+  )}
+  
+  {cardTags.length > 0 && (
+    <ul class="evidence-bar case-tags">
+      {cardTags.map((item) => (
+        <li>{item}</li>
+      ))}
+    </ul>
+  )}
+  
+  {caseStudy && (
+    <a href={`/projects/${project.slug}/`} class="case-study-link" aria-label={`Read ${title} case study`}>
+      Read case study
+    </a>
+  )}
+</article>

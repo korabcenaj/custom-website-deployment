@@ -1,0 +1,23 @@
+flowchart TB
+  client[Client] --> dns[DNS correctness]
+  dns --> address[Public or local address]
+  address --> metallb[MetalLB]
+  metallb --> ingress[Traefik ingress]
+  ingress --> service[Kubernetes Service]
+  service --> endpoints[EndpointSlice]
+  endpoints --> pod[Application Pod]
+  pod --> storage[(Persistent storage)]
+  pod --> dependency[External dependency]
+  tls[TLS certificate] -.-> ingress
+  selector[Service selector] -.-> endpoints
+  ready[Pod readiness] -.-> pod
+  policy[NetworkPolicy and CNI] -.-> service
+  probe[HTTP or TLS probe] -.-> pod
+  result[Actionable result] --> checks[DNS · TLS · host/path · selector · readiness · policy · response]
+  pod --> result
+  classDef path fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef check fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef state fill:#fef3c7,stroke:#d97706,color:#0f172a
+  class client,dns,address,metallb,ingress,service,endpoints,pod,storage,dependency path
+  class tls,selector,ready,policy,probe check
+  class result,checks state

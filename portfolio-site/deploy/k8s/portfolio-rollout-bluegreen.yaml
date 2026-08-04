@@ -1,0 +1,123 @@
+# ─────────────────────────────────────────────────────────────
+# Argo Rollouts – Blue/Green Progressive Delivery
+# ─────────────────────────────────────────────────────────────
+# This is an ALTERNATIVE to the standard Deployment in deployment.yaml.
+# To activate:
+#   1. Install Argo Rollouts on the cluster
+#   2. Remove deployment.yaml from kustomization.yaml
+#   3. Add this file and the services below to kustomization.yaml
+#   4. Create an AnalysisTemplate named "portfolio-rollout-metrics"
+#      with VictoriaMetrics metric gates (error rate, latency)
+# ─────────────────────────────────────────────────────────────
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: portfolio-web
+  namespace: portfolio
+  labels:
+    app: portfolio
+    component: web
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: portfolio
+      component: web
+  template:
+    metadata:
+      labels:
+        app: portfolio
+        component: web
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: gitea-registry-auth
+      containers:
+        - name: portfolio
+          # Image updated by CI/CD pipeline on each push to main
+          image: git.korab.space/gitea_admin/portfolio-site:stable
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          securityContext:
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+          - name: caddy-data
+            mountPath: /data
+          - name: caddy-config
+            mountPath: /config
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+      - name: caddy-data
+        emptyDir: {}
+      - name: caddy-config
+        emptyDir: {}
+  strategy:
+    blueGreen:
+      activeService: portfolio-web-active
+      previewService: portfolio-web-preview
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: 30
+      prePromotionAnalysis:
+        templates:
+          - templateName: portfolio-rollout-metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portfolio-web-active
+  namespace: portfolio
+spec:
+  selector:
+    app: portfolio
+    component: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portfolio-web-preview
+  namespace: portfolio
+spec:
+  selector:
+    app: portfolio
+    component: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

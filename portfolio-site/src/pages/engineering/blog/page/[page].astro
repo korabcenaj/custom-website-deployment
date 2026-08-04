@@ -1,0 +1,105 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../../components/SEOHead.astro';
+import EngineeringNav from '../../../../components/EngineeringNav.astro';
+import Pagination from '../../../../components/Pagination.astro';
+import BlogCard from '../../../../components/BlogCard.astro';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', p => !p.data.draft))
+    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  const pageSize = 9;
+  const totalPages = Math.max(1, Math.ceil(posts.length / pageSize));
+  // Page 1 of the listing is the canonical /engineering/blog/ index; paginated
+  // pages start at page 2 to avoid a duplicate page-1 route.
+  return Array.from({ length: Math.max(0, totalPages - 1) }, (_, i) => {
+    const page = i + 2;
+    return {
+      params: { page: String(page) },
+      props: {
+        posts: posts.slice((page - 1) * pageSize, page * pageSize),
+        currentPage: page,
+        totalPages,
+        totalPosts: posts.length,
+      },
+    };
+  });
+}
+
+const { posts, currentPage, totalPages, totalPosts } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`Engineering Blog — Page ${currentPage} | AETHEL Cloud Engineering`}
+    description="Technical articles, deep dives, and operational engineering writing on Platform Engineering, Kubernetes, GitOps, SRE, Infrastructure, and Cloud Architecture."
+    url={`https://korab.space/engineering/blog/page/${currentPage}/`}
+    rssHref="/engineering/rss.xml"
+    rssTitle="AETHEL Cloud Engineering — Articles"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to articles</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Header -->
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">AETHEL Cloud Engineering</span>
+        </div>
+        <h1 class="eng-page-title">Engineering Blog</h1>
+        <p class="eng-page-lead">
+          Technical articles on Platform Engineering, Kubernetes, GitOps, SRE, observability,
+          and cloud infrastructure — grounded in real systems and production experience.
+        </p>
+      </header>
+
+      <!-- Articles -->
+      <section aria-labelledby="all-articles-heading">
+        <h2 id="all-articles-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">
+          All Articles <span style="color: var(--accent);">{totalPosts}</span>
+        </h2>
+        <div class="blog-grid">
+          {posts.map(post => (
+            <BlogCard
+              title={post.data.title}
+              description={post.data.description}
+              slug={post.id}
+              date={post.data.date}
+              categories={post.data.categories}
+              tags={post.data.tags}
+              series={post.data.series}
+              readingTime={post.data.readingTime}
+              cats={post.data.categories.join(',')}
+              tagFilter={post.data.tags.join(',')}
+            />
+          ))}
+          {posts.length === 0 && (
+            <div style="grid-column: 1 / -1; padding: 4rem 2rem; text-align: center; color: var(--subtle);">
+              <p>No articles on this page.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <!-- Pagination -->
+      <Pagination currentPage={currentPage} totalPages={totalPages} baseHref="/engineering/blog/" pageHref="/engineering/blog/page/" />
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/rss.xml">RSS</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,99 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../../components/SEOHead.astro';
+import EngineeringNav from '../../../../components/EngineeringNav.astro';
+import BlogCard from '../../../../components/BlogCard.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', p => !p.data.draft);
+  const authors = new Map();
+  for (const post of posts) {
+    const slug = post.data.author.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    if (!authors.has(slug)) authors.set(slug, { name: post.data.author, posts: [] });
+    authors.get(slug).posts.push(post);
+  }
+  return [...authors.entries()].map(([slug, { name, posts }]) => ({
+    params: { author: slug },
+    props: {
+      authorName: name,
+      posts: posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()),
+    },
+  }));
+}
+
+const { authorName, posts } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`Articles by ${authorName} | AETHEL Cloud Engineering`}
+    description={`All engineering articles by ${authorName} on Platform Engineering, Kubernetes, GitOps, SRE, and Cloud Infrastructure.`}
+    url={`https://korab.space/engineering/blog/authors/${Astro.params.author}/`}
+    rssHref="/engineering/rss.xml"
+    rssTitle="AETHEL Cloud Engineering — Articles"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to articles</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Header -->
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">
+            <a href="/engineering/blog/" style="color: var(--subtle); text-decoration: none;">Blog</a> / Authors
+          </span>
+        </div>
+        <h1 class="eng-page-title">{authorName}</h1>
+        <p class="eng-page-lead">
+          Infrastructure and Platform Engineer writing about cloud-native systems, Kubernetes, GitOps, SRE, and production operations — grounded in real-world experience.
+        </p>
+      </header>
+
+      <!-- Author articles -->
+      <section aria-labelledby="author-articles-heading">
+        <h2 id="author-articles-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">
+          Articles by {authorName} <span style="color: var(--accent);">{posts.length}</span>
+        </h2>
+        <div class="blog-grid">
+          {posts.map(post => (
+            <BlogCard
+              title={post.data.title}
+              description={post.data.description}
+              slug={post.id}
+              date={post.data.date}
+              categories={post.data.categories}
+              tags={post.data.tags}
+              series={post.data.series}
+              readingTime={post.data.readingTime}
+              cats={post.data.categories.join(',')}
+              tagFilter={post.data.tags.join(',')}
+            />
+          ))}
+          {posts.length === 0 && (
+            <div style="grid-column: 1 / -1; padding: 4rem 2rem; text-align: center; color: var(--subtle);">
+              <p>No articles published yet.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/blog/">All Articles</a>
+      <a href="/engineering/rss.xml">RSS</a>
+    </div>
+  </footer>
+</body>
+</html>

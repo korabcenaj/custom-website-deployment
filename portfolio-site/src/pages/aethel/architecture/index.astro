@@ -1,0 +1,195 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Architecture | AETHEL Cloud"
+    description="AETHEL Cloud platform architecture: logical layers, multi-cloud deployment topology, data flows, and design principles."
+    url="https://korab.space/aethel/architecture/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to architecture</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Architecture</h1>
+      <p class="eng-page-lead">
+        The AETHEL Cloud platform architecture: logical layers, multi-cloud deployment
+        topology, and the design principles that keep 50 microservices coherent across
+        GCP, AWS, and OCI.
+      </p>
+    </header>
+
+    <!-- Logical architecture -->
+    <section aria-labelledby="logical-heading" style="margin-bottom: 3rem;">
+      <h2 id="logical-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">Logical Architecture</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">Platform Layers</h3>
+            <p class="arch-diagram-card-desc">Edge, service mesh, data layer, and platform services. Every service talks to the mesh and emits telemetry to the observability stack.</p>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper">
+          <pre><code class="language-mermaid">flowchart TB
+    subgraph Edge["Edge Layer"]
+        CF["Cloudflare CDN / WAF / DNS"]
+        LB["Global Load Balancer"]
+    end
+
+    subgraph Mesh["Service Mesh (Cilium)"]
+        APIGW["API Gateway"]
+        AUTH["Auth Service"]
+        DOMAIN["Domain Services"]
+        ASYNC["Async Workers"]
+    end
+
+    subgraph Data["Data Layer"]
+        PG[("PostgreSQL")]
+        KAFKA["Kafka"]
+        REDIS[("Redis")]
+        OBJ["Object Storage"]
+    end
+
+    subgraph Platform["Platform Services"]
+        GITOPS["ArgoCD / Rollouts"]
+        OBS["Prometheus · Loki · Tempo"]
+        VAULT["Vault"]
+        POLICY["Kyverno / OPA"]
+    end
+
+    CF --> LB --> APIGW
+    APIGW --> AUTH
+    APIGW --> DOMAIN
+    DOMAIN --> PG
+    DOMAIN --> KAFKA
+    ASYNC --> KAFKA
+    ASYNC --> OBJ
+    AUTH --> REDIS
+    DOMAIN -.-> OBS
+    GITOPS -.-> DOMAIN
+    VAULT -.-> DOMAIN
+    POLICY -.-> DOMAIN</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deployment topology -->
+    <section aria-labelledby="topology-heading" style="margin-bottom: 3rem;">
+      <h2 id="topology-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">Multi-Cloud Deployment Topology</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">Three-Cloud Clusters + Edge</h3>
+            <p class="arch-diagram-card-desc">GKE primary, EKS secondary, OKE tertiary — connected by Cilium Cluster Mesh with WireGuard encryption. Regional failover targets a 42s RTO.</p>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper">
+          <pre><code class="language-mermaid">flowchart LR
+    EDGE["Cloudflare Edge"]
+    subgraph GCP["GCP europe-west1"]
+        GKE["GKE"]
+        PG1[("PostgreSQL Primary")]
+        KAFKA1["Kafka Primary"]
+    end
+    subgraph AWS["AWS eu-west-1"]
+        EKS["EKS"]
+        PG2[("PostgreSQL Standby")]
+        KAFKA2["Kafka Mirror"]
+    end
+    subgraph OCI["OCI eu-frankfurt-1"]
+        OKE["OKE"]
+        DR["Velero / DR Store"]
+    end
+
+    EDGE --> GKE
+    EDGE --> EKS
+    GKE <-->|"WireGuard · Cluster Mesh"| EKS
+    GKE <-->|"WireGuard · Cluster Mesh"| OKE
+    EKS <-->|"WireGuard · Cluster Mesh"| OKE
+    PG1 -->|"Sync replication (RPO 0s)"| PG2
+    KAFKA1 -->|"MirrorMaker2"| KAFKA2
+    GKE -->|"Backups"| DR</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Request flow -->
+    <section aria-labelledby="flow-heading" style="margin-bottom: 3rem;">
+      <h2 id="flow-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">Request &amp; Event Flow</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">Order Processing Flow</h3>
+            <p class="arch-diagram-card-desc">A representative end-to-end flow showing synchronous API handling and asynchronous event-driven processing.</p>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper">
+          <pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant G as API Gateway
+    participant O as Order Service
+    participant P as Payment Service
+    participant K as Kafka
+    participant W as Worker
+
+    C->>G: POST /orders
+    G->>O: route request
+    O->>P: charge payment
+    P-->>O: payment confirmed
+    O->>K: emit order.created
+    O-->>C: 201 Created
+    K->>W: consume order.created
+    W->>W: process (inventory, notify)
+    W-->>K: emit order.fulfilled</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Design principles -->
+    <section aria-labelledby="principles-heading">
+      <h2 id="principles-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Design Principles</h2>
+      <div class="eng-hub-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
+        {[
+          { icon: '🌐', title: 'Multi-Cloud by Design', desc: 'No single-cloud lock-in; every tier has a defined failover path across providers.' },
+          { icon: '🔁', title: 'GitOps Convergence', desc: 'Clusters always converge to Git; drift is reverted and reported.' },
+          { icon: '🔒', title: 'Zero-Trust Default', desc: 'Default-deny network policy, mTLS, and least-privilege identity.' },
+          { icon: '📈', title: 'Observable Everything', desc: 'Metrics, logs, and traces with SLOs defined before onboarding.' },
+          { icon: '🎲', title: 'Chaos Validated', desc: 'Faults are injected on schedule; recovery is proven, not assumed.' },
+          { icon: '🧩', title: 'Bounded Contexts', desc: 'Services follow DDD boundaries; shared databases are the exception, not the rule.' },
+        ].map(p => (
+          <div class="eng-hub-card eng-hub-card-aethel" style="cursor: default;">
+            <span class="eng-hub-card-icon">{p.icon}</span>
+            <h3 class="eng-hub-card-title" style="color: var(--aethel); font-size: 0.95rem;">{p.title}</h3>
+            <p class="eng-hub-card-desc">{p.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/architecture/">Architecture Hub</a>
+      <a href="/aethel/topology/">Cloud Topology</a>
+      <a href="/aethel/">AETHEL Cloud</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

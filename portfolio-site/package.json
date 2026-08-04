@@ -1,0 +1,48 @@
+{
+  "name": "portfolio-site",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/sync-public.mjs && tsc && cp dist/app.js app.js && cp dist/case-study.js case-study.js && cp app.js case-study.js public/ 2>/dev/null || true && ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/post-build.mjs && node scripts/run-pagefind.mjs 2>/dev/null || true",
+    "stage:hosting": "npm run build && npm run validate:hosting",
+    "typecheck": "tsc --noEmit",
+    "typecheck:astro": "tsc -p src/tsconfig.json --noEmit",
+    "astro:check": "astro check",
+    "validate:html": "html-validate 404.html offline.html projects/*.html",
+    "validate:links": "node scripts/check-html-links.mjs",
+    "links:external": "node scripts/check-external-links.mjs",
+    "sitemap": "node scripts/generate-rss.mjs",
+    "sitemap:check": "node scripts/generate-rss.mjs --check",
+    "validate:data": "node scripts/validate-projects.mjs",
+    "validate:hosting": "node scripts/validate-hosting-output.mjs",
+    "diagrams": "bash scripts/generate-diagrams.sh",
+    "diagrams:check": "bash scripts/validate-diagrams.sh",
+    "resources": "node scripts/generate-resources.mjs",
+    "docs:links": "node scripts/check-doc-links.mjs",
+    "kg:sync": "node scripts/sync-kg.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test --project=chromium",
+    "check": "npm run validate:data && npm run validate:html && npm run validate:links && npm run sitemap:check && npm run typecheck && npm run typecheck:astro && npm run astro:check && npm run build && node scripts/validate-sw-precache.mjs && npm test && npm run test:e2e",
+    "watch": "tsc --watch"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@playwright/test": "^1.62.0",
+    "@types/node": "^26.1.2",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "html-validate": "^11.5.6",
+    "jsdom": "^29.1.1",
+    "typescript": "^5.5.0"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^7.0.5",
+    "@astrojs/node": "^11.0.3",
+    "@astrojs/rss": "^4.0.19",
+    "astro": "^7.1.6",
+    "pagefind": "^1.5.2",
+    "rehype-autolink-headings": "^7.1.0",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.1"
+  }
+}

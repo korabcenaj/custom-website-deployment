@@ -1,0 +1,80 @@
+---
+/**
+ * RelatedContent.astro — Reusable "related content" block for the content graph.
+ *
+ * Renders one or more grouped link lists (projects, articles, docs, research,
+ * ADRs, runbooks, talks…) so every page can offer forward + backward journeys.
+ * Groups with zero items are dropped automatically.
+ */
+import type { GraphGroup } from '../lib/content-graph';
+
+export interface RelatedContentItem {
+  title: string;
+  href: string;
+  note?: string;
+}
+export interface RelatedContentGroup {
+  label: string;
+  icon?: string;
+  items: RelatedContentItem[];
+}
+
+interface Props {
+  title?: string;
+  groups: RelatedContentGroup[] | GraphGroup[];
+  /** Optional subtitle rendered under the title. */
+  lead?: string;
+  /** Optional "see all" link. */
+  seeAll?: { label: string; href: string };
+  /** Accessible label for the section (defaults to the title). */
+  ariaLabel?: string;
+}
+
+const {
+  title = 'Continue exploring',
+  groups,
+  lead,
+  seeAll,
+  ariaLabel = title,
+} = Astro.props;
+
+const visibleGroups = groups.filter((g) => g.items.length > 0);
+const sectionId = 'related-content';
+---
+
+{
+  visibleGroups.length > 0 && (
+    <section class="eng-related" aria-labelledby={sectionId} aria-label={ariaLabel}>
+      <div class="eng-related-heading">
+        <h2 class="eng-related-title" id={sectionId}>
+          {title}
+        </h2>
+        {seeAll && (
+          <a href={seeAll.href} class="eng-related-seeall">
+            {seeAll.label} →
+          </a>
+        )}
+      </div>
+      {lead && <p class="eng-related-lead">{lead}</p>}
+
+      <div class="eng-related-groups">
+        {visibleGroups.map((group) => (
+          <div class="eng-related-group">
+            <h3 class="eng-related-group-label">
+              {group.icon && <span aria-hidden="true">{group.icon}</span>}
+              {group.label}
+            </h3>
+            <ul class="eng-related-group-list">
+              {group.items.map((item) => (
+                <li>
+                  <a href={item.href}>{item.title}</a>
+                  {item.note && <span class="eng-related-group-note">{item.note}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}

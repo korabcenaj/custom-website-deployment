@@ -1,0 +1,66 @@
+{
+  "project_id": "<redacted-project-id>",
+  "exported_at": "2026-07-15T20:27:12Z",
+  "cloud_run": {
+    "service": "portfolio-web",
+    "region": "europe-west1",
+    "revision": "portfolio-web-00001-rln",
+    "image": "<redacted-container-image>",
+    "container_port": 8080,
+    "cpu": "1",
+    "memory": "256Mi",
+    "max_scale": "1",
+    "traffic_percent": 100,
+    "service_account": "<redacted-service-account>",
+    "domain_mapping": {
+      "domain": "www.korab.space",
+      "route_name": "portfolio-web",
+      "record": {"type":"CNAME","name":"www","rrdata":"ghs.googlehosted.com."}
+    }
+  },
+  "load_balancer": {
+    "forwarding_rules": [
+      {"name":"<redacted-http-forwarding-rule>","address":"<redacted-legacy-address>","port":"80","target":"<redacted-http-proxy>"},
+      {"name":"<redacted-https-forwarding-rule>","address":"<redacted-legacy-address>","port":"443","target":"<redacted-https-proxy>"}
+    ],
+    "target_http_proxy": {"name":"<redacted-http-proxy>","url_map":"<redacted-http-redirect>"},
+    "target_https_proxy": {"name":"<redacted-https-proxy>","url_map":"<redacted-url-map>","certificate":"<redacted-certificate>"},
+    "url_maps": [
+      {"name":"<redacted-http-redirect>","https_redirect":true},
+      {"name":"<redacted-url-map>","backend_bucket":"<redacted-backend-bucket>"}
+    ],
+    "backend_bucket": {"name":"<redacted-backend-bucket>","bucket":"<redacted-static-bucket>","cdn":true,"cache_mode":"CACHE_ALL_STATIC","default_ttl":3600,"max_ttl":86400},
+    "certificate": {"name":"<redacted-certificate>","type":"MANAGED","status":"ACTIVE","domains":["korab.space","www.korab.space"],"expires":"<redacted-expiry>"},
+    "address": {"name":"<redacted-address-name>","address":"<redacted-legacy-address>","status":"IN_USE"}
+  },
+  "static_bucket": {
+    "name":"<redacted-static-bucket>",
+    "location":"EUROPE-WEST1",
+    "labels":{"environment":"production","managedby":"terraform","repository":"portfolio-site"}
+  },
+  "artifact_images": [
+    {"package":"<redacted-legacy-image>","digest":"<redacted-digest>","tag":"v1"},
+    {"package":"<redacted-backup-image>","digest":"<redacted-digest>","tag":"v2","preserve":true}
+  ],
+  "cloud_build": {
+    "triggers": [],
+    "superseded_backup_v1_build": {"id":"<redacted-build-id>","status":"SUCCESS","source":"<redacted-build-source>","preserve_source_until_retention_review":true},
+    "legacy_portfolio_v1_build": {"id":"<redacted-build-id>","status":"SUCCESS","source":"<redacted-build-source>"},
+    "preserved_v2_build": {"id":"<redacted-build-id>","status":"SUCCESS","source":"<redacted-build-source>"},
+    "bucket":"<redacted-build-bucket>"
+  },
+  "cleanup": {
+    "removed": [
+      "portfolio-web Cloud Run service and www.korab.space mapping",
+      "portfolio-web:v1 Artifact Registry digest",
+      "legacy global forwarding rules, proxies, URL maps, backend bucket, managed certificate, and reserved IP",
+      "the exact successful portfolio-web:v1 source archive"
+    ],
+    "preserved": [
+      "redacted static-site rollback bucket",
+      "Cloud Build managed bucket, remaining legacy source archives, and active k3s backup sources",
+      "k3s-backup:v2 digest"
+    ],
+    "note": "Cloud Build has no build-record delete API; immutable legacy build records remain. Remaining legacy source archives are retained pending a separate retention decision."
+  }
+}

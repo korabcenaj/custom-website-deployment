@@ -1,0 +1,67 @@
+---
+import KgExplorerLayout from '../../../components/KgExplorerLayout.astro';
+import { kg } from '../../../data/kg';
+
+const s = kg.stats;
+const explorers = [
+  { href: '/engineering/kg/services/', title: 'Service Catalog', desc: `${kg.services.length} microservices with domains, tiers, SLAs, stacks, middleware and dependencies.` },
+  { href: '/engineering/kg/platform/', title: 'Platform Catalog', desc: `${kg.platformServices.length} platform & CNCF components (networking, security, storage, observability).` },
+  { href: '/engineering/kg/runbooks/', title: 'Runbook Explorer', desc: `${kg.runbooks.length} SRE runbooks with alerts, severities and linked components.` },
+  { href: '/engineering/kg/incidents/', title: 'Incident Explorer', desc: `${kg.incidents.length} incidents with severity, MTTR/MTTD, affected components and related ADRs.` },
+  { href: '/engineering/kg/adrs/', title: 'ADR Explorer', desc: `${kg.adrs.length} architecture decisions by status and technology.` },
+  { href: '/engineering/kg/rfcs/', title: 'RFC Explorer', desc: `${kg.rfcs.length} requests for comments by status and domain.` },
+  { href: '/engineering/kg/dependencies/', title: 'Dependency Explorer', desc: `${kg.dependencies.serviceGraph.edges.length} service dependency edges, cycles and critical path.` },
+  { href: '/engineering/kg/technology/', title: 'Technology Explorer', desc: `${kg.technology.stacks.length} stacks, ${kg.technology.middleware.length} middleware, ${kg.technology.technologies.length} technologies.` },
+  { href: '/engineering/kg/ownership/', title: 'Ownership Explorer', desc: `${kg.teams.length} owning teams across ${kg.ownership.byOwner.reduce((a, o) => a + o.count, 0)} entities.` },
+  { href: '/engineering/kg/roadmap/', title: 'Roadmap Explorer', desc: `${kg.roadmap.rfcs.filter((r) => r.status !== 'approved').length} open RFCs, ${kg.roadmap.techDebt.length} tech-debt items and releases.` },
+  { href: '/engineering/kg/architecture/', title: 'Architecture Explorer', desc: `${kg.architecture.domains.length} domains across ${kg.architecture.environments.length} environments, ${kg.architecture.clusters.length} clusters.` },
+];
+---
+<KgExplorerLayout
+  title="Knowledge Graph"
+  description="The AETHEL engineering portal is generated entirely from the Knowledge Graph — services, platform, incidents, ADRs, RFCs, dependencies, ownership, roadmap and architecture."
+  url="https://korab.space/engineering/kg/"
+  heroLead="Every engineering page on this portal is generated automatically from the AETHEL Knowledge Graph — the single source of truth. No engineering content is duplicated here."
+>
+  <div class="platform-metric-grid" style="margin-bottom: 2rem;">
+    <div class="platform-metric">
+      <span class="platform-metric-label">Entities</span>
+      <span class="platform-metric-value">{s.nodes}</span>
+    </div>
+    <div class="platform-metric platform-metric-good">
+      <span class="platform-metric-label">Relationships</span>
+      <span class="platform-metric-value">{s.edges}</span>
+    </div>
+    <div class="platform-metric platform-metric-warn">
+      <span class="platform-metric-label">Entity kinds</span>
+      <span class="platform-metric-value">{Object.keys(s.byKind).length}</span>
+    </div>
+    <div class="platform-metric">
+      <span class="platform-metric-label">Link types</span>
+      <span class="platform-metric-value">{Object.keys(s.byEdgeType).length}</span>
+    </div>
+  </div>
+
+  <div class="kg-explorer-grid">
+    {explorers.map((e) => (
+      <article class="kg-card">
+        <a href={e.href}>{e.title}</a>
+        <p>{e.desc}</p>
+      </article>
+    ))}
+  </div>
+
+  <section>
+    <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">Entity kinds</h2>
+    <div style="overflow-x: auto;">
+      <table class="eng-index-table" aria-label="Entity kinds">
+        <thead><tr><th>Kind</th><th>Count</th></tr></thead>
+        <tbody>
+          {Object.entries(s.byKind).sort((a, b) => b[1] - a[1]).map(([kind, count]) => (
+            <tr><td class="eng-index-id">{kind}</td><td>{count}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</KgExplorerLayout>

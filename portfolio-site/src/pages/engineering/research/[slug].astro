@@ -1,0 +1,139 @@
+---
+import { getCollection, render } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import TableOfContents from '../../../components/TableOfContents.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+import CopyCode from '../../../components/CopyCode.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import RelatedContent from '../../../components/RelatedContent.astro';
+import { relatedGroupsForTerms } from '../../../lib/content-graph';
+
+/**
+ * Research paper detail page with TOC, author metadata, and Mermaid support.
+ */
+export async function getStaticPaths() {
+  const papers = await getCollection('research', (r) => !r.data.draft);
+  return papers.map((paper) => ({
+    params: { slug: paper.id },
+    props: { paper },
+  }));
+}
+
+const { paper } = Astro.props;
+const { Content, headings } = await render(paper);
+
+// Cross-link this paper to the projects, articles, docs and KG records that
+// implement the same topics (why it matters → where it was implemented).
+const [posts, docs] = await Promise.all([
+  getCollection('blog', (p) => !p.data.draft),
+  getCollection('docs', (d) => !d.data.draft),
+]);
+const contentIndex = {
+  blog: posts.map((p) => ({ id: p.id, title: p.data.title, description: p.data.description, tags: p.data.tags, categories: p.data.categories })),
+  docs: docs.map((d) => ({ slug: d.data.slug, title: d.data.title, description: d.data.description, tags: d.data.tags, category: d.data.category })),
+  research: [{ id: paper.id, title: paper.data.title, description: paper.data.description, tags: paper.data.tags }],
+};
+const crossLinkGroups = relatedGroupsForTerms(paper.data.tags, contentIndex, {
+  excludeResearch: paper.id,
+  showResearch: false,
+  projectLimit: 3,
+  articleLimit: 2,
+  docLimit: 2,
+  researchLimit: 2,
+});
+
+const typeLabels: Record<string, string> = {
+  whitepaper: 'Whitepaper',
+  analysis: 'Analysis',
+  experiment: 'Experiment',
+  benchmark: 'Benchmark',
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`${paper.data.title} | Research`}
+    description={paper.data.description}
+    url={`https://korab.space/engineering/research/${paper.id}/`}
+    type="article"
+    publishedDate={paper.data.date}
+    author={paper.data.author}
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#research-content">Skip to content</a>
+  <EngineeringNav />
+
+  <div class="eng-article-shell">
+    <aside class="eng-toc-sidebar" aria-label="Paper navigation">
+      <TableOfContents headings={headings} />
+    </aside>
+
+    <main id="research-content" class="eng-article-main">
+      <nav class="eng-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/engineering/">Engineering</a></li>
+          <li><a href="/engineering/research/">Research</a></li>
+          <li aria-current="page">{paper.data.title}</li>
+        </ol>
+      </nav>
+
+      <article class="eng-article">
+        <header class="eng-article-header">
+          <div class="eng-article-meta">
+            <span class="mini-label">{typeLabels[paper.data.type] ?? paper.data.type}</span>
+            <span class="eng-byline-date">
+              {new Date(paper.data.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}
+            </span>
+          </div>
+          <h1 class="eng-article-title">{paper.data.title}</h1>
+          <p class="eng-article-desc">{paper.data.description}</p>
+          <div class="eng-article-byline">
+            <span class="eng-byline-author"><strong>{paper.data.author}</strong></span>
+          </div>
+          {paper.data.tags.length > 0 && (
+            <ul class="evidence-bar eng-article-tags" aria-label="Paper tags">
+              {paper.data.tags.map((t) => (
+                <li><span class="eng-tag-chip" style="pointer-events: none;">{t}</span></li>
+              ))}
+            </ul>
+          )}
+        </header>
+
+        <AethelNotice />
+
+        <div class="eng-article-body prose">
+          <Content />
+        </div>
+
+        <footer style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line);">
+          <a href="/engineering/research/" style="color: var(--accent); text-decoration: none; font-weight: 600;">← Back to Research</a>
+        </footer>
+      </article>
+
+      <RelatedContent
+        title="Where this research is implemented"
+        lead="This paper connects to the projects, articles, documentation, and decision records that put the findings into practice."
+        groups={crossLinkGroups}
+        seeAll={{ label: 'Browse the Engineering Hub', href: '/engineering/' }}
+      />
+    </main>
+  </div>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/research/">Research</a>
+      <a href="/engineering/blog/">Blog</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+
+  <CopyCode />
+</body>
+</html>

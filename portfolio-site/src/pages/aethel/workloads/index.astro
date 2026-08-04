@@ -1,0 +1,92 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const workloads = [
+  { name: 'Order Generator', domain: 'Orders', desc: 'Generates realistic order flows with varying basket sizes, multi-item orders, and seasonal traffic patterns.' },
+  { name: 'Payment Simulator', domain: 'Billing', desc: 'Simulates payment processing including credit card authorisations, refunds, chargebacks, and partial payments.' },
+  { name: 'Inventory Stress Test', domain: 'Supply Chain', desc: 'Hammers inventory service with concurrent stock checks, reservations, and warehouse rebalancing operations.' },
+  { name: 'User Auth Load Test', domain: 'Identity', desc: 'Simulates authentication flows: login, MFA, token refresh, session management, and OAuth2 consent.' },
+  { name: 'Analytics Flood', domain: 'Analytics', desc: 'Generates high-volume telemetry events, page views, and user behaviour data for the analytics pipeline.' },
+  { name: 'Search Query Storm', domain: 'Search', desc: 'Fires complex search queries with faceted filtering, autocomplete, and geo-spatial search patterns.' },
+  { name: 'Notification Blast', domain: 'Messaging', desc: 'Triggers multi-channel notifications: email, SMS, push, and in-app with template rendering load.' },
+  { name: 'ML Inference Hammer', domain: 'AI/ML', desc: 'Sends batch inference requests to the ML pipeline: fraud detection, recommendations, and demand forecasting.' },
+  { name: 'Cache Stampede Sim', domain: 'Infrastructure', desc: 'Simulates cache eviction storms and stampede scenarios to validate Redis cluster resilience.' },
+  { name: 'Event Bus Pressure', domain: 'Messaging', desc: 'Publishes high-throughput events to Kafka topics to test consumer group scaling and backpressure handling.' },
+  { name: 'API Rate Limiter Test', domain: 'Gateway', desc: 'Validates rate limiting, throttling, and circuit breaker behaviour under sustained overload conditions.' },
+  { name: 'DR Failover Drill', domain: 'Resilience', desc: 'Triggers controlled failover between GCP and AWS to validate 42s RTO and zero-data-loss replication.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Workloads | AETHEL Cloud"
+    description="Catalogue of AETHEL Cloud's 50 continuous workload engines: billing, payments, analytics, AI inference, storage, and more."
+    url="https://korab.space/aethel/workloads/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to workloads</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Workloads</h1>
+      <p class="eng-page-lead">
+        50 continuous workload engines generating realistic enterprise traffic across all
+        AETHEL Cloud services. Below is a representative subset of 12 engines spanning
+        orders, billing, analytics, AI/ML, infrastructure, and resilience testing.
+      </p>
+    </header>
+
+    <!-- Stats -->
+    <div class="platform-metric-grid" style="margin-bottom: 3rem;">
+      {[
+        { label: 'Total Engines', value: '50', sub: 'Continuously running' },
+        { label: 'Domains Covered', value: '12', sub: 'Across all services' },
+        { label: 'Events/sec', value: '~24,000', sub: 'Aggregate throughput' },
+        { label: 'Uptime', value: '99.99%', sub: 'Workload platform' },
+      ].map(m => (
+        <div class="platform-metric" style="border-color: var(--aethel-border);">
+          <span class="platform-metric-label">{m.label}</span>
+          <span class="platform-metric-value" style="color: var(--aethel);">{m.value}</span>
+          <span class="platform-metric-sub">{m.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- Workload catalogue -->
+    <section aria-labelledby="catalogue-heading">
+      <h2 id="catalogue-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Workload Engine Catalogue (Subset of 50)</h2>
+      <div class="aethel-service-grid">
+        {workloads.map(w => (
+          <div class="aethel-service-card" style="border-color: var(--aethel-border);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0;">{w.name}</h3>
+              <span class="eng-tag-chip" style="pointer-events: none; font-size: 0.68rem;">{w.domain}</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.55;">{w.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

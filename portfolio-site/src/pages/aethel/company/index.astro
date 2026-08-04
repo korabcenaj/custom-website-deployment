@@ -1,0 +1,126 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const teams = [
+  { name: 'Platform', focus: 'Internal Developer Platform, Golden Paths, self-service tooling, Backstage portal, and developer experience.', headcount: 8, emoji: '🛠️' },
+  { name: 'Infrastructure', focus: 'Multi-cloud provisioning, Kubernetes cluster lifecycle, networking (Cilium, WireGuard), and IaC with Terraform.', headcount: 7, emoji: '🏗️' },
+  { name: 'SRE', focus: 'Reliability engineering, SLO management, incident response, chaos engineering, and disaster recovery validation.', headcount: 6, emoji: '📡' },
+  { name: 'Security', focus: 'Zero-trust architecture, Vault secrets management, Kyverno policy, Falco runtime detection, and compliance.', headcount: 5, emoji: '🔒' },
+];
+
+const culturePrinciples = [
+  { title: 'Blameless Post-Mortems', desc: 'Every incident produces a learning opportunity. We focus on systemic fixes, not individual blame.' },
+  { title: 'Infrastructure as Code', desc: 'Everything is version-controlled. No click-ops. Every change is reviewable, reproducible, and auditable.' },
+  { title: 'You Build It, You Run It', desc: 'Teams own their services end-to-end — from design through deployment to on-call rotation.' },
+  { title: 'Automate Everything', desc: 'If a human does it twice, it gets automated. From provisioning to canary analysis to incident response.' },
+  { title: 'Observability First', desc: 'Every service ships with structured logs, metrics, and traces. You cannot deploy what you cannot observe.' },
+  { title: 'Security by Default', desc: 'Zero-trust networking, encrypted secrets, least-privilege IAM, and policy-as-code from day one.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Company | AETHEL Cloud"
+    description="AETHEL Cloud organisation structure, engineering culture, team topology, and hiring philosophy."
+    url="https://korab.space/aethel/company/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to company</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Company</h1>
+      <p class="eng-page-lead">
+        AETHEL Cloud is organised around four core engineering teams, each owning a distinct
+        domain of the platform. Our culture emphasises ownership, automation, and reliability —
+        the principles that let 26 engineers operate 50 microservices across three clouds.
+      </p>
+    </header>
+
+    <!-- Mission -->
+    <section class="eng-about-section" aria-labelledby="mission-heading" style="margin-bottom: 3rem;">
+      <h2 id="mission-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Mission</h2>
+      <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+        <p style="font-size: 1.05rem; color: var(--text); line-height: 1.7; margin: 0;">
+          Build and operate a production-grade, multi-cloud platform that demonstrates enterprise
+          engineering practices at scale. AETHEL Cloud exists to prove that Platform Engineering,
+          SRE, and GitOps can deliver 99.97% uptime with 40+ deployments per day — while
+          maintaining full compliance, security, and cost transparency.
+        </p>
+      </div>
+    </section>
+
+    <!-- Team Topology -->
+    <section aria-labelledby="teams-heading" style="margin-bottom: 3rem;">
+      <h2 id="teams-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Team Topology</h2>
+      <div class="eng-about-grid">
+        {teams.map(team => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+              <span style="font-size: 1.5rem;">{team.emoji}</span>
+              <div>
+                <h3 style="font-size: 1rem; font-weight: 700; color: var(--aethel); margin: 0;">{team.name}</h3>
+                <span style="font-size: 0.75rem; color: var(--subtle); font-family: var(--mono);">{team.headcount} engineers</span>
+              </div>
+            </div>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{team.focus}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Engineering Culture -->
+    <section aria-labelledby="culture-heading" style="margin-bottom: 3rem;">
+      <h2 id="culture-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Engineering Culture</h2>
+      <div class="eng-about-grid">
+        {culturePrinciples.map(p => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{p.title}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{p.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Hiring Philosophy -->
+    <section class="eng-about-section" aria-labelledby="hiring-heading" style="margin-bottom: 2rem;">
+      <h2 id="hiring-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Hiring Philosophy</h2>
+      <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          {[
+            { title: 'T-Shaped Engineers', desc: 'We hire for breadth across the stack with deep expertise in at least one domain. Platform engineers should understand networking, security, and application design.' },
+            { title: 'Systems Thinkers', desc: 'Candidates who see the whole system — not just their service. We value engineers who ask "what happens when this fails?" before writing a single line of code.' },
+            { title: 'Written Communicators', desc: 'In a remote-first, async culture, clear writing beats meetings. We evaluate design docs, post-mortems, and RFCs as much as code.' },
+            { title: 'Automation Mindset', desc: 'If you do something twice, automate it. We look for engineers who build tools for their teammates and reduce operational toil relentlessly.' },
+          ].map(item => (
+            <div style="padding-bottom: 1rem; border-bottom: 1px solid var(--aethel-border);">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.35rem;">{item.title}</h3>
+              <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

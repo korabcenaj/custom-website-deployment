@@ -1,0 +1,266 @@
+---
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getCollection } from 'astro:content';
+import { skillEvidence } from '../../lib/content-graph';
+
+const categories = [
+  {
+    name: 'Platform Engineering',
+    skills: [
+      { name: 'Kubernetes', level: 95 },
+      { name: 'Terraform', level: 92 },
+      { name: 'Helm', level: 90 },
+      { name: 'ArgoCD', level: 92 },
+      { name: 'Backstage', level: 80 },
+    ],
+  },
+  {
+    name: 'Cloud',
+    skills: [
+      { name: 'AWS', level: 90 },
+      { name: 'GCP', level: 88 },
+      { name: 'Oracle Cloud', level: 75 },
+      { name: 'Cloudflare', level: 82 },
+    ],
+  },
+  {
+    name: 'Languages',
+    skills: [
+      { name: 'Python', level: 85 },
+      { name: 'Go', level: 78 },
+      { name: 'Bash', level: 90 },
+      { name: 'Rust', level: 60 },
+      { name: 'TypeScript', level: 75 },
+    ],
+  },
+  {
+    name: 'DevOps & CI/CD',
+    skills: [
+      { name: 'GitHub Actions', level: 90 },
+      { name: 'Jenkins', level: 80 },
+      { name: 'Argo Workflows', level: 85 },
+    ],
+  },
+  {
+    name: 'Observability',
+    skills: [
+      { name: 'Prometheus', level: 90 },
+      { name: 'Grafana', level: 88 },
+      { name: 'OpenTelemetry', level: 85 },
+      { name: 'Loki', level: 82 },
+    ],
+  },
+  {
+    name: 'Security',
+    skills: [
+      { name: 'Vault', level: 85 },
+      { name: 'Keycloak', level: 80 },
+      { name: 'Falco', level: 75 },
+      { name: 'Kyverno', level: 82 },
+    ],
+  },
+];
+
+// Build the content index used by the content graph for evidence lookups.
+const [posts, docs, papers, releases, openSource] = await Promise.all([
+  getCollection('blog', (p) => !p.data.draft),
+  getCollection('docs', (d) => !d.data.draft),
+  getCollection('research', (r) => !r.data.draft),
+  getCollection('releases', (r) => !r.data.draft),
+  getCollection('openSource', (o) => !o.data.draft),
+]);
+
+const index = {
+  blog: posts.map((p) => ({
+    id: p.id,
+    title: p.data.title,
+    description: p.data.description,
+    tags: p.data.tags,
+    categories: p.data.categories,
+  })),
+  docs: docs.map((d) => ({
+    slug: d.data.slug,
+    title: d.data.title,
+    description: d.data.description,
+    tags: d.data.tags,
+    category: d.data.category,
+  })),
+  research: papers.map((r) => ({
+    id: r.id,
+    title: r.data.title,
+    description: r.data.description,
+    tags: r.data.tags,
+  })),
+  releases: releases.map((r) => ({
+    id: r.id,
+    title: r.data.title,
+    version: r.data.version,
+    tags: r.data.tags,
+  })),
+  openSource: openSource.map((o) => ({
+    id: o.id,
+    title: o.data.title,
+    tags: o.data.tags,
+    url: o.data.url,
+  })),
+};
+
+// Evidence per skill, computed once at build time.
+const evidenceBySkill = new Map<string, ReturnType<typeof skillEvidence>>();
+for (const cat of categories) {
+  for (const skill of cat.skills) {
+    evidenceBySkill.set(skill.name, skillEvidence(skill.name, index));
+  }
+}
+
+const allSkills = categories.flatMap((c) => c.skills);
+const backedSkills = allSkills.filter((s) => {
+  const ev = evidenceBySkill.get(s.name);
+  return ev && (ev.projects.length > 0 || ev.articles.length > 0 || ev.docs.length > 0 || ev.kg.length > 0 || ev.openSource.length > 0 || ev.talks.length > 0);
+});
+
+const itemListJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Korab Cenaj — Technical Skills',
+  url: 'https://korab.space/skills/',
+  numberOfItems: allSkills.length,
+  itemListElement: allSkills.map((s, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: s.name,
+    item: `https://korab.space/skills/#${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+  })),
+}).replace(/</g, '\\u003c');
+
+const hasEvidence = (skillName: string) => {
+  const ev = evidenceBySkill.get(skillName);
+  if (!ev) return false;
+  return (
+    ev.projects.length > 0 ||
+    ev.articles.length > 0 ||
+    ev.docs.length > 0 ||
+    ev.kg.length > 0 ||
+    ev.openSource.length > 0 ||
+    ev.talks.length > 0
+  );
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Skills | Korab Cenaj"
+    description="Technical skills matrix with public evidence: every skill links to the projects, articles, documentation, and engineering records that prove it in production."
+    url="https://korab.space/skills/"
+  />
+  <script type="application/ld+json" set:html={itemListJsonLd} />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav section="about" />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Hero -->
+      <header class="eng-page-hero" style="padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 3rem;">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Korab Cenaj</span>
+        </div>
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'About', href: '/about/' },
+            { label: 'Skills' },
+          ]}
+        />
+        <h1 class="eng-page-title">
+          Technical<br />
+          <span style="color: var(--accent);">Skills</span>
+        </h1>
+        <p class="eng-page-lead">
+          A skills matrix across platform engineering, cloud infrastructure, programming
+          languages, CI/CD, observability, and security. Every skill links to the projects,
+          articles, documentation, and engineering records that back it — no unverified claims.
+        </p>
+        <div class="eng-evidence-trail" style="margin-top: 1rem;">
+          <span class="eng-evidence-trail-label">Evidence coverage</span>
+          <span class="eng-evidence-link">{backedSkills.length} of {allSkills.length} skills have direct public evidence</span>
+          <a href="/projects/" class="eng-evidence-link">Browse the project catalogue →</a>
+          <a href="/engineering/" class="eng-evidence-link">Browse the Engineering Hub →</a>
+        </div>
+      </header>
+
+      <!-- Skills grid -->
+      <section class="eng-skills-grid" aria-labelledby="skills-heading">
+        <h2 id="skills-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Skills Matrix</h2>
+
+        {categories.map(cat => (
+          <div class="eng-skill-category">
+            <h3 class="eng-skill-category-title">{cat.name}</h3>
+            {cat.skills.map(skill => {
+              const evidence = evidenceBySkill.get(skill.name)!;
+              const anchor = skill.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+              return (
+                <div class="eng-skill-item" id={anchor} style="scroll-margin-top: 6rem;">
+                  <div class="eng-skill-name">
+                    <span>{skill.name}</span>
+                    <span class="eng-skill-level">{skill.level}%</span>
+                  </div>
+                  <div class="eng-skill-bar">
+                    <div class="eng-skill-bar-fill" style={`width: ${skill.level}%`}></div>
+                  </div>
+
+                  {hasEvidence(skill.name) ? (
+                    <div class="eng-evidence-trail" aria-label={`Evidence for ${skill.name}`}>
+                      {evidence.projects.slice(0, 3).map(p => (
+                        <a href={`/projects/${p.slug}/`} class="eng-evidence-link">Project · {p.title}</a>
+                      ))}
+                      {evidence.articles.slice(0, 2).map(a => (
+                        <a href={`/engineering/blog/${a.id}/`} class="eng-evidence-link">Article · {a.title}</a>
+                      ))}
+                      {evidence.docs.slice(0, 2).map(d => (
+                        <a href={`/engineering/docs/${d.slug}/`} class="eng-evidence-link">Doc · {d.title}</a>
+                      ))}
+                      {evidence.kg.slice(0, 3).map(k => (
+                        <a href={k.href} class="eng-evidence-link">KG · {k.title}</a>
+                      ))}
+                      {evidence.openSource.slice(0, 2).map(o => (
+                        <a href={o.url ?? '/engineering/open-source/'} class="eng-evidence-link">OSS · {o.title}</a>
+                      ))}
+                      {evidence.talks.slice(0, 1).map(t => (
+                        <a href={t.href} class="eng-evidence-link">Talk · {t.title}</a>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style="font-size: 0.78rem; color: var(--subtle); margin: 0.4rem 0 0; line-height: 1.5;">
+                      Used across daily operations; no standalone public project record yet —
+                      see <a href="/engineering/" style="color: var(--accent);">the Engineering Hub</a> for related material.
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/projects/">Projects</a>
+      <a href="/experience/">Experience</a>
+      <a href="/resume/">Resume</a>
+      <a href="/engineering/">Engineering Hub</a>
+    </div>
+  </footer>
+</body>
+</html>

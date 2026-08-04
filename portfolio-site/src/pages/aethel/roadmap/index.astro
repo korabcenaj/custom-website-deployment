@@ -1,0 +1,99 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const roadmapItems = [
+  { quarter: 'Q1 2025 ✓', status: 'done', title: 'Multi-Cloud Foundation', items: ['GKE + EKS provisioning with Terraform', 'Cilium Cluster Mesh with WireGuard encryption', 'Cloudflare DNS with zero-TTL failover', 'ArgoCD App-of-Apps bootstrap'] },
+  { quarter: 'Q2 2025 ✓', status: 'done', title: 'GitOps & Observability', items: ['ArgoCD ApplicationSets for all 50 services', 'Prometheus + Grafana + Loki + Tempo stack', 'OpenTelemetry Collector with multi-backend export', 'Argo Rollouts canary deployments'] },
+  { quarter: 'Q3 2025 ✓', status: 'done', title: 'Security & Compliance', items: ['Vault + External Secrets Operator', 'Keycloak OIDC for all services', 'Kyverno policy enforcement', 'Falco runtime threat detection'] },
+  { quarter: 'Q4 2025 ✓', status: 'done', title: 'Platform Engineering & IDP', items: ['Backstage Internal Developer Portal', 'Self-service namespace + database + topic provisioning', 'Platform CLI (aethel-ctl)', 'Automatic dashboard and alert generation'] },
+  { quarter: 'Q1 2026 ✓', status: 'done', title: 'Chaos Engineering', items: ['Chaos Mesh integration', 'Game Day framework and runbooks', 'MTTD and MTTR measurement pipeline', 'Automated postmortem generation'] },
+  { quarter: 'Q2 2026 ✓', status: 'done', title: 'Disaster Recovery Validation', items: ['Velero backup and restore automation', '42s RTO achieved via Cloudflare failover', 'Cross-region PostgreSQL replication (RPO 0s)', 'Monthly DR game days'] },
+  { quarter: 'Q3 2026 →', status: 'active', title: 'AI/ML Platform', items: ['GPU inference node pools (k3s edge)', 'Kubeflow Pipelines for model training', 'BentoML for model serving', 'AI workload simulation in AETHEL'] },
+  { quarter: 'Q4 2026', status: 'planned', title: 'Cost Engineering', items: ['OpenCost + Kubecost per-service chargeback', 'Karpenter spot instance optimisation', 'Resource recommendation automation', 'Budget alerting and showback dashboards'] },
+  { quarter: 'Q1 2027', status: 'planned', title: 'Platform Maturity', items: ['DORA metrics automation', 'Service-level objectives as code', 'Automated capacity planning', 'Full FinOps reporting pipeline'] },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Engineering Roadmap | AETHEL Cloud"
+    description="AETHEL Cloud 5-year engineering roadmap: infrastructure milestones, platform capabilities, and technology investments by quarter."
+    url="https://korab.space/aethel/roadmap/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to roadmap</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Engineering Roadmap</h1>
+      <p class="eng-page-lead">
+        The 5-year strategic engineering roadmap for AETHEL Cloud. Each quarter represents a
+        milestone delivered or planned — from multi-cloud foundation to AI/ML platform and
+        full FinOps maturity.
+      </p>
+    </header>
+
+    <!-- Legend -->
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem;">
+      <span style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--muted);">
+        <span style="width: 10px; height: 10px; border-radius: 50%; background: var(--accent-strong); flex-shrink: 0;"></span> Delivered
+      </span>
+      <span style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--muted);">
+        <span style="width: 10px; height: 10px; border-radius: 50%; background: var(--aethel); flex-shrink: 0;"></span> In Progress
+      </span>
+      <span style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--muted);">
+        <span style="width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); flex-shrink: 0;"></span> Planned
+      </span>
+    </div>
+
+    <!-- Roadmap timeline -->
+    <div style="display: flex; flex-direction: column; gap: 1.25rem;" aria-label="Engineering roadmap timeline">
+      {roadmapItems.map(item => (
+        <div style={`padding: 1.5rem; background: var(--panel); border: 1px solid ${item.status === 'done' ? 'rgba(52,211,153,0.2)' : item.status === 'active' ? 'var(--aethel-border)' : 'var(--line)'}; border-radius: var(--radius); display: grid; grid-template-columns: 140px 1fr; gap: 1.5rem; align-items: start;`}>
+          <div>
+            <p style={`font-family: var(--mono); font-size: 0.78rem; font-weight: 700; margin: 0 0 0.35rem; color: ${item.status === 'done' ? 'var(--accent-strong)' : item.status === 'active' ? 'var(--aethel)' : 'var(--subtle)'};`}>
+              {item.quarter}
+            </p>
+            <span class={`status-badge ${item.status === 'done' ? 'status-accepted' : item.status === 'active' ? 'status-draft' : 'status-superseded'}`}>
+              {item.status === 'done' ? 'Delivered' : item.status === 'active' ? 'In Progress' : 'Planned'}
+            </span>
+          </div>
+          <div>
+            <h2 style="font-size: 1rem; font-weight: 700; color: var(--text); margin: 0 0 0.75rem;">{item.title}</h2>
+            <ul style="display: flex; flex-direction: column; gap: 0.3rem; list-style: none; padding: 0; margin: 0;">
+              {item.items.map(i => (
+                <li style="font-size: 0.875rem; color: var(--muted); display: flex; align-items: flex-start; gap: 0.5rem;">
+                  <span style={`flex-shrink: 0; color: ${item.status === 'done' ? 'var(--accent-strong)' : item.status === 'active' ? 'var(--aethel)' : 'var(--subtle)'};`}>
+                    {item.status === 'done' ? '✓' : item.status === 'active' ? '→' : '○'}
+                  </span>
+                  {i}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ))}
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

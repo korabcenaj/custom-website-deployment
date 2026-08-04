@@ -1,0 +1,21 @@
+flowchart TB
+  systems[Systems and workloads] --> metrics[Application, Kubernetes, and node metrics]
+  systems --> logs[Structured logs]
+  systems --> probes[Health probes and uptime checks]
+  backup[Backup success, failure, and size logs] --> logs
+  metrics --> aggregate[Monitoring and aggregation]
+  logs --> aggregate
+  probes --> aggregate
+  aggregate --> logmetrics[Log-based metrics]
+  aggregate --> dashboards[Dashboards]
+  aggregate --> policies[Alert policies]
+  budget[Cost budget alerts] --> policies
+  policies --> channels[Notification channels · pending where unconfigured]
+  dashboards --> operator[Operator action]
+  channels --> operator
+  classDef source fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef monitor fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef pending fill:#fef3c7,stroke:#d97706,color:#0f172a
+  class systems,metrics,logs,probes,backup source
+  class aggregate,logmetrics,dashboards,policies,operator monitor
+  class budget,channels pending

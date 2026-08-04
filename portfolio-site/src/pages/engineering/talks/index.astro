@@ -1,0 +1,107 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import { getCollection } from 'astro:content';
+import { talks } from '../../../data/talks';
+import { relatedGroupsForTerms } from '../../../lib/content-graph';
+
+// Related evidence per talk: projects, articles, research, docs and KG
+// records that match the talk's topic.
+const [posts, docs, papers] = await Promise.all([
+  getCollection('blog', (p) => !p.data.draft),
+  getCollection('docs', (d) => !d.data.draft),
+  getCollection('research', (r) => !r.data.draft),
+]);
+const contentIndex = {
+  blog: posts.map((p) => ({ id: p.id, title: p.data.title, description: p.data.description, tags: p.data.tags, categories: p.data.categories })),
+  docs: docs.map((d) => ({ slug: d.data.slug, title: d.data.title, description: d.data.description, tags: d.data.tags, category: d.data.category })),
+  research: papers.map((r) => ({ id: r.id, title: r.data.title, description: r.data.description, tags: r.data.tags })),
+};
+
+const talksWithEvidence = talks.map((talk) => ({
+  talk,
+  groups: relatedGroupsForTerms(talk.tags, contentIndex, {
+    showTalks: false,
+    projectLimit: 2,
+    articleLimit: 2,
+    docLimit: 1,
+    researchLimit: 2,
+  }),
+}));
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Talks | AETHEL Cloud Engineering"
+    description="Conference talks, presentations, and community talks on platform engineering, Kubernetes, GitOps, SRE, and multi-cloud architecture."
+    url="https://korab.space/engineering/talks/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Presentations</span>
+        </div>
+        <h1 class="eng-page-title">Technical Talks</h1>
+        <p class="eng-page-lead">
+          Illustrative presentation artifacts produced for the AETHEL Cloud demonstration
+          platform. These are demo materials showing how platform engineering, Kubernetes,
+          GitOps, SRE, and multi-cloud architecture topics are communicated — not public
+          conference appearances.
+        </p>
+      </header>
+
+      <AethelNotice />
+
+      <section aria-labelledby="talks-heading">
+        <h2 id="talks-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">All Talks</h2>
+        <div class="eng-talk-grid">
+          {talksWithEvidence.map(({ talk, groups }) => (
+            <article class="eng-talk-card">
+              <div class="eng-talk-card-header">
+                <span class="mini-label">{talk.event}</span>
+                <time datetime={talk.date} style="font-size: 0.78rem; color: var(--subtle);">
+                  {new Date(talk.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'short' })}
+                </time>
+              </div>
+              <h3 class="eng-talk-card-title">{talk.title}</h3>
+              <p class="eng-talk-card-abstract">{talk.abstract}</p>
+              <div class="eng-talk-card-links">
+                <a href={talk.slides} class="button ghost">Slides (PDF)</a>
+              </div>
+
+              {groups.length > 0 && (
+                <div class="eng-evidence-trail" aria-label={`Related evidence for ${talk.title}`}>
+                  <span class="eng-evidence-trail-label">Related evidence</span>
+                  {groups.flatMap(g => g.items).slice(0, 5).map(item => (
+                    <a href={item.href} class="eng-evidence-link">{item.title}</a>
+                  ))}
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/blog/">Blog</a>
+    </div>
+  </footer>
+</body>
+</html>

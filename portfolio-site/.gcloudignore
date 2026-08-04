@@ -1,0 +1,42 @@
+# Git
+.git/
+.gitignore
+
+# Node
+node_modules/
+
+# Terraform (contains state files, large)
+terraform/
+
+# Kubernetes manifests (not needed in container)
+k8s/
+
+# Scripts (not needed in container)
+scripts/
+
+# Docs (not needed in container)
+docs/
+
+# AWS artifacts
+aws/
+
+# GCP cloud build logs
+.gcloudignore
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Debug artifacts
+_debug_*
+_fix_*
+
+# Python cache
+__pycache__/
+*.pyc

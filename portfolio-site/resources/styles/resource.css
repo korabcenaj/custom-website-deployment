@@ -1,0 +1,136 @@
+/* Shared print styles for downloadable engineering resources.
+   Documents (downloads) use portrait A4; slide decks (talks) use landscape. */
+:root {
+  --bg: #0b1220;
+  --panel: #0f172a;
+  --line: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --subtle: #64748b;
+  --accent: #38bdf8;
+  --aethel: #a78bfa;
+  --code-bg: #0d1526;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 11pt;
+  line-height: 1.5;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* --- Document (downloads) --- */
+@page { size: A4; margin: 14mm 15mm; }
+.doc-body { padding: 0; }
+
+.resource-header {
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+.resource-header .kicker {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 8.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  margin: 0 0 0.3rem;
+}
+.resource-header h1 { font-size: 20pt; margin: 0 0 0.4rem; line-height: 1.2; }
+.resource-header p { color: var(--muted); margin: 0; font-size: 10pt; }
+.resource-footer {
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 8.5pt;
+  color: var(--subtle);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+h2 { font-size: 13pt; color: var(--accent); margin: 1.6rem 0 0.5rem; }
+h3 { font-size: 11.5pt; margin: 1.1rem 0 0.35rem; }
+p { margin: 0.35rem 0; }
+ul, ol { margin: 0.35rem 0; padding-left: 1.2rem; }
+li { margin: 0.15rem 0; }
+strong { color: #f1f5f9; }
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  font-size: 0.92em;
+  color: #7dd3fc;
+}
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  overflow-x: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 8.8pt;
+  line-height: 1.45;
+  margin: 0.5rem 0;
+}
+pre code { background: none; border: none; padding: 0; color: #cbd5e1; }
+table { border-collapse: collapse; width: 100%; margin: 0.6rem 0; font-size: 9pt; }
+th, td { border: 1px solid var(--line); padding: 0.35rem 0.55rem; text-align: left; vertical-align: top; }
+th { background: var(--panel); color: var(--accent); font-weight: 600; }
+.callout { border-left: 3px solid var(--accent); background: var(--panel); padding: 0.5rem 0.8rem; margin: 0.6rem 0; border-radius: 0 6px 6px 0; }
+.callout.warn { border-left-color: var(--warn); }
+.callout.ok { border-left-color: var(--ok); }
+.pagebreak { page-break-before: always; }
+
+/* --- Slide deck (talks) --- */
+@page slide { size: A4 landscape; margin: 0; }
+.slide-body { page: slide; }
+.slide {
+  width: 297mm;
+  height: 210mm;
+  page-break-after: always;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 26mm 30mm;
+  background: var(--bg);
+  overflow: hidden;
+}
+.slide:last-child { page-break-after: auto; }
+.slide .slide-kicker {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 9pt;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--aethel);
+  margin: 0 0 0.6rem;
+}
+.slide h1 { font-size: 30pt; margin: 0 0 0.5rem; line-height: 1.1; }
+.slide h2 { font-size: 22pt; color: var(--accent); margin: 0 0 1rem; }
+.slide p { font-size: 14pt; color: var(--muted); }
+.slide ul { font-size: 13.5pt; color: var(--text); }
+.slide li { margin: 0.35rem 0; }
+.slide strong { color: #f1f5f9; }
+.slide .slide-foot {
+  position: absolute;
+  bottom: 12mm;
+  left: 30mm;
+  right: 30mm;
+  font-size: 9pt;
+  color: var(--subtle);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  display: flex;
+  justify-content: space-between;
+}
+.slide pre { font-size: 11pt; }
+.slide .callout { font-size: 13pt; }

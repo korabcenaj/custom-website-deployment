@@ -1,0 +1,158 @@
+---
+import { getCollection, render } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import TableOfContents from '../../../components/TableOfContents.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+import CopyCode from '../../../components/CopyCode.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import RelatedContent from '../../../components/RelatedContent.astro';
+import { relatedGroupsForTerms } from '../../../lib/content-graph';
+
+/**
+ * Platform Documentation detail page.
+ * Renders a single doc from the docs collection with table of contents,
+ * version metadata, previous/next navigation within its category, and
+ * client-side Mermaid rendering for any ```mermaid blocks.
+ */
+export async function getStaticPaths() {
+  const docs = await getCollection('docs', (d) => !d.data.draft);
+  return docs.map((doc) => ({
+    params: { slug: doc.data.slug },
+    props: { doc },
+  }));
+}
+
+const { doc } = Astro.props;
+const { Content, headings } = await render(doc);
+
+// All non-draft docs, ordered for within-category prev/next navigation
+const allDocs = (await getCollection('docs', (d) => !d.data.draft))
+  .sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0) || a.data.title.localeCompare(b.data.title));
+
+const siblings = allDocs.filter((d) => d.data.category === doc.data.category);
+const idx = siblings.findIndex((d) => d.data.slug === doc.data.slug);
+const prevDoc = idx > 0 ? siblings[idx - 1] : undefined;
+const nextDoc = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : undefined;
+
+// Cross-link this doc to the projects, research, articles and KG records that
+// implement the same topics.
+const [posts, papers] = await Promise.all([
+  getCollection('blog', (p) => !p.data.draft),
+  getCollection('research', (r) => !r.data.draft),
+]);
+const contentIndex = {
+  blog: posts.map((p) => ({ id: p.id, title: p.data.title, description: p.data.description, tags: p.data.tags, categories: p.data.categories })),
+  docs: allDocs.map((d) => ({ slug: d.data.slug, title: d.data.title, description: d.data.description, tags: d.data.tags, category: d.data.category })),
+  research: papers.map((r) => ({ id: r.id, title: r.data.title, description: r.data.description, tags: r.data.tags })),
+};
+const crossLinkGroups = relatedGroupsForTerms([...(doc.data.tags ?? []), doc.data.category], contentIndex, {
+  excludeDoc: doc.data.slug,
+  showDocs: false,
+  projectLimit: 3,
+  articleLimit: 2,
+  researchLimit: 2,
+  docLimit: 2,
+});
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`${doc.data.title} | Platform Documentation`}
+    description={doc.data.description}
+    url={`https://korab.space/engineering/docs/${doc.data.slug}/`}
+    type="article"
+    updatedDate={doc.data.updated}
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#doc-content">Skip to documentation</a>
+  <EngineeringNav section="docs" />
+
+  <div class="eng-article-shell">
+    <aside class="eng-toc-sidebar" aria-label="Document navigation">
+      <TableOfContents headings={headings} />
+    </aside>
+
+    <main id="doc-content" class="eng-article-main">
+      <nav class="eng-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/engineering/">Engineering</a></li>
+          <li><a href="/engineering/docs/">Platform Documentation</a></li>
+          <li aria-current="page">{doc.data.title}</li>
+        </ol>
+      </nav>
+
+      <article class="eng-article">
+        <header class="eng-article-header">
+          <div class="eng-article-meta">
+            <span class="mini-label">{doc.data.category}</span>
+            {doc.data.updated && (
+              <span class="eng-byline-updated">
+                Updated {new Date(doc.data.updated).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}
+              </span>
+            )}
+          </div>
+          <h1 class="eng-article-title">{doc.data.title}</h1>
+          <p class="eng-article-desc">{doc.data.description}</p>
+        </header>
+
+        <AethelNotice />
+
+        <div class="eng-article-body prose" itemprop="articleBody">
+          <Content />
+        </div>
+
+        <footer class="eng-article-footer">
+          {doc.data.tags.length > 0 && (
+            <div class="eng-article-tags-footer">
+              {doc.data.tags.map((t) => (
+                <span class="eng-tag-chip" style="pointer-events: none;">{t}</span>
+              ))}
+            </div>
+          )}
+        </footer>
+
+        {(prevDoc || nextDoc) && (
+          <nav class="eng-article-nav" aria-label="Document navigation">
+            {prevDoc ? (
+              <a href={`/engineering/docs/${prevDoc.data.slug}/`} class="eng-article-nav-link" style="flex: 1; text-align: left;">
+                <span style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.25rem;">&larr; Previous</span>
+                <span style="font-size: 0.95rem; color: var(--text, #e0e0e0);">{prevDoc.data.title}</span>
+              </a>
+            ) : <span style="flex: 1;"></span>}
+            {nextDoc ? (
+              <a href={`/engineering/docs/${nextDoc.data.slug}/`} class="eng-article-nav-link" style="flex: 1; text-align: right;">
+                <span style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.25rem;">Next &rarr;</span>
+                <span style="font-size: 0.95rem; color: var(--text, #e0e0e0);">{nextDoc.data.title}</span>
+              </a>
+            ) : <span style="flex: 1;"></span>}
+          </nav>
+        )}
+      </article>
+
+      <RelatedContent
+        title="See it in practice"
+        lead="This document connects to the projects, research, and engineering records that implement the described design."
+        groups={crossLinkGroups}
+        seeAll={{ label: 'Browse the Engineering Hub', href: '/engineering/' }}
+      />
+    </main>
+  </div>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/docs/">Platform Documentation</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+
+  <CopyCode />
+</body>
+</html>

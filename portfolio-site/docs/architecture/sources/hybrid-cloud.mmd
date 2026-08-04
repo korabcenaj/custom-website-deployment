@@ -1,0 +1,56 @@
+flowchart LR
+  subgraph deploy[Deployment plane]
+    developer[Developer] --> repo[Git repository]
+    repo --> workflow[Validation and deployment workflow]
+    workflow --> firebase[Firebase Hosting]
+    firebase --> https[Custom-domain HTTPS]
+    https --> visitor[Portfolio visitor]
+  end
+  subgraph data[Data plane]
+    k3s[k3s cluster] --> export[Sanitized Kubernetes export]
+    export --> compress[Compression]
+    compress --> encrypt[age encryption]
+    encrypt --> federate[Federated authentication]
+    federate --> bucket[(Private Cloud Storage)]
+  end
+  subgraph management[Management plane]
+    terraform[Terraform]
+    iam[Scoped IAM and WIF]
+    lifecycle[Lifecycle rules and artifact cleanup]
+    budget[Budget alerts]
+    terraform --> firebase
+    terraform --> bucket
+    terraform --> iam
+    terraform --> lifecycle
+    terraform --> budget
+  end
+  subgraph observe[Monitoring plane]
+    verify[Remote verification]
+    metrics[Metrics and structured logs]
+    alerts[Alerts and dashboard]
+    uptime[Uptime monitoring]
+    verify --> metrics --> alerts
+    uptime --> alerts
+  end
+  subgraph security[Security controls]
+    rbac[Kubernetes RBAC]
+    policy[NetworkPolicies]
+    private[Public-access prevention]
+    restore[Restore inspection]
+  end
+  bucket --> verify
+  bucket -.-> metrics
+  encrypt --> restore
+  k3s -.-> rbac
+  k3s -.-> policy
+  bucket -.-> private
+  classDef plane fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef data fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef management fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef monitor fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef security fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  class developer,repo,workflow,firebase,https,visitor plane
+  class k3s,export,compress,encrypt,federate,bucket data
+  class terraform,iam,lifecycle,budget management
+  class verify,metrics,alerts,uptime monitor
+  class rbac,policy,private,restore security

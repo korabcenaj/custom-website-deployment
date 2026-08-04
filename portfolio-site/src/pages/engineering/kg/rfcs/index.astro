@@ -1,0 +1,44 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import StatusBadge from '../../../../components/StatusBadge.astro';
+import { kg, byStatus, entityName, STATUS_ORDER } from '../../../../data/kg';
+
+const rfcs = [...kg.rfcs].sort((a, b) => (STATUS_ORDER[a.status] ?? 5) - (STATUS_ORDER[b.status] ?? 5) || a.id.localeCompare(b.id));
+const byS = byStatus(rfcs);
+const domains = [...new Set(rfcs.map((r) => r.domain).filter(Boolean))].sort();
+const implementedBy = (id: string) => kg.edges.filter((e) => e.source === id && e.type === 'implemented_by').map((e) => e.target);
+const motivatedBy = (id: string) => kg.edges.filter((e) => e.source === id && e.type === 'motivated_by').map((e) => e.target);
+---
+<KgExplorerLayout
+  title="RFC Explorer"
+  description="Requests for Comments from the Knowledge Graph — status, domain and the ADRs / incidents each RFC relates to."
+  url="https://korab.space/engineering/kg/rfcs/"
+  eyebrow="Knowledge Graph · RFC Explorer"
+  heroLead={`${rfcs.length} requests for comments. Generated from the Knowledge Graph — the RFC register is the single source of truth.`}
+>
+  <div class="platform-metric-grid" style="margin-bottom: 2rem;">
+    <div class="platform-metric platform-metric-good"><span class="platform-metric-label">Approved</span><span class="platform-metric-value">{(byS.get('approved') ?? []).length}</span></div>
+    <div class="platform-metric platform-metric-warn"><span class="platform-metric-label">Proposed / Draft</span><span class="platform-metric-value">{(byS.get('proposed') ?? []).length + (byS.get('draft') ?? []).length}</span></div>
+    <div class="platform-metric"><span class="platform-metric-label">Domains</span><span class="platform-metric-value">{domains.length}</span></div>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="RFC index">
+      <thead>
+        <tr><th>ID</th><th>RFC</th><th>Status</th><th>Domain</th><th>Implemented by</th><th>Motivated by</th></tr>
+      </thead>
+      <tbody>
+        {rfcs.map((r) => (
+          <tr>
+            <td class="eng-index-id">{r.id}</td>
+            <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(r.id)}/`}>{r.name}</a></td>
+            <td><StatusBadge status={r.status} size="sm" /></td>
+            <td style="font-size: 0.8rem; color: var(--muted);">{r.domain || '—'}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{implementedBy(r.id).map(entityName).join(', ') || '—'}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{motivatedBy(r.id).map(entityName).join(', ') || '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</KgExplorerLayout>

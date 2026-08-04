@@ -1,0 +1,110 @@
+---
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+
+const interests = [
+  'Cloud Native', 'Kubernetes', 'Terraform', 'GitOps',
+  'SRE', 'Observability', 'Open Source', 'Chaos Engineering',
+];
+
+const philosophyItems = [
+  { title: 'Platform Thinking', desc: 'Treat the platform as a product. Internal developers are the customers. Reduce cognitive load, increase velocity.' },
+  { title: 'Developer Experience', desc: 'Golden paths, self-service infrastructure, and opinionated defaults that make the right thing the easy thing.' },
+  { title: 'Automation-First', desc: 'If it happens twice, automate it. Infrastructure as Code, policy as code, and continuous delivery for everything.' },
+  { title: 'Observability-Driven', desc: 'You cannot improve what you cannot measure. Telemetry, tracing, and logging are first-class engineering concerns.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="About Me | Korab Cenaj"
+    description="Infrastructure and Platform Engineer with nearly six years of enterprise production operations experience. Multi-cloud expertise, Kubernetes, Terraform, and a passion for developer experience."
+    url="https://korab.space/about/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Hero -->
+      <header class="eng-page-hero" style="padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 3rem;">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Korab Cenaj</span>
+        </div>
+        <h1 class="eng-page-title">
+          About<br>
+          <span style="color: var(--accent);">Me</span>
+        </h1>
+        <p class="eng-page-lead">
+          Infrastructure and Platform Engineer with nearly six years of enterprise production
+          operations experience designing, building, and operating the systems that power
+          modern software delivery.
+        </p>
+      </header>
+
+      <!-- Bio + Philosophy grid -->
+      <div class="eng-about-grid">
+
+        <!-- Bio -->
+        <section class="eng-about-section">
+          <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Background</h2>
+          <p style="color: var(--muted); font-size: 0.95rem; line-height: 1.7; margin-bottom: 1rem;">
+            I am an Infrastructure &amp; Platform Engineer with nearly six years of enterprise
+            production operations experience building reliable, scalable systems. My work spans
+            systems administration, DevOps, and Platform Engineering across multi-cloud
+            environments including AWS, GCP, and Oracle Cloud.
+          </p>
+          <p style="color: var(--muted); font-size: 0.95rem; line-height: 1.7; margin-bottom: 1rem;">
+            I am passionate about building systems that are not just functional but
+            observable, maintainable, and delightful to use. I believe the best infrastructure
+            is invisible to the developers who rely on it &mdash; it just works.
+          </p>
+          <p style="color: var(--muted); font-size: 0.95rem; line-height: 1.7;">
+            My expertise spans Kubernetes orchestration, Terraform-based infrastructure as code,
+            GitOps workflows, CI/CD pipeline design, and comprehensive observability stacks.
+            I have led cloud migrations, designed internal developer platforms, and championed
+            engineering best practices across organisations.
+          </p>
+        </section>
+
+        <!-- Philosophy -->
+        <section class="eng-about-section">
+          <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Philosophy</h2>
+          {philosophyItems.map(item => (
+            <div style="margin-bottom: 1.25rem;">
+              <h3 style="font-size: 1rem; font-weight: 600; color: var(--text); margin: 0 0 0.25rem;">{item.title}</h3>
+              <p style="color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">{item.desc}</p>
+            </div>
+          ))}
+        </section>
+      </div>
+
+      <!-- Interests -->
+      <section class="eng-about-section" style="margin-top: 3rem;">
+        <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Interests &amp; Focus Areas</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+          {interests.map(interest => (
+            <span class="mini-label" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted);">{interest}</span>
+          ))}
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/blog/">Blog</a>
+      <a href="/engineering/rss.xml">RSS</a>
+      <a href="/aethel/">AETHEL Cloud</a>
+    </div>
+  </footer>
+</body>
+</html>

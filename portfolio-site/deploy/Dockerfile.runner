@@ -1,0 +1,17 @@
+# Gitea act_runner pinned to a release tag (not `nightly`) so runner image
+# upgrades are deliberate and reproducible. Re-pin when upgrading.
+FROM gitea/act_runner:0.6.1
+
+# Install runtime dependencies needed by CI/CD workflows
+# (act_runner uses "host" executor mode — jobs run inside this container)
+RUN apk add --no-cache \
+    curl \
+    nodejs \
+    npm \
+    python3 \
+    py3-pip \
+    bash \
+    git
+
+# Verify installs
+RUN curl --version && node --version && npm --version && python3 --version

@@ -1,0 +1,22 @@
+# ─────────────────────────────────────────────────────────────
+# Portfolio — Prod overlay
+# Namespace: portfolio
+# Ingress:  portfolio.local.lan (local)
+# ─────────────────────────────────────────────────────────────
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: portfolio
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+patches:
+  - path: ingress-patch.yaml
+  - path: deployment-patch.yaml
+
+images:
+  - name: git.korab.space/gitea_admin/portfolio-site
+    newName: git.korab.space/gitea_admin/portfolio-site
+    newTag: latest

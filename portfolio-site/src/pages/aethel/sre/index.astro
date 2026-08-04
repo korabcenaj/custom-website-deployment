@@ -1,0 +1,182 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const sloDashboard = [
+  { service: 'API Gateway', slo: '99.99%', actual: '99.993%', met: true, errorBudget: '72% remaining' },
+  { service: 'Order Service', slo: '99.95%', actual: '99.961%', met: true, errorBudget: '55% remaining' },
+  { service: 'Payment Service', slo: '99.99%', actual: '99.984%', met: false, errorBudget: 'Breached' },
+  { service: 'Analytics', slo: '99.9%', actual: '99.912%', met: true, errorBudget: '84% remaining' },
+  { service: 'Notification', slo: '99.5%', actual: '99.734%', met: true, errorBudget: '95% remaining' },
+  { service: 'Search', slo: '99.9%', actual: '99.928%', met: true, errorBudget: '78% remaining' },
+];
+
+const incidentProcess = [
+  { phase: 'Detect', desc: 'Automated alerting via Prometheus + Grafana. MTTD target: < 60 seconds. PagerDuty triggers on-call engineer.' },
+  { phase: 'Triage', desc: 'On-call assesses severity (SEV-1 to SEV-4). War room created in Slack. Stakeholders notified based on severity.' },
+  { phase: 'Mitigate', desc: 'Apply immediate fix: rollback deployment, scale up, failover region, or toggle feature flag. MTTR target: < 5 minutes.' },
+  { phase: 'Resolve', desc: 'Confirm service recovery. Validate SLOs recovering. Monitor for 15 minutes before standing down.' },
+  { phase: 'Post-Mortem', desc: 'Blameless post-mortem within 48 hours. Root cause analysis, timeline, action items with owners and deadlines.' },
+];
+
+const chaosProgramme = [
+  { name: 'Pod Kill', desc: 'Randomly terminates pods to validate self-healing and replica management.', frequency: 'Daily', blastRadius: 'Single service' },
+  { name: 'Network Partition', desc: 'Isolates a namespace or cluster to test failover and degraded-mode operation.', frequency: 'Weekly', blastRadius: 'Cross-cluster' },
+  { name: 'Latency Injection', desc: 'Adds artificial latency to service-to-service calls to test timeout and circuit breaker behaviour.', frequency: 'Daily', blastRadius: 'Single service' },
+  { name: 'DNS Failure', desc: 'Simulates DNS resolution failures to validate caching and fallback mechanisms.', frequency: 'Bi-weekly', blastRadius: 'Platform-wide' },
+  { name: 'Resource Pressure', desc: 'Consumes CPU/memory on nodes to test autoscaling and resource eviction policies.', frequency: 'Weekly', blastRadius: 'Node-level' },
+  { name: 'AZ Failure', desc: 'Simulates complete availability zone loss to validate multi-AZ and multi-region resilience.', frequency: 'Monthly', blastRadius: 'Region-wide' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="SRE | AETHEL Cloud"
+    description="AETHEL Cloud Site Reliability Engineering: SLO dashboard, incident management, on-call model, chaos engineering, and post-mortem culture."
+    url="https://korab.space/aethel/sre/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to SRE</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Site Reliability Engineering</h1>
+      <p class="eng-page-lead">
+        AETHEL Cloud SRE practices: SLO management, incident response, on-call rotations,
+        chaos engineering, and a blameless post-mortem culture that turns every failure
+        into a systemic improvement.
+      </p>
+    </header>
+
+    <!-- SLO Dashboard -->
+    <section aria-labelledby="slo-heading" style="margin-bottom: 3rem;">
+      <h2 id="slo-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">SLO Dashboard</h2>
+      <div style="overflow-x: auto;">
+        <table class="aethel-slo-table" aria-label="SRE SLO dashboard table">
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>SLO</th>
+              <th>Actual</th>
+              <th>Status</th>
+              <th>Error Budget</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sloDashboard.map(svc => (
+              <tr>
+                <td style="color: var(--text); font-weight: 600;">{svc.service}</td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">{svc.slo}</td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--aethel);">{svc.actual}</td>
+                <td>
+                  <span class={`status-badge ${svc.met ? 'status-accepted' : 'status-rejected'}`}>
+                    {svc.met ? 'Met' : 'Breached'}
+                  </span>
+                </td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: {svc.met ? 'var(--accent-strong)' : 'var(--danger, #f87171)'};">{svc.errorBudget}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Incident Management Process -->
+    <section aria-labelledby="incident-heading" style="margin-bottom: 3rem;">
+      <h2 id="incident-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Incident Management Process</h2>
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {incidentProcess.map((step, i) => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius); display: flex; gap: 1rem; align-items: flex-start;">
+            <span style="width: 32px; height: 32px; border-radius: 50%; background: var(--aethel); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;">{i + 1}</span>
+            <div>
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.35rem;">{step.phase}</h3>
+              <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.6;">{step.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- On-Call Model -->
+    <section aria-labelledby="oncall-heading" style="margin-bottom: 3rem;">
+      <h2 id="oncall-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">On-Call Model</h2>
+      <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem;">
+          {[
+            { title: 'Rotation', desc: 'Weekly rotation across SRE team. Primary + secondary on-call. PagerDuty escalation after 5 minutes.' },
+            { title: 'Handoff', desc: 'Structured handoff checklist: open incidents, ongoing investigations, known issues, and upcoming changes.' },
+            { title: 'Compensation', desc: 'On-call compensation: flat rate per week + per-incident bonus for SEV-1/SEV-2. Comp time for overnight pages.' },
+            { title: 'Alert Hygiene', desc: 'Monthly alert review. Alerts must be actionable, tied to SLOs, and have runbooks. Target: < 5 pages/week.' },
+          ].map(item => (
+            <div>
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.35rem;">{item.title}</h3>
+              <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.6;">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Chaos Engineering Programme -->
+    <section aria-labelledby="chaos-heading" style="margin-bottom: 3rem;">
+      <h2 id="chaos-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Chaos Engineering Programme</h2>
+      <div class="eng-about-grid">
+        {chaosProgramme.map(exp => (
+          <div style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0;">{exp.name}</h3>
+              <span style="font-family: var(--mono); font-size: 0.68rem; color: var(--subtle);">{exp.frequency}</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0 0 0.5rem; line-height: 1.55;">{exp.desc}</p>
+            <span style="font-size: 0.72rem; font-family: var(--mono); color: var(--subtle);">Blast radius: {exp.blastRadius}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Post-Mortem Culture -->
+    <section aria-labelledby="postmortem-heading">
+      <h2 id="postmortem-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Post-Mortem Culture</h2>
+      <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+        <p style="font-size: 0.95rem; color: var(--muted); line-height: 1.7; margin: 0 0 1.5rem;">
+          Every incident produces a learning opportunity. Our blameless post-mortem process
+          focuses on systemic fixes, not individual accountability. The goal is to make the
+          system resilient to the same failure recurring.
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          {[
+            { title: 'Blameless by Default', desc: 'We assume everyone acted with good intentions. The question is always "what in the system allowed this?" never "who caused this?"' },
+            { title: '48-Hour SLA', desc: 'Post-mortem document must be completed within 48 hours of incident resolution. Fresh memories produce better analysis.' },
+            { title: 'Action Items Tracked', desc: 'Every post-mortem produces action items with owners and deadlines. Tracked in Jira, reviewed in weekly SRE sync. No action item left orphaned.' },
+            { title: 'Shared Learnings', desc: 'Post-mortems are shared across all engineering teams. Monthly "Failure Friday" session reviews the most instructive incidents and their systemic fixes.' },
+          ].map(item => (
+            <div style="padding-bottom: 1rem; border-bottom: 1px solid var(--aethel-border);">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.35rem;">{item.title}</h3>
+              <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.6;">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

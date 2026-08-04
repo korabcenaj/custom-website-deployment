@@ -1,0 +1,187 @@
+---
+/**
+ * Project case-study page (pretty URL: /projects/{slug}/).
+ *
+ * Content is sourced from projects.json — the single source of truth — and the
+ * full case-study body is pre-rendered at build time by
+ * scripts/prerender-case-studies.mjs (which runs the same case-study.js
+ * rendering code used by the legacy flat shells). This page:
+ *   - works without JavaScript (pre-rendered),
+ *   - hydrates client-side via /case-study.js,
+ *   - canonically points at the legacy flat URL (/projects/{slug}.html) for
+ *     backward compatibility with existing links and the shared sitemap.
+ */
+import projectsData from '../../../projects.json';
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedContent from '../../components/RelatedContent.astro';
+import {
+  projectTerms,
+  projectSkills,
+  relatedGroupsForTerms,
+} from '../../lib/content-graph';
+import { getCollection } from 'astro:content';
+
+export function getStaticPaths() {
+  return projectsData.projects.map((project) => ({
+    params: { slug: project.slug },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+// Pretty URL is now canonical; the legacy flat shell (/projects/{slug}.html)
+// redirects here for backward compatibility.
+const canonicalUrl = `https://korab.space/projects/${project.slug}/`;
+
+const repoUrl = (project.links ?? []).find(
+  (link) => link.href && /^https:\/\//.test(link.href)
+)?.href;
+
+const structuredData = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: project.title,
+  description: project.summary,
+  programmingLanguage: project.language,
+  codeRepository: repoUrl,
+  author: { '@type': 'Person', name: 'Korab Cenaj', url: 'https://korab.space/' },
+  isPartOf: {
+    '@type': 'CollectionPage',
+    name: 'Korab Cenaj Engineering Project Catalogue',
+    url: 'https://korab.space/projects/',
+  },
+}).replace(/</g, '\\u003c');
+
+const breadcrumbJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://korab.space/' },
+    { '@type': 'ListItem', position: 2, name: 'Projects', item: 'https://korab.space/projects/' },
+    { '@type': 'ListItem', position: 3, name: project.title },
+  ],
+}).replace(/</g, '\\u003c');
+
+// Build the content-graph related-content block for this project.
+const [posts, docs, papers, releases, openSource] = await Promise.all([
+  getCollection('blog', (p) => !p.data.draft),
+  getCollection('docs', (d) => !d.data.draft),
+  getCollection('research', (r) => !r.data.draft),
+  getCollection('releases', (r) => !r.data.draft),
+  getCollection('openSource', (o) => !o.data.draft),
+]);
+
+const index = {
+  blog: posts.map((p) => ({
+    id: p.id,
+    title: p.data.title,
+    description: p.data.description,
+    tags: p.data.tags,
+    categories: p.data.categories,
+  })),
+  docs: docs.map((d) => ({
+    slug: d.data.slug,
+    title: d.data.title,
+    description: d.data.description,
+    tags: d.data.tags,
+    category: d.data.category,
+  })),
+  research: papers.map((r) => ({
+    id: r.id,
+    title: r.data.title,
+    description: r.data.description,
+    tags: r.data.tags,
+  })),
+  releases: releases.map((r) => ({
+    id: r.id,
+    title: r.data.title,
+    version: r.data.version,
+    tags: r.data.tags,
+  })),
+  openSource: openSource.map((o) => ({
+    id: o.id,
+    title: o.data.title,
+    tags: o.data.tags,
+    url: o.data.url,
+  })),
+};
+
+const relatedGroups = relatedGroupsForTerms(projectTerms(project), index, {
+  excludeProject: project.slug,
+  projectLimit: 4,
+  articleLimit: 3,
+  docLimit: 2,
+  researchLimit: 2,
+});
+
+const skills = projectSkills(project);
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`${project.title} | Korab Cenaj Case Study`}
+    description={project.summary}
+    url={canonicalUrl}
+    type="article"
+  />
+  <link rel="stylesheet" href="/case-study.css">
+  <script type="application/ld+json" data-project-structured-data={project.slug} set:html={structuredData}></script>
+  <script type="application/ld+json" set:html={breadcrumbJsonLd}></script>
+  <script defer src="/case-study.js"></script>
+</head>
+<body class="case-study-page" data-project-slug={project.slug}>
+  <a class="skip-link" href="#case-study">Skip to case study</a>
+  <EngineeringNav section="projects" />
+  <div class="case-study-extras">
+    <Breadcrumbs
+      items={[
+        { label: 'Home', href: '/' },
+        { label: 'Projects', href: '/projects/' },
+        { label: project.title },
+      ]}
+      jsonLd={false}
+    />
+  </div>
+  <main id="case-study" class="case-study">
+    <!-- Filled at build time by scripts/prerender-case-studies.mjs -->
+    <p class="loading-note">Loading validated case-study data…</p>
+  </main>
+  <noscript><p class="noscript-note">The case study is pre-rendered during deployment. <a href="/projects/">View the project catalogue</a>.</p></noscript>
+
+  <section class="case-study-extras" aria-labelledby="related-heading">
+    <RelatedContent
+      title="Continue exploring"
+      lead="This project is part of a connected engineering platform — follow the trail to architecture, decisions, research, and related work."
+      groups={[
+        {
+          label: 'Skills demonstrated',
+          icon: '⚡',
+          items: skills.map((skill) => ({
+            title: skill,
+            href: `/skills/#${skill.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+            note: 'Skill evidence on the skills page',
+          })),
+        },
+        {
+          label: 'Evidence & source',
+          icon: '🔗',
+          items: [
+            { title: 'See architecture and topology', href: '/engineering/architecture/', note: 'Architecture gallery' },
+            { title: 'Browse architecture decision records', href: '/engineering/kg/adrs/', note: 'ADR explorer' },
+            { title: 'Browse runbooks', href: '/engineering/kg/runbooks/', note: 'Runbook explorer' },
+            { title: 'Resume evidence', href: '/resume/', note: 'Downloadable resume' },
+            { title: 'Career experience', href: '/experience/', note: 'Career timeline' },
+          ],
+        },
+        ...relatedGroups,
+      ]}
+    />
+  </section>
+
+  <footer class="site-footer"><p>Self-Managed Engineering Project · Controlled Backup and Isolated Restore Evidence · Broader Recovery Explicitly Out of Scope</p><a href="/">Portfolio home</a></footer>
+</body>
+</html>

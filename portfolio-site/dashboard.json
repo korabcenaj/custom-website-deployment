@@ -1,0 +1,357 @@
+{
+  "app_health": [
+    {
+      "desired": 1,
+      "name": "argocd-applicationset-controller",
+      "ns": "argocd",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "argocd-dex-server",
+      "ns": "argocd",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "argocd-notifications-controller",
+      "ns": "argocd",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "argocd-redis",
+      "ns": "argocd",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "argocd-repo-server",
+      "ns": "argocd",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "argocd-server",
+      "ns": "argocd",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "cert-manager",
+      "ns": "cert-manager",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "cert-manager-cainjector",
+      "ns": "cert-manager",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "cert-manager-webhook",
+      "ns": "cert-manager",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "gitea",
+      "ns": "git",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "grafana-k8s-monitoring-alloy-operator",
+      "ns": "grafana-alloy",
+      "ready": 0,
+      "status": "err"
+    },
+    {
+      "desired": 1,
+      "name": "harbor-core",
+      "ns": "harbor",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "harbor-jobservice",
+      "ns": "harbor",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "harbor-portal",
+      "ns": "harbor",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "harbor-registry",
+      "ns": "harbor",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "jellyfin",
+      "ns": "jellyfin",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "keda-admission-webhooks",
+      "ns": "keda",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "keda-operator",
+      "ns": "keda",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "keda-operator-metrics-apiserver",
+      "ns": "keda",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "keycloak",
+      "ns": "keycloak",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 2,
+      "name": "cilium-operator",
+      "ns": "kube-system",
+      "ready": 2,
+      "status": "ok"
+    },
+    {
+      "desired": 2,
+      "name": "coredns",
+      "ns": "kube-system",
+      "ready": 2,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "hubble-relay",
+      "ns": "kube-system",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "hubble-ui",
+      "ns": "kube-system",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "metrics-server",
+      "ns": "kube-system",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "sealed-secrets-controller",
+      "ns": "kube-system",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "local-path-provisioner",
+      "ns": "local-path-storage",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 3,
+      "name": "csi-attacher",
+      "ns": "longhorn-system",
+      "ready": 3,
+      "status": "ok"
+    },
+    {
+      "desired": 3,
+      "name": "csi-provisioner",
+      "ns": "longhorn-system",
+      "ready": 3,
+      "status": "ok"
+    },
+    {
+      "desired": 3,
+      "name": "csi-resizer",
+      "ns": "longhorn-system",
+      "ready": 3,
+      "status": "ok"
+    },
+    {
+      "desired": 3,
+      "name": "csi-snapshotter",
+      "ns": "longhorn-system",
+      "ready": 3,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "longhorn-driver-deployer",
+      "ns": "longhorn-system",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 2,
+      "name": "longhorn-ui",
+      "ns": "longhorn-system",
+      "ready": 2,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "matrix-synapse",
+      "ns": "matrix",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "metallb-controller",
+      "ns": "metallb-system",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "minio",
+      "ns": "minio",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "kps-grafana",
+      "ns": "monitoring",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "kps-kube-prometheus-stack-operator",
+      "ns": "monitoring",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "kps-kube-state-metrics",
+      "ns": "monitoring",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "oauth2-proxy",
+      "ns": "oauth2-proxy",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "pihole",
+      "ns": "pihole",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "portfolio-web",
+      "ns": "portfolio",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "traefik",
+      "ns": "traefik",
+      "ready": 1,
+      "status": "ok"
+    },
+    {
+      "desired": 1,
+      "name": "velero",
+      "ns": "velero",
+      "ready": 1,
+      "status": "ok"
+    }
+  ],
+  "cluster": {
+    "certs_ready": 5,
+    "certs_total": 5,
+    "crds": 256,
+    "daemonsets": 13,
+    "deployments": 44,
+    "flux_gitrepos": 17,
+    "flux_kustomizations": 24,
+    "helm_releases": 16,
+    "ingresses": 7,
+    "namespaces": 35,
+    "networkpolicies": 58,
+    "nodes_ready": 3,
+    "nodes_total": 3,
+    "pods_running": 105,
+    "pods_total": 161,
+    "pvcs": 18,
+    "services": 67,
+    "statefulsets": 9,
+    "version": "unknown"
+  },
+  "generated_at": "2026-06-17T08:16:16Z",
+  "nodes": [
+    {
+      "cpu_cores": "536m",
+      "cpu_percent": 26,
+      "mem_bytes": "4757Mi",
+      "mem_percent": 44,
+      "name": "k8s"
+    },
+    {
+      "cpu_cores": "524m",
+      "cpu_percent": 13,
+      "mem_bytes": "4807Mi",
+      "mem_percent": 62,
+      "name": "k8s-master"
+    },
+    {
+      "cpu_cores": "451m",
+      "cpu_percent": 11,
+      "mem_bytes": "5051Mi",
+      "mem_percent": 32,
+      "name": "k8s2"
+    }
+  ]
+}

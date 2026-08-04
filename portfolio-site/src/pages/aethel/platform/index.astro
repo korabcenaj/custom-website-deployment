@@ -1,0 +1,187 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+
+const designPrinciples = [
+  { title: 'Cloud-Native First', desc: 'Every component is designed for Kubernetes. We leverage pod autoscaling, health checks, graceful shutdown, and declarative configuration from day one.' },
+  { title: 'Multi-Cloud by Design', desc: 'No single-cloud lock-in. Services run identically on GCP, AWS, and OCI. We use Kubernetes abstractions and avoid provider-specific APIs where possible.' },
+  { title: 'GitOps Driven', desc: 'All state changes flow through Git. ArgoCD ensures cluster state matches the repository. No manual kubectl apply — every change is reviewed, tested, and auditable.' },
+  { title: 'Observability Built-In', desc: 'Every service ships with structured logging (Loki), metrics (Prometheus), and distributed tracing (Tempo) via OpenTelemetry. You cannot deploy what you cannot observe.' },
+];
+
+const techStack = [
+  { layer: 'Compute', items: ['GKE (GCP)', 'EKS (AWS)', 'OKE (OCI)', 'k3s (edge)'] },
+  { layer: 'Networking', items: ['Cilium CNI', 'WireGuard mesh', 'Cloudflare CDN', 'Gateway API'] },
+  { layer: 'GitOps', items: ['ArgoCD', 'Argo Rollouts', 'ApplicationSets', 'Kustomize'] },
+  { layer: 'Data', items: ['CloudNativePG', 'Kafka (Strimzi)', 'Redis Cluster', 'Elasticsearch'] },
+  { layer: 'Security', items: ['Vault', 'Keycloak OIDC', 'Kyverno', 'Falco'] },
+  { layer: 'Observability', items: ['Prometheus', 'Grafana', 'Loki', 'Tempo', 'OTel'] },
+  { layer: 'Autoscaling', items: ['KEDA', 'HPA', 'Karpenter', 'VPA'] },
+  { layer: 'CI/CD', items: ['GitHub Actions', 'Trivy', 'Cosign', 'Tekton'] },
+];
+
+const integrationPoints = [
+  { name: 'Cloudflare Edge', desc: 'Global CDN, DDoS protection, DNS with zero-TTL failover, and WAF rules.' },
+  { name: 'Kubernetes Clusters', desc: '6 clusters across 3 clouds connected via Cilium Cluster Mesh with WireGuard encryption.' },
+  { name: 'Service Mesh', desc: 'Cilium service mesh provides mTLS, traffic policy, and observability for all east-west traffic.' },
+  { name: 'Event Bus', desc: 'Kafka (Strimzi) with MirrorMaker2 for cross-region event replication and exactly-once semantics.' },
+  { name: 'Secret Management', desc: 'Vault with External Secrets Operator. All secrets synced from Vault to Kubernetes Secrets automatically.' },
+  { name: 'Identity Provider', desc: 'Keycloak provides OIDC/OAuth2 for all services. RBAC enforced at API gateway and service level.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Platform Architecture | AETHEL Cloud"
+    description="AETHEL Cloud platform architecture: design principles, technology stack, architecture diagrams, and integration points."
+    url="https://korab.space/aethel/platform/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to platform</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Platform Architecture</h1>
+      <p class="eng-page-lead">
+        The AETHEL Cloud platform is built on cloud-native principles with multi-cloud
+        portability, GitOps deployment, zero-trust security, and full observability at
+        every layer.
+      </p>
+    </header>
+
+    <!-- Design Principles -->
+    <section aria-labelledby="principles-heading" style="margin-bottom: 3rem;">
+      <h2 id="principles-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Design Principles</h2>
+      <div class="eng-about-grid">
+        {designPrinciples.map(p => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.5rem;">{p.title}</h3>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.6;">{p.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Technology Stack -->
+    <section aria-labelledby="stack-heading" style="margin-bottom: 3rem;">
+      <h2 id="stack-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Technology Stack</h2>
+      <div style="overflow-x: auto;">
+        <table class="eng-index-table" aria-label="Technology stack table">
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Technologies</th>
+            </tr>
+          </thead>
+          <tbody>
+            {techStack.map(row => (
+              <tr>
+                <td style="color: var(--text); font-weight: 600; white-space: nowrap;">{row.layer}</td>
+                <td>
+                  <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                    {row.items.map(item => (
+                      <span class="eng-tag-chip" style="pointer-events: none;">{item}</span>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Architecture Diagram -->
+    <section aria-labelledby="diagram-heading" style="margin-bottom: 3rem;">
+      <h2 id="diagram-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Platform Architecture</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">AETHEL Cloud — Layered Architecture</h3>
+            <p class="arch-diagram-card-desc">From edge to data layer: how traffic flows through the platform with security, observability, and GitOps at every level.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">Multi-Cloud</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">GitOps</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="platform-mermaid">
+          <pre><code class="language-mermaid">flowchart TB
+    subgraph Edge["Edge Layer"]
+      CF["Cloudflare\nCDN + WAF + DNS"]
+    end
+
+    subgraph Gateway["Gateway Layer"]
+      API_GW["API Gateway\nRate Limiting + Auth"]
+      LB["Load Balancers\nGlobalService"]
+    end
+
+    subgraph Services["Service Layer (50 microservices)"]
+      direction LR
+      S1["Billing"]
+      S2["Orders"]
+      S3["Analytics"]
+      S4["AI/ML"]
+      S5["Storage"]
+    end
+
+    subgraph Data["Data Layer"]
+      PG["CloudNativePG\n(Primary + Standby)"]
+      KF["Kafka\n(Strimzi)"]
+      RD["Redis Cluster"]
+      ES["Elasticsearch"]
+    end
+
+    subgraph Platform["Platform Layer"]
+      ARGO["ArgoCD\nGitOps"]
+      OTel["OpenTelemetry\nCollector"]
+      Vault["Vault\nSecrets"]
+    end
+
+    CF --> API_GW
+    API_GW --> LB
+    LB --> Services
+    Services --> Data
+    Platform -.->|"Manages"| Services
+    OTel -.->|"Collects"| Services</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Integration Points -->
+    <section aria-labelledby="integration-heading">
+      <h2 id="integration-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Integration Points</h2>
+      <div class="eng-about-grid">
+        {integrationPoints.map(ip => (
+          <div style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.5rem;">{ip.name}</h3>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.6;">{ip.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

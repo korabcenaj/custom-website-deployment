@@ -1,0 +1,129 @@
+---
+import { statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+/**
+ * Downloads index — lists downloadable resources whose PDFs live in public/downloads.
+ * File sizes are computed from the actual files at build time so they never drift.
+ */
+const publicRoot = resolve(process.cwd(), 'public/downloads');
+
+function fileSize(name: string): string {
+  try {
+    const bytes = statSync(resolve(publicRoot, name)).size;
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  } catch {
+    return 'PDF';
+  }
+}
+
+const resources = [
+  {
+    name: 'Kubernetes Cheat Sheet',
+    description: 'Quick reference for common kubectl commands, resource definitions, RBAC configuration, and troubleshooting techniques.',
+    file: 'kubernetes-cheat-sheet.pdf',
+    fileType: 'PDF',
+    href: '/downloads/kubernetes-cheat-sheet.pdf',
+    icon: '📋',
+  },
+  {
+    name: 'Terraform Best Practices',
+    description: 'Module structure, state management, workspace strategies, and CI/CD integration patterns for production Terraform.',
+    file: 'terraform-best-practices.pdf',
+    fileType: 'PDF',
+    href: '/downloads/terraform-best-practices.pdf',
+    icon: '🏗️',
+  },
+  {
+    name: 'GitOps Workflow Reference',
+    description: 'End-to-end GitOps workflow reference: repository structure, ArgoCD configuration, environment promotion, and rollback procedures.',
+    file: 'gitops-workflow-reference.pdf',
+    fileType: 'PDF',
+    href: '/downloads/gitops-workflow-reference.pdf',
+    icon: '🔄',
+  },
+  {
+    name: 'Incident Response Playbook',
+    description: 'Step-by-step incident response procedures: detection, triage, communication, mitigation, and post-mortem templates.',
+    file: 'incident-response-playbook.pdf',
+    fileType: 'PDF',
+    href: '/downloads/incident-response-playbook.pdf',
+    icon: '🚨',
+  },
+  {
+    name: 'Multi-Cloud Architecture Guide',
+    description: 'Designing and operating workloads across GCP, AWS, and OCI: networking, identity, data replication, and cost optimisation.',
+    file: 'multi-cloud-architecture-guide.pdf',
+    fileType: 'PDF',
+    href: '/downloads/multi-cloud-architecture-guide.pdf',
+    icon: '☁️',
+  },
+].map((r) => ({ ...r, fileSize: fileSize(r.file) }));
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Downloads | AETHEL Cloud Engineering"
+    description="Downloadable engineering resources: cheat sheets, playbooks, architecture guides, and workflow references for platform engineering."
+    url="https://korab.space/engineering/downloads/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Resources</span>
+        </div>
+        <h1 class="eng-page-title">Downloads</h1>
+        <p class="eng-page-lead">
+          Downloadable engineering resources, cheat sheets, playbooks, and guides
+          distilled from real platform engineering experience.
+        </p>
+      </header>
+
+      <AethelNotice />
+
+      <section aria-labelledby="downloads-heading">
+        <h2 id="downloads-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Available Resources</h2>
+        <div class="eng-download-list">
+          {resources.map(r => (
+            <div class="eng-download-item">
+              <span class="eng-download-icon">{r.icon}</span>
+              <div class="eng-download-info">
+                <h3 class="eng-download-name">{r.name}</h3>
+                <p class="eng-download-desc">{r.description}</p>
+              </div>
+              <div class="eng-download-meta">
+                <span class="eng-download-size">{r.fileSize}</span>
+                <span class="eng-download-type">{r.fileType}</span>
+              </div>
+              <a href={r.href} class="button ghost eng-download-btn" download>Download</a>
+            </div>
+          ))}
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/blog/">Blog</a>
+    </div>
+  </footer>
+</body>
+</html>

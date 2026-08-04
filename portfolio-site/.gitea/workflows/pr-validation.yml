@@ -1,0 +1,114 @@
+# ------------------------------------------------------------------
+# Portfolio Site - PR Validation (multi-env)
+# Runs on PRs against main: type-check, lint, build, kustomize,
+# and Kaniko build test to validate nothing is broken.
+# ------------------------------------------------------------------
+name: PR Validation
+
+"on":
+  pull_request:
+    branches: [main]
+
+env:
+  GITEA_URL: https://git.korab.space
+
+jobs:
+  validate:
+    runs-on: [self-hosted, linux, homelab, buildkit]
+    steps:
+      - name: Download source code
+        shell: bash
+        run: |
+          set -e
+          WORKSPACE="${GITHUB_WORKSPACE:-$PWD}"
+          echo "Workspace: ${WORKSPACE}"
+          echo "SHA: ${GITHUB_SHA}"
+          echo "Ref: ${GITHUB_REF_NAME}"
+
+          # Clean workspace contents (cannot rm the dir itself - it's the CWD)
+          find "${WORKSPACE}" -mindepth 1 -maxdepth 1 -not -name '.' -not -name '..' -exec rm -rf {} + 2>/dev/null || true
+
+          ARCHIVE_URL="${GITEA_URL}/api/v1/repos/${GITHUB_REPOSITORY}/archive/${GITHUB_SHA}.tar.gz"
+          if [ -n "${GITHUB_TOKEN:-}" ]; then
+            curl -fsSL -H "Authorization: token ${GITHUB_TOKEN}" -o /tmp/repo.tar.gz "${ARCHIVE_URL}"
+          else
+            curl -fsSL -o /tmp/repo.tar.gz "${ARCHIVE_URL}"
+          fi
+
+          tar xzf /tmp/repo.tar.gz -C "${WORKSPACE}" --strip-components=1
+          rm /tmp/repo.tar.gz
+          ls -la
+          echo "OK: Source code ready"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Node.js
+        shell: bash
+        run: |
+          node --version
+          npm --version
+          echo "OK: Node.js $(node --version) ready"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type-check
+        run: npx tsc --noEmit
+
+      - name: Lint (if configured)
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -f ".eslintrc.js" ] || [ -f ".eslintrc.json" ] || [ -f "eslint.config.js" ]; then
+            npx eslint . --ext .ts,.js 2>/dev/null || echo "WARN: Lint issues found"
+          else
+            echo "INFO: No ESLint config - skipping lint."
+          fi
+
+      - name: Build & verify dist exists
+        shell: bash
+        run: |
+          npm run build
+          echo "--- dist/ contents ---"
+          ls -la dist/
+          echo "OK: Build successful."
+
+      - name: Frontend interaction tests
+        run: npm test
+
+      - name: HTML validate (basic)
+        run: npm run validate:html
+
+      - name: JSON schema validation
+        run: npm run validate:data
+
+      - name: Kaniko build test (no push)
+        shell: bash
+        run: |
+          KANIKO_VERSION="v1.23.2"
+          curl -fsSL "https://github.com/GoogleContainerTools/kaniko/releases/download/${KANIKO_VERSION}/executor" -o /tmp/kaniko
+          chmod +x /tmp/kaniko
+
+          /tmp/kaniko \
+            --context=dir://"$PWD" \
+            --dockerfile="$PWD/deploy/Dockerfile" \
+            --destination="git.korab.space/gitea_admin/portfolio-site:pr-${GITHUB_SHA:-test}" \
+            --no-push \
+            --cache=true \
+            --snapshot-mode=redo \
+            --skip-tls-verify \
+            --verbosity=info
+          echo "OK: Kaniko build succeeded."
+
+      - name: Kustomize overlay validation
+        shell: bash
+        run: |
+          for env in dev; do
+            echo "--- Validating deploy/k8s/overlays/${env} ---"
+            if command -v kustomize &>/dev/null; then
+              kustomize build "deploy/k8s/overlays/${env}" > /dev/null && echo "OK: ${env} overlay valid"
+            else
+              echo "INFO: kustomize not installed - skipping overlay validation."
+              break
+            fi
+          done

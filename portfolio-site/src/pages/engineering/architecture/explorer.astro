@@ -1,0 +1,81 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import ArchitectureExplorer from '../../../components/ArchitectureExplorer.astro';
+import { services, SERVICE_DOMAINS, edgeStats } from '../../../data/architecture';
+
+/**
+ * Interactive Architecture Explorer — service dependency graph for AETHEL Cloud.
+ * Built on the typed service catalog; pan/zoom, domain filtering, search, and
+ * per-service detail. Edges distinguish sync API calls from async Kafka events,
+ * which is the foundation of future event-flow visualisation.
+ */
+const total = services.length;
+const totalEdges = edgeStats.sync + edgeStats.async;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Architecture Explorer | AETHEL Cloud Engineering"
+    description="Interactive service dependency graph for the AETHEL Cloud platform: pan, zoom, filter by domain, and explore how 50 microservices depend on each other."
+    url="https://korab.space/engineering/architecture/explorer/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to architecture explorer</a>
+  <EngineeringNav section="architecture" />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label">Interactive · {total} services · {totalEdges} dependencies ({edgeStats.sync} sync · {edgeStats.async} events)</span>
+      </div>
+      <h1 class="eng-page-title">Architecture Explorer</h1>
+      <p class="eng-page-lead">
+        An interactive dependency graph for the AETHEL Cloud platform. Drag to pan,
+        scroll to zoom, filter by domain, search for a service, and click any node to
+        see what it depends on and what depends on it. Switch to <strong>Event Flow</strong>
+        to trace Kafka events from producers to consumers. Solid edges are synchronous
+        API calls; dashed edges are asynchronous Kafka events.
+      </p>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem;">
+        <a href="/engineering/architecture/" class="button ghost" style="font-size: 0.82rem;">← Architecture Hub</a>
+        <a href="/aethel/services/" class="button ghost" style="font-size: 0.82rem;">Services Catalogue</a>
+        <a href="/aethel/topology/" class="button ghost" style="font-size: 0.82rem;">Cloud Topology</a>
+      </div>
+    </header>
+
+    <ArchitectureExplorer />
+
+    <section aria-labelledby="domains-heading" style="margin-top: 3rem;">
+      <h2 id="domains-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">Domains</h2>
+      <div class="eng-hub-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
+        {SERVICE_DOMAINS.map((domain) => {
+          const count = services.filter((s) => s.domain === domain).length;
+          return (
+            <div class="eng-hub-card" style="cursor: default;">
+              <span class="eng-hub-card-icon" aria-hidden="true">📦</span>
+              <h3 class="eng-hub-card-title">{domain}</h3>
+              <p class="eng-hub-card-desc">{count} services shown · part of the 50-service platform</p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/architecture/">Architecture</a>
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

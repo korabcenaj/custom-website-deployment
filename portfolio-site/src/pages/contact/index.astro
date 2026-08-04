@@ -1,0 +1,87 @@
+---
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+
+const contactLinks = [
+  { label: 'Email', href: 'mailto:korabcenaj@gmail.com', value: 'korabcenaj@gmail.com' },
+  { label: 'GitHub', href: 'https://github.com/korabcenaj', value: 'github.com/korabcenaj' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/korab-cenaj', value: 'linkedin.com/in/korab-cenaj' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Contact | Korab Cenaj"
+    description="Get in touch with Korab Cenaj — Infrastructure and Platform Engineer. Email, GitHub, LinkedIn, and availability."
+    url="https://korab.space/contact/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Hero -->
+      <header class="eng-page-hero" style="padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 3rem;">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Korab Cenaj</span>
+        </div>
+        <h1 class="eng-page-title">
+          Get in<br>
+          <span style="color: var(--accent);">Touch</span>
+        </h1>
+        <p class="eng-page-lead">
+          Interested in working together, have a question about my work, or just want to say hello?
+          Feel free to reach out through any of the channels below.
+        </p>
+      </header>
+
+      <!-- Contact Links -->
+      <section class="eng-about-section" aria-labelledby="contact-heading" style="margin-bottom: 3rem;">
+        <h2 id="contact-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Contact Channels</h2>
+        <div class="eng-about-grid">
+          {contactLinks.map(link => (
+            <a
+              href={link.href}
+              target={link.href.startsWith('mailto') ? undefined : '_blank'}
+              rel={link.href.startsWith('mailto') ? undefined : 'noopener noreferrer'}
+              class="eng-about-section"
+              style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; display: block; transition: border-color 0.15s ease;"
+            >
+              <h3 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); font-family: var(--mono); margin: 0 0 0.5rem;">{link.label}</h3>
+              <p style="font-size: 0.95rem; color: var(--accent); margin: 0; word-break: break-all;">{link.value}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Location -->
+      <section class="eng-about-section" aria-labelledby="location-heading" style="margin-bottom: 2rem;">
+        <h2 id="location-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Location</h2>
+        <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);">
+          <p style="font-size: 1rem; color: var(--text); margin: 0 0 0.5rem; font-weight: 600;">Remote / Europe</p>
+          <p style="font-size: 0.9rem; color: var(--muted); margin: 0; line-height: 1.6;">
+            I work remotely and am available for collaboration across European time zones (CET/GMT).
+            For synchronous meetings, I am flexible within a 08:00&ndash;18:00 CET window.
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/blog/">Blog</a>
+      <a href="/engineering/rss.xml">RSS</a>
+      <a href="/aethel/">AETHEL Cloud</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,49 @@
+---
+/**
+ * Breadcrumbs.astro — Reusable breadcrumb navigation with JSON-LD support.
+ * Each item is { label, href? }; omit href for the current page.
+ */
+export interface Crumb {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  items: Crumb[];
+  /** Skip rendering JSON-LD (defaults to true — rendered for SEO). */
+  jsonLd?: boolean;
+}
+
+const { items, jsonLd = true } = Astro.props;
+
+const breadcrumbJsonLd = jsonLd
+  ? JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: items.map((item, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: item.label,
+        ...(item.href ? { item: `https://korab.space${item.href}` } : {}),
+      })),
+    }).replace(/</g, '\\u003c')
+  : null;
+---
+
+{jsonLd && breadcrumbJsonLd && (
+  <script type="application/ld+json" set:html={breadcrumbJsonLd} />
+)}
+
+<nav class="eng-breadcrumb" aria-label="Breadcrumb">
+  <ol>
+    {items.map((item) =>
+      item.href ? (
+        <li>
+          <a href={item.href}>{item.label}</a>
+        </li>
+      ) : (
+        <li aria-current="page">{item.label}</li>
+      )
+    )}
+  </ol>
+</nav>

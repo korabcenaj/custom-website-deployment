@@ -1,0 +1,159 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Cloud Topology | AETHEL Cloud"
+    description="AETHEL Cloud multi-cloud network topology: GCP GKE, AWS EKS, OCI OKE, Cloudflare edge, and Cilium Cluster Mesh connecting them all."
+    url="https://korab.space/aethel/topology/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to topology</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Cloud Topology</h1>
+      <p class="eng-page-lead">
+        AETHEL Cloud runs across three public clouds connected by Cilium Cluster Mesh with
+        WireGuard encryption. Cloudflare provides the global edge layer. All east-west traffic
+        between clusters is encrypted at the kernel level with zero-trust network policy.
+      </p>
+    </header>
+
+    <!-- Cloud overview stats -->
+    <div class="platform-metric-grid" style="margin-bottom: 3rem;">
+      {[
+        { label: 'GCP Region', value: 'europe-west1', sub: 'GKE — Primary' },
+        { label: 'AWS Region', value: 'eu-west-1', sub: 'EKS — Secondary' },
+        { label: 'OCI Region', value: 'eu-frankfurt-1', sub: 'OKE — Tertiary' },
+        { label: 'Edge', value: 'Cloudflare', sub: '310 PoP — Global' },
+        { label: 'Total Nodes', value: '42', sub: 'Across all clusters' },
+        { label: 'Total Pods', value: '1,200+', sub: 'Peak concurrent' },
+        { label: 'Network Encryption', value: 'WireGuard', sub: 'All cluster mesh traffic' },
+        { label: 'DNS', value: 'Cloudflare DNS', sub: 'DNSSEC + 0TTL failover' },
+      ].map(m => (
+        <div class="platform-metric" style="border-color: var(--aethel-border);">
+          <span class="platform-metric-label">{m.label}</span>
+          <span class="platform-metric-value" style="color: var(--aethel); font-size: clamp(0.8rem, 1.5vw, 1.2rem);">{m.value}</span>
+          <span class="platform-metric-sub">{m.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- Multi-cloud topology diagram -->
+    <section aria-labelledby="topology-diagram-heading" style="margin-bottom: 3rem;">
+      <h2 id="topology-diagram-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Multi-Cloud Network Topology</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">Cilium Cluster Mesh — WireGuard Encryption</h3>
+            <p class="arch-diagram-card-desc">All cross-cluster traffic is encrypted via WireGuard at the kernel level. CIDR ranges are non-overlapping. GlobalService enables cross-cluster load balancing.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">Cilium</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">WireGuard</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="topology-mermaid">
+          <pre><code class="language-mermaid">flowchart TB
+    CF["☁ Cloudflare Edge\n310 PoP · DNSSEC"]
+
+    subgraph GCP["GCP europe-west1 — Primary"]
+      GKE["GKE Cluster\n10.100.0.0/16"]
+      GKE_DB["CloudNativePG\n(Primary)"]
+      GKE_KV["Kafka Primary\nStrimzi"]
+    end
+
+    subgraph AWS["AWS eu-west-1 — Secondary"]
+      EKS["EKS Cluster\n10.200.0.0/16"]
+      EKS_DB["CloudNativePG\n(Standby)"]
+      EKS_KV["Kafka Mirror\nMirrorMaker2"]
+    end
+
+    subgraph OCI["OCI eu-frankfurt-1 — Tertiary"]
+      OKE["OKE Cluster\n10.30.0.0/16"]
+      OKE_DR["Velero Backup\nStore"]
+    end
+
+    CF -->|"HTTPS · Load balanced"| GKE
+    CF -->|"Failover (42s RTO)"| EKS
+    GKE <-->|"WireGuard tunnel\nCilium Cluster Mesh"| EKS
+    GKE <-->|"WireGuard tunnel\nCilium Cluster Mesh"| OKE
+    EKS <-->|"WireGuard tunnel\nCilium Cluster Mesh"| OKE
+    GKE_DB -->|"Streaming replication\nRPO 0s"| EKS_DB
+    GKE_KV -->|"MirrorMaker2"| EKS_KV</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- CIDR table -->
+    <section aria-labelledby="cidr-heading">
+      <h2 id="cidr-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Network CIDR Allocation</h2>
+      <div style="overflow-x: auto;">
+        <table class="eng-index-table" aria-label="CIDR allocation table">
+          <thead>
+            <tr>
+              <th>Cloud</th>
+              <th>Region</th>
+              <th>Cluster CIDR</th>
+              <th>Pod CIDR</th>
+              <th>Service CIDR</th>
+              <th>Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color: var(--text); font-weight: 600;">GCP</td>
+              <td style="color: var(--muted);">europe-west1</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--accent);">10.100.0.0/16</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">10.101.0.0/16</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">10.102.0.0/20</td>
+              <td><span class="status-badge status-accepted">Primary</span></td>
+            </tr>
+            <tr>
+              <td style="color: var(--text); font-weight: 600;">AWS</td>
+              <td style="color: var(--muted);">eu-west-1</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--accent);">10.200.0.0/16</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">10.201.0.0/16</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">10.202.0.0/20</td>
+              <td><span class="status-badge status-draft">Secondary</span></td>
+            </tr>
+            <tr>
+              <td style="color: var(--text); font-weight: 600;">OCI</td>
+              <td style="color: var(--muted);">eu-frankfurt-1</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--accent);">10.30.0.0/16</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">10.31.0.0/16</td>
+              <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">10.32.0.0/20</td>
+              <td><span class="status-badge status-superseded">Tertiary / DR</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/architecture/">Architecture</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

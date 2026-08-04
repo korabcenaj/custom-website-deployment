@@ -1,0 +1,16 @@
+{
+  "zone": {
+    "id": "<redacted-zone-id>",
+    "name": "korab.space",
+    "status": "active",
+    "name_servers": ["<redacted-nameserver>", "<redacted-nameserver>"],
+    "account_id": "<redacted-account-id>"
+  },
+  "exported_at": "2026-07-15T21:04:00Z",
+  "redaction": "Provider IDs, validation records, non-portfolio hostnames, addresses, and token values are intentionally redacted.",
+  "records": [
+    {"id":"<redacted-record-id>","type":"A","name":"korab.space","content":"<redacted-firebase-address>","ttl":300,"proxied":false},
+    {"id":"<redacted-record-id>","type":"CNAME","name":"www.korab.space","content":"<redacted-firebase-site>.web.app","ttl":300,"proxied":false},
+    {"id":"<redacted-record-id>","type":"TXT","name":"korab.space","content":"hosting-site=<redacted-firebase-site>","ttl":300,"proxied":false}
+  ]
+}

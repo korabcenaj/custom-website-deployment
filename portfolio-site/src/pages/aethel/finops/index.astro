@@ -1,0 +1,153 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const costBreakdown = [
+  { provider: 'AWS', percentage: 42, amount: '$18,900/mo', color: '#f59e0b' },
+  { provider: 'GCP', percentage: 38, amount: '$17,100/mo', color: '#38bdf8' },
+  { provider: 'OCI', percentage: 15, amount: '$6,750/mo', color: '#f87171' },
+  { provider: 'Cloudflare', percentage: 5, amount: '$2,250/mo', color: '#a78bfa' },
+];
+
+const totalMonthly = '$45,000/mo';
+
+const optimisationStrategies = [
+  { title: 'Right-Sizing', desc: 'Monthly review of CPU/memory requests vs actual usage. Karpenter auto-selects optimal instance types. Reduced waste by 23% in Q2.', savings: '~$4,200/mo' },
+  { title: 'Spot Instances', desc: 'Non-critical workloads (batch processing, CI runners, chaos tests) run on spot instances. 70% spot coverage for fault-tolerant workloads.', savings: '~$6,800/mo' },
+  { title: 'Reserved Capacity', desc: '1-year committed use discounts on baseline compute. GCP CUDs for GKE node pools, AWS Savings Plans for EKS baseline.', savings: '~$3,500/mo' },
+  { title: 'Storage Tiering', desc: 'Automatic lifecycle policies: hot → cool → archive for logs, backups, and media assets. S3 Intelligent-Tiering for object storage.', savings: '~$1,900/mo' },
+  { title: 'Network Optimisation', desc: 'Inter-region traffic routing via Cilium mesh instead of public internet. Cloudflare Argo Smart Routing for origin pulls.', savings: '~$2,100/mo' },
+  { title: 'Idle Resource Cleanup', desc: 'Automated detection and termination of idle resources: unattached volumes, idle load balancers, orphaned snapshots.', savings: '~$800/mo' },
+];
+
+const unitEconomics = [
+  { label: 'Cost per Service', value: '$900/mo', sub: 'Average across 50 services' },
+  { label: 'Cost per Request', value: '$0.0003', sub: 'Blended across all APIs' },
+  { label: 'Cost per Deployment', value: '$2.40', sub: 'Including CI/CD compute' },
+  { label: 'Infrastructure Efficiency', value: '72%', sub: 'Utilisation vs allocated' },
+  { label: 'Month-over-Month', value: '-4.2%', sub: 'Cost trend (improving)' },
+  { label: 'Cost per Engineer', value: '$1,730/mo', sub: 'Platform cost per team member' },
+  { label: 'Revenue Attribution', value: '94%', sub: 'Cost allocated to services' },
+  { label: 'Waste Reduction', value: '28%', sub: 'Since FinOps programme start' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="FinOps | AETHEL Cloud"
+    description="AETHEL Cloud FinOps: cloud cost breakdown, optimisation strategies, unit economics, and cost management practices."
+    url="https://korab.space/aethel/finops/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to FinOps</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">FinOps</h1>
+      <p class="eng-page-lead">
+        Cloud cost management and optimisation for AETHEL Cloud. Full visibility into
+        spend across GCP, AWS, OCI, and Cloudflare — with automated optimisation and
+        per-service cost attribution.
+      </p>
+    </header>
+
+    <!-- Cost Overview -->
+    <section aria-labelledby="overview-heading" style="margin-bottom: 3rem;">
+      <h2 id="overview-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Cost Overview</h2>
+      <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius); display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;">
+        <div>
+          <p style="font-size: 0.78rem; color: var(--subtle); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 0.25rem;">Total Monthly Spend</p>
+          <p style="font-size: 2rem; font-weight: 700; color: var(--aethel); margin: 0; font-family: var(--mono);">{totalMonthly}</p>
+        </div>
+        <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+          <div>
+            <p style="font-size: 0.72rem; color: var(--subtle); margin: 0;">Trend</p>
+            <p style="font-size: 0.95rem; font-weight: 600; color: var(--accent-strong); margin: 0;">-4.2% MoM</p>
+          </div>
+          <div>
+            <p style="font-size: 0.72rem; color: var(--subtle); margin: 0;">Budget Utilisation</p>
+            <p style="font-size: 0.95rem; font-weight: 600; color: var(--aethel); margin: 0;">90% of $50k</p>
+          </div>
+          <div>
+            <p style="font-size: 0.72rem; color: var(--subtle); margin: 0;">Waste Eliminated</p>
+            <p style="font-size: 0.95rem; font-weight: 600; color: var(--accent-strong); margin: 0;">$12,600/mo</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cloud Cost Breakdown -->
+    <section aria-labelledby="breakdown-heading" style="margin-bottom: 3rem;">
+      <h2 id="breakdown-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Cloud Cost Breakdown</h2>
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {costBreakdown.map(c => (
+          <div style="padding: 1.25rem 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span style="width: 10px; height: 10px; border-radius: 50%; background: {c.color}; flex-shrink: 0;"></span>
+                <span style="font-size: 0.95rem; font-weight: 600; color: var(--text);">{c.provider}</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                <span style="font-family: var(--mono); font-size: 0.82rem; color: var(--muted);">{c.amount}</span>
+                <span style="font-family: var(--mono); font-size: 0.95rem; font-weight: 700; color: var(--aethel);">{c.percentage}%</span>
+              </div>
+            </div>
+            <div class="aethel-cost-bar" style="height: 8px; background: var(--line); border-radius: 4px; overflow: hidden;">
+              <div style="height: 100%; width: {c.percentage}%; background: {c.color}; border-radius: 4px; transition: width 0.3s ease;"></div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Optimisation Strategies -->
+    <section aria-labelledby="optimisation-heading" style="margin-bottom: 3rem;">
+      <h2 id="optimisation-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Optimisation Strategies</h2>
+      <div class="eng-about-grid">
+        {optimisationStrategies.map(s => (
+          <div style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0;">{s.title}</h3>
+              <span style="font-family: var(--mono); font-size: 0.78rem; color: var(--accent-strong); font-weight: 600;">{s.savings}</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.6;">{s.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Unit Economics -->
+    <section aria-labelledby="unit-heading">
+      <h2 id="unit-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Unit Economics</h2>
+      <div class="platform-metric-grid">
+        {unitEconomics.map(m => (
+          <div class="platform-metric" style="border-color: var(--aethel-border);">
+            <span class="platform-metric-label">{m.label}</span>
+            <span class="platform-metric-value" style="color: var(--aethel);">{m.value}</span>
+            <span class="platform-metric-sub">{m.sub}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

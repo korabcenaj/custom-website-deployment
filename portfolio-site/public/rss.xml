@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Korab Cenaj - Engineering Blog</title>
+  <link>https://korab.space/engineering/blog/</link>
+  <description>Technical writing on platform engineering, reliability, and operations.</description>
+  <language>en-us</language>
+  <lastBuildDate>Mon, 03 Aug 2026 12:52:11 GMT</lastBuildDate>
+  <atom:link href="https://korab.space/rss.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>When split DNS made a Firebase site appear offline</title>
+    <link>https://korab.space/engineering/blog/split-dns-firebase-outage/</link>
+    <guid>https://korab.space/engineering/blog/split-dns-firebase-outage/</guid>
+    <pubDate>Thu, 23 Jul 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[A real troubleshooting case in which an over-broad Unbound split-DNS redirect sent tailnet clients to a private Caddy listener instead of a healthy Firebase site.]]></description>
+  </item>
+  <item>
+    <title>Why kubectl drain is not enough</title>
+    <link>https://korab.space/engineering/blog/why-kubectl-drain-is-not-enough/</link>
+    <guid>https://korab.space/engineering/blog/why-kubectl-drain-is-not-enough/</guid>
+    <pubDate>Sat, 18 Jul 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[A Kubernetes maintenance model for eviction, placement, endpoints, storage, etcd quorum, and return-to-service checks.]]></description>
+  </item>
+  <item>
+    <title>Backup completion does not prove recoverability</title>
+    <link>https://korab.space/engineering/blog/backup-does-not-prove-recoverability/</link>
+    <guid>https://korab.space/engineering/blog/backup-does-not-prove-recoverability/</guid>
+    <pubDate>Sun, 12 Jul 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[Why a Kubernetes backup artifact is only the first step toward recoverability, from upload verification and archive inspection to application recovery drills.]]></description>
+  </item>
+  <item>
+    <title>Tracing DNS to Pod in Kubernetes</title>
+    <link>https://korab.space/engineering/blog/tracing-dns-to-pod/</link>
+    <guid>https://korab.space/engineering/blog/tracing-dns-to-pod/</guid>
+    <pubDate>Sun, 05 Jul 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[Trace DNS, load balancing, ingress, Service, EndpointSlice, policy, TLS, pod, and application checks in order.]]></description>
+  </item>
+  <item>
+    <title>How to review the engineering evidence</title>
+    <link>https://korab.space/engineering/blog/engineering-evidence/</link>
+    <guid>https://korab.space/engineering/blog/engineering-evidence/</guid>
+    <pubDate>Sun, 28 Jun 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[A guided path through platform, request-routing, recovery, and lifecycle evidence.]]></description>
+  </item>
+  <item>
+    <title>Cilium eBPF + WireGuard: Building a Zero-Trust Multi-Cloud Mesh</title>
+    <link>https://korab.space/engineering/blog/cilium-ebpf-wireguard-mesh/</link>
+    <guid>https://korab.space/engineering/blog/cilium-ebpf-wireguard-mesh/</guid>
+    <pubDate>Fri, 20 Mar 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[How AETHEL Cloud connects GCP GKE, AWS EKS, and OCI OKE using Cilium Cluster Mesh with WireGuard encryption — achieving zero-trust east-west traffic without a service mesh overlay.]]></description>
+  </item>
+  <item>
+    <title>Gateway API in Production: Migrating from Nginx Ingress</title>
+    <link>https://korab.space/engineering/blog/kubernetes-gateway-api-production/</link>
+    <guid>https://korab.space/engineering/blog/kubernetes-gateway-api-production/</guid>
+    <pubDate>Sat, 28 Feb 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[A hands-on migration guide covering HTTPRoute, GRPCRoute, ReferenceGrant, and the operational differences between the legacy Ingress resource and the Kubernetes Gateway API.]]></description>
+  </item>
+  <item>
+    <title>Building AETHEL Cloud: From 15 to 50 Microservices</title>
+    <link>https://korab.space/engineering/blog/building-aethel-cloud-part-1/</link>
+    <guid>https://korab.space/engineering/blog/building-aethel-cloud-part-1/</guid>
+    <pubDate>Thu, 15 Jan 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[How we designed the service decomposition strategy, GitOps adoption, and platform engineering foundations that took AETHEL from a monolithic core to 50 independent microservices over 18 months.]]></description>
+  </item>
+</channel>
+</rss>

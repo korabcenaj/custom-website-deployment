@@ -1,0 +1,108 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+/**
+ * Platform Documentation index — groups the docs collection by category and
+ * renders each entry as a documentation card. Categories are derived from the
+ * collection frontmatter (no hardcoded assumptions), sorted alphabetically.
+ */
+const docs = (await getCollection('docs', (d) => !d.data.draft))
+  .sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0) || a.data.title.localeCompare(b.data.title));
+
+const categories = [...new Set(docs.map((d) => d.data.category))].sort();
+
+const categoryMeta: Record<string, { icon: string; blurb: string }> = {
+  'Overview': { icon: '🧭', blurb: 'Orientation, scope, and how the platform is organised.' },
+  'Architecture': { icon: '🏗️', blurb: 'System design, topology, and component relationships.' },
+  'Infrastructure': { icon: '☁️', blurb: 'Cloud providers, networking, and capacity planning.' },
+  'Kubernetes': { icon: '☸️', blurb: 'Cluster architecture, workloads, and platform add-ons.' },
+  'CI/CD': { icon: '🔁', blurb: 'Pipelines, GitOps, and release automation.' },
+  'Security': { icon: '🔐', blurb: 'Threat model, identity, policy, and compliance.' },
+  'Observability': { icon: '📈', blurb: 'Metrics, logs, traces, and alerting.' },
+  'Reliability': { icon: '🚨', blurb: 'SLOs, incident response, and resilience.' },
+  'Developer Platform': { icon: '🧩', blurb: 'Self-service tooling and developer experience.' },
+  'FinOps': { icon: '💸', blurb: 'Cost governance and resource optimisation.' },
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Platform Documentation | AETHEL Cloud Engineering"
+    description="Platform documentation for AETHEL Cloud: architecture, infrastructure, Kubernetes, GitOps, security, observability, reliability, and developer platform guides."
+    url="https://korab.space/engineering/docs/"
+    rssHref="/engineering/rss.xml"
+    rssTitle="AETHEL Cloud Engineering — Articles"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to documentation</a>
+  <EngineeringNav section="docs" />
+
+  <main id="main" class="eng-page-container">
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label">Reference</span>
+      </div>
+      <h1 class="eng-page-title">Platform Documentation</h1>
+      <p class="eng-page-lead">
+        Reference documentation for the AETHEL Cloud platform. Architecture, infrastructure,
+        Kubernetes, GitOps, security, observability, reliability, and developer platform —
+        organised by category and maintained alongside the engineering knowledge base.
+      </p>
+    </header>
+
+    <AethelNotice />
+
+    <section aria-labelledby="docs-index-heading">
+      <h2 id="docs-index-heading" class="sr-only">Documentation index</h2>
+      {categories.map((category) => {
+        const meta = categoryMeta[category] ?? { icon: '📄', blurb: 'Documentation and reference material.' };
+        const entries = docs.filter((d) => d.data.category === category);
+        return (
+          <div class="eng-doc-category" style="margin-bottom: 2.5rem;">
+            <div style="display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.75rem;">
+              <h2 style="font-size: 1.05rem; font-weight: 700; color: var(--text); margin: 0;">
+                <span aria-hidden="true">{meta.icon}</span> {category}
+              </h2>
+              <span style="font-size: 0.72rem; font-family: var(--mono); color: var(--subtle); text-transform: uppercase; letter-spacing: 0.06em;">{entries.length} doc{entries.length === 1 ? '' : 's'}</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem;">{meta.blurb}</p>
+            <div class="eng-doc-list">
+              {entries.map((doc) => (
+                <a href={`/engineering/docs/${doc.data.slug}/`} class="eng-doc-list-item">
+                  <div class="eng-doc-list-item-main">
+                    <span class="eng-doc-list-item-title">{doc.data.title}</span>
+                    <span class="eng-doc-list-item-desc">{doc.data.description}</span>
+                  </div>
+                  {doc.data.updated && (
+                    <span class="eng-doc-list-item-date">
+                      {new Date(doc.data.updated).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    </span>
+                  )}
+                </a>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {docs.length === 0 && (
+        <p style="color: var(--subtle); text-align: center; padding: 3rem 0;">Documentation is being authored. Check back soon.</p>
+      )}
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/architecture/">Architecture</a>
+    </div>
+  </footer>
+</body>
+</html>

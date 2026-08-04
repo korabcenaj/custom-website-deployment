@@ -1,0 +1,141 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+
+const projectsFilePath = path.join(process.cwd(), 'projects.json');
+const projectsData = JSON.parse(fs.readFileSync(projectsFilePath, 'utf8'));
+
+const publishedProjectStatuses = new Set([
+  "Validated",
+  "Implemented",
+  "Professional",
+  "Historical"
+]);
+
+const allProjects = (projectsData.projects || []).filter(p => publishedProjectStatuses.has(p.status));
+
+// Default filter can be featured
+const initialProjects = allProjects.filter(p => p.featured);
+
+const itemListJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Korab Cenaj Engineering Project Catalogue',
+  url: 'https://korab.space/projects/',
+  numberOfItems: allProjects.length,
+  itemListElement: allProjects.map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: p.title,
+    url: `https://korab.space/projects/${p.slug}/`,
+  })),
+}).replace(/</g, '\\u003c');
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Engineering Project Catalogue | Korab Cenaj"
+    description="Browse Korab Cenaj's validated, implemented, professional, and historical infrastructure, application, Kubernetes, cloud, automation, and security work."
+    url="https://korab.space/projects/"
+  />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Korab Cenaj Engineering Project Catalogue","url":"https://korab.space/projects/","author":{"@type":"Person","name":"Korab Cenaj","url":"https://korab.space/"}}</script>
+  <script type="application/ld+json" set:html={itemListJsonLd} />
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to project catalogue</a>
+  <EngineeringNav section="projects" />
+
+  <main id="main" class="catalogue-main">
+    <nav class="eng-breadcrumb catalogue-breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li aria-current="page">Projects</li>
+      </ol>
+    </nav>
+    <section class="section" aria-labelledby="projects-title">
+      <div class="section-heading">
+        <span class="section-label">Engineering Work</span>
+        <h1 id="projects-title">Start with the strongest work. Explore the rest by domain.</h1>
+        <p>Validated projects, implemented tools, professional initiatives, and historical work are labelled separately. Expand a record only when you want the implementation detail.</p>
+      </div>
+
+      <div class="project-toolbar">
+        <label for="project-filter">Filter projects</label>
+        <select id="project-filter" name="project-filter" data-default-filter="featured">
+          <option value="featured" selected>Featured</option>
+          <option value="all">All projects</option>
+          <option value="kubernetes">Kubernetes</option>
+          <option value="automation">Automation</option>
+          <option value="infrastructure tools">Infrastructure Tools</option>
+          <option value="machine learning">Machine Learning</option>
+          <option value="reliability">Reliability</option>
+          <option value="go">Go</option>
+          <option value="python">Python</option>
+          <option value="security">Security</option>
+          <option value="networking">Networking</option>
+          <option value="recovery">Recovery</option>
+          <option value="platform">Platform</option>
+          <option value="professional">Professional</option>
+        </select>
+        <p id="project-result-count" class="project-result-count" aria-live="polite">
+          {initialProjects.length} of {allProjects.length} published project records shown
+        </p>
+      </div>
+      
+      <noscript>
+        <p class="noscript-note">Featured records are pre-rendered during deployment. Enable JavaScript only to filter the complete catalogue.</p>
+      </noscript>
+
+      <h2 class="sr-only" id="project-results-title">Project results</h2>
+      <section class="project-grid" id="project-grid" aria-labelledby="project-results-title">
+        {initialProjects.length > 0 ? (
+          initialProjects.map((project, index) => (
+            <ProjectCard project={project} index={index} />
+          ))
+        ) : (
+          <article class="project-card project-empty">
+            <span class="mini-label">Unavailable</span>
+            <h3>Project catalogue could not be loaded</h3>
+            <p>Reload when online to view the validated project catalogue.</p>
+          </article>
+        )}
+      </section>
+    </section>
+
+    <section class="evidence-path" aria-labelledby="evidence-path-title">
+      <div>
+        <span class="section-label">Every project is part of a larger graph</span>
+        <h2 id="evidence-path-title">Follow the evidence trail</h2>
+        <p>Each case study links to its architecture, engineering decisions, runbooks, incidents, skills, and career experience — so a single project can be verified end to end.</p>
+      </div>
+      <div class="evidence-path-links">
+        <a href="/engineering/architecture/">Architecture</a>
+        <a href="/engineering/kg/adrs/">ADRs</a>
+        <a href="/engineering/kg/runbooks/">Runbooks</a>
+        <a href="/skills/">Skills evidence</a>
+        <a href="/resume/">Resume</a>
+        <a href="/engineering/">Engineering Hub</a>
+      </div>
+    </section>
+
+    <section class="cta" aria-labelledby="catalogue-cta-title">
+      <div>
+        <span class="section-label">Start with the strongest evidence</span>
+        <h2 id="catalogue-cta-title">Prefer a shorter review?</h2>
+        <p>The homepage selects four projects that best connect professional operations experience with platform engineering.</p>
+      </div>
+      <div class="cta-actions"><a class="button primary" href="/#case-studies">View featured work</a><a class="button secondary" href="/Resume.pdf" download data-cv-link>Download resume</a></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links"><a href="https://github.com/korabcenaj" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/korab-cenaj" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="/">Portfolio home</a></div>
+  </footer>
+</body>
+</html>

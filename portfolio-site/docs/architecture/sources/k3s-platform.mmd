@@ -1,0 +1,40 @@
+flowchart TB
+  users[External or local client] --> dns[DNS]
+  dns --> metallb[MetalLB address]
+  metallb --> traefik[Traefik ingress]
+  subgraph cluster[k3s cluster · sanitized logical view]
+    api[k3s API and control plane]
+    runtime[containerd runtime]
+    dnscluster[Cluster DNS]
+    subgraph nodes[Control-plane and worker nodes]
+      control[Control-plane nodes]
+      workers[Worker nodes]
+    end
+    subgraph workloads[Representative workloads]
+      services[Services and EndpointSlices]
+      pods[Application and platform Pods]
+      monitoring[Metrics, logs, dashboards]
+      backup[Backup CronJob]
+    end
+    storage[(Persistent volumes)]
+    api --> runtime
+    api --> dnscluster
+    control --> api
+    workers --> runtime
+    runtime --> pods
+    dnscluster --> services
+    services --> pods
+    pods --> storage
+    monitoring -.-> pods
+    backup -.-> storage
+  end
+  traefik --> services
+  gitops[GitOps or manifest delivery] -.-> api
+  classDef external fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef cluster fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef service fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef storage fill:#fef3c7,stroke:#d97706,color:#0f172a
+  class users,dns,metallb,traefik,gitops external
+  class api,runtime,dnscluster,control,workers cluster
+  class services,pods,monitoring,backup service
+  class storage storage

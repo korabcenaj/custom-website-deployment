@@ -1,0 +1,24 @@
+# ─────────────────────────────────────────────────────────────
+# Deployment patch — stage mirrors prod-like config
+# ─────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portfolio-web
+spec:
+  replicas: 2
+  template:
+    spec:
+      # WORKAROUND (2026-06-23): Co-locate with registry on k8s3.
+      # See prod deployment-patch.yaml for full explanation.
+      nodeSelector:
+        kubernetes.io/hostname: k8s3
+      containers:
+      - name: portfolio
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "20m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"

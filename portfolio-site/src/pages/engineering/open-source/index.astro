@@ -1,0 +1,95 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+/**
+ * Open Source index — renders the openSource content collection.
+ * Each entry links to its repository; tags drive the icon fallback.
+ */
+const projects = (await getCollection('openSource', (p) => !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const iconByTag: Record<string, string> = {
+  'cilium': '🔒',
+  'terraform': '🏗️',
+  'argocd': '🔄',
+  'prometheus': '📊',
+  'backstage': '🎨',
+  'operator': '⚙️',
+  'kubernetes': '⚙️',
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Open Source | AETHEL Cloud Engineering"
+    description="Open source contributions to the cloud-native ecosystem: Cilium, Terraform, ArgoCD, Prometheus, Backstage, and Kubernetes operators."
+    url="https://korab.space/engineering/open-source/"
+    rssHref="/open-source/rss.xml"
+    rssTitle="AETHEL Cloud Engineering — Open Source"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Community</span>
+        </div>
+        <h1 class="eng-page-title">Open Source</h1>
+        <p class="eng-page-lead">
+          Contributions to the cloud-native ecosystem. Tools, operators, templates, and modules
+          produced as illustrative implementations for the AETHEL Cloud demonstration platform.
+        </p>
+        <div class="eng-filter-bar" style="margin-top: 1.5rem;">
+          <a href="/open-source/rss.xml" class="button ghost" style="padding: 0.3rem 0.75rem; font-size: 0.82rem;">
+            RSS Feed
+          </a>
+        </div>
+      </header>
+
+      <AethelNotice />
+
+      <section aria-labelledby="projects-heading">
+        <h2 id="projects-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Projects & Contributions</h2>
+        <div class="eng-hub-grid">
+          {projects.map(p => {
+            const icon = iconByTag[p.data.tags[0] ?? ''] ?? '📦';
+            return (
+              <a href={p.data.url} class="eng-hub-card" target="_blank" rel="noopener noreferrer">
+                <span class="eng-hub-card-icon">{icon}</span>
+                <h3 class="eng-hub-card-title">{p.data.title}</h3>
+                <p class="eng-hub-card-desc">{p.data.description}</p>
+                <span class="eng-hub-card-count" style="font-size: 0.72rem;">{p.data.repo}</span>
+                <span class="eng-hub-card-count">View on GitHub →</span>
+              </a>
+            );
+          })}
+          {projects.length === 0 && (
+            <p style="grid-column: 1 / -1; text-align: center; color: var(--subtle); padding: 3rem 0;">No open source contributions published yet.</p>
+          )}
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/open-source/rss.xml">RSS</a>
+      <a href="https://github.com/korabcenaj" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </footer>
+</body>
+</html>

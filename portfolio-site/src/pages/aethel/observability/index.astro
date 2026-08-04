@@ -1,0 +1,174 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+
+const telemetryStack = [
+  { signal: 'Metrics', tool: 'Prometheus', desc: 'Time-series metrics collection with Thanos for long-term storage and cross-cluster querying. 15-day retention in hot storage, 1 year in object storage.' },
+  { signal: 'Logs', tool: 'Loki', desc: 'Log aggregation with label-based indexing. Promtail agents on every node. LogQL for querying. Integrated with Grafana for unified dashboards alongside metrics.' },
+  { signal: 'Traces', tool: 'Tempo', desc: 'Distributed tracing with OpenTelemetry Collector as the ingestion layer. Tempo provides trace search and retrieval backed by object storage. No indexing overhead.' },
+  { signal: 'Profiles', tool: 'Pyroscope', desc: 'Continuous profiling for CPU, memory, and goroutine analysis. Integrated with Grafana for correlating performance regressions with deployments.' },
+];
+
+const dashboards = [
+  { title: 'Platform Overview', desc: 'Cluster health, node utilization, pod counts, and deployment frequency across all six clusters. Updated every 30 seconds.' },
+  { title: 'Service Health', desc: 'Per-service golden signals: request rate, error rate, latency (p50/p95/p99), and saturation. Linked to SLO burn rate alerts.' },
+  { title: 'Infrastructure', desc: 'Node CPU/memory/disk, network throughput, and container resource usage. Capacity planning views with 30-day trend projections.' },
+  { title: 'SLO Dashboard', desc: 'Service level objective compliance with burn rate visualization. Error budget remaining, multi-window alerting status, and historical availability.' },
+];
+
+const alertingConfig = [
+  { title: 'Alertmanager', desc: 'Routes alerts from Prometheus to PagerDuty, Slack, and email. Grouping, inhibition, and silencing rules prevent alert fatigue. Critical alerts page on-call within 5 minutes.' },
+  { title: 'SLO Monitoring', desc: 'Multi-window burn rate alerts based on error budget consumption. Page at 14.4x burn rate (1h window), ticket at 6x burn rate (6h window). Alerts tied to service ownership.' },
+  { title: 'On-Call Integration', desc: 'PagerDuty integration with escalation policies. Auto-attaches runbooks, recent deployments, and relevant Grafana dashboards to incidents. Blameless post-mortems within 48 hours.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Observability | AETHEL Cloud"
+    description="AETHEL Cloud observability stack: OpenTelemetry, Prometheus metrics, Loki logging, Tempo tracing, Grafana dashboards, and SLO monitoring."
+    url="https://korab.space/aethel/observability/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to observability</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Observability</h1>
+      <p class="eng-page-lead">
+        AETHEL Cloud runs a full OpenTelemetry-based observability stack with Prometheus for
+        metrics, Loki for logs, Tempo for traces, and Grafana for visualisation. Every service
+        ships with structured telemetry &mdash; you cannot deploy what you cannot observe.
+      </p>
+    </header>
+
+    <!-- Observability stats -->
+    <div class="platform-metric-grid" style="margin-bottom: 3rem;">
+      {[
+        { label: 'Metrics', value: 'Prometheus', sub: '+ Thanos sidecar' },
+        { label: 'Logs', value: 'Loki', sub: 'Promtail agents' },
+        { label: 'Traces', value: 'Tempo', sub: 'OTel Collector' },
+        { label: 'Dashboards', value: 'Grafana', sub: '40+ dashboards' },
+        { label: 'Alert Rules', value: '120+', sub: 'Across all services' },
+        { label: 'SLOs Tracked', value: '50+', sub: 'With burn rate alerts' },
+      ].map(m => (
+        <div class="platform-metric" style="border-color: var(--aethel-border);">
+          <span class="platform-metric-label">{m.label}</span>
+          <span class="platform-metric-value" style="color: var(--aethel); font-size: clamp(0.8rem, 1.5vw, 1.2rem);">{m.value}</span>
+          <span class="platform-metric-sub">{m.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- Observability architecture diagram -->
+    <section aria-labelledby="obs-arch-heading" style="margin-bottom: 3rem;">
+      <h2 id="obs-arch-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Observability Architecture</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">OpenTelemetry Collection Pipeline</h3>
+            <p class="arch-diagram-card-desc">OTel Collectors run as DaemonSets on every node, receiving metrics, logs, and traces from all workloads. Data is routed to Prometheus, Loki, and Tempo backends with Grafana as the unified query layer.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">OpenTelemetry</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">Prometheus</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">Grafana</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="observability-mermaid">
+          <pre><code class="language-mermaid">flowchart TB
+    subgraph Services["Application Services"]
+      Svc1["Service A\nOTel SDK"]
+      Svc2["Service B\nOTel SDK"]
+      Svc3["Service C\nOTel SDK"]
+    end
+
+    subgraph Collectors["OTel Collectors (DaemonSet)"]
+      Receiver["Receiver\nOTLP/gRPC"]
+      Processor["Processor\nBatch + Filter"]
+      Exporter["Exporter\nMulti-destination"]
+    end
+
+    Svc1 --> Receiver
+    Svc2 --> Receiver
+    Svc3 --> Receiver
+    Receiver --> Processor --> Exporter
+
+    Exporter -->|"Metrics"| Prom["Prometheus\n+ Thanos"]
+    Exporter -->|"Logs"| Loki["Loki\n+ Promtail"]
+    Exporter -->|"Traces"| Tempo["Tempo\nObject storage"]
+
+    Prom --> Grafana["Grafana\nUnified dashboards"]
+    Loki --> Grafana
+    Tempo --> Grafana
+
+    Prom -->|"Alert rules"| AM["Alertmanager"]
+    AM --> PD["PagerDuty"]
+    AM --> Slack["Slack"]</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Telemetry Signals -->
+    <section aria-labelledby="signals-heading" style="margin-bottom: 3rem;">
+      <h2 id="signals-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Telemetry Signals</h2>
+      <div class="eng-about-grid">
+        {telemetryStack.map(s => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.5rem;">{s.signal} &mdash; {s.tool}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{s.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Dashboards -->
+    <section aria-labelledby="dashboards-heading" style="margin-bottom: 3rem;">
+      <h2 id="dashboards-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Grafana Dashboards</h2>
+      <div class="eng-about-grid">
+        {dashboards.map(d => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{d.title}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{d.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Alerting -->
+    <section aria-labelledby="alerting-heading" style="margin-bottom: 2rem;">
+      <h2 id="alerting-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Alerting &amp; On-Call</h2>
+      <div class="eng-about-grid">
+        {alertingConfig.map(a => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{a.title}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{a.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

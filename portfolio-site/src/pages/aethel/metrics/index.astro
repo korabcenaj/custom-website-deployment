@@ -1,0 +1,151 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import StatusBadge from '../../../components/StatusBadge.astro';
+
+/**
+ * AETHEL Cloud — Platform Metrics.
+ * DORA and reliability metrics dashboard for the AETHEL Cloud simulation.
+ * Values are illustrative and clearly labelled as such (see AethelNotice).
+ */
+const dora = [
+  { label: 'Deployment Frequency', value: '~40/day', trend: '+12%', sub: 'Across all services', good: true },
+  { label: 'Lead Time for Change', value: '2h 14m', trend: '-18%', sub: 'Commit to production', good: true },
+  { label: 'Change Failure Rate', value: '2.4%', trend: '-0.6pp', sub: 'Rolling 30 days', good: true },
+  { label: 'Mean Time To Restore', value: '4m 12s', trend: '-31%', sub: 'Incident to recovery', good: true },
+];
+
+const reliability = [
+  { label: 'Mean Time To Detect', value: '1m 08s', sub: 'Automated alerting' },
+  { label: 'Error Budget Burn', value: '6.8%', sub: '90-day window' },
+  { label: 'SLO Compliance', value: '5/6', sub: 'Services meeting SLO' },
+  { label: 'Rollback Rate', value: '0.7%', sub: 'Of total deployments' },
+];
+
+const throughput = [
+  { label: 'Requests / sec', value: '48k', sub: 'Peak sustained' },
+  { label: 'Events / sec (Kafka)', value: '312k', sub: 'Across all topics' },
+  { label: 'CI Builds / day', value: '~180', sub: 'Across all repos' },
+  { label: 'Avg Deploy Duration', value: '3m 40s', sub: 'Canary to full rollout' },
+];
+
+const incidents = [
+  { id: 'inc.0020', title: 'Harbor OCI registry S3 bucket rate limit', severity: 'SEV-2', status: 'resolved', date: '2026-07-18' },
+  { id: 'inc.0019', title: 'KEDA metrics server API server timeout', severity: 'SEV-2', status: 'resolved', date: '2026-07-09' },
+  { id: 'inc.0018', title: 'Grafana Loki log chunk S3 write error', severity: 'SEV-2', status: 'resolved', date: '2026-07-02' },
+  { id: 'inc.0017', title: 'VictoriaMetrics Mimir remote_write drop', severity: 'SEV-2', status: 'resolved', date: '2026-06-24' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Platform Metrics | AETHEL Cloud"
+    description="AETHEL Cloud engineering metrics: DORA metrics, reliability indicators, throughput, and incident summary for the platform simulation."
+    url="https://korab.space/aethel/metrics/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to metrics</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Platform Metrics</h1>
+      <p class="eng-page-lead">
+        Engineering and reliability metrics for the AETHEL Cloud simulation: DORA metrics,
+        error budgets, throughput, and incident summary. These figures are illustrative and
+        demonstrate how the platform is measured and operated.
+      </p>
+    </header>
+
+    <!-- DORA metrics -->
+    <section aria-labelledby="dora-heading" style="margin-bottom: 3rem;">
+      <h2 id="dora-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">DORA Metrics</h2>
+      <div class="platform-metric-grid">
+        {dora.map(m => (
+          <div class="platform-metric" style="border-color: var(--aethel-border);">
+            <span class="platform-metric-label">{m.label}</span>
+            <span class="platform-metric-value" style="color: var(--aethel);">{m.value}</span>
+            <span class={`status-badge ${m.good ? 'status-accepted' : 'status-rejected'}`} style="margin-top: 0.25rem;">{m.trend}</span>
+            <span class="platform-metric-sub">{m.sub}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Reliability metrics -->
+    <section aria-labelledby="reliability-heading" style="margin-bottom: 3rem;">
+      <h2 id="reliability-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Reliability Indicators</h2>
+      <div class="platform-metric-grid">
+        {reliability.map(m => (
+          <div class="platform-metric" style="border-color: var(--aethel-border);">
+            <span class="platform-metric-label">{m.label}</span>
+            <span class="platform-metric-value" style="color: var(--aethel);">{m.value}</span>
+            <span class="platform-metric-sub">{m.sub}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Throughput -->
+    <section aria-labelledby="throughput-heading" style="margin-bottom: 3rem;">
+      <h2 id="throughput-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Platform Throughput</h2>
+      <div class="platform-metric-grid">
+        {throughput.map(m => (
+          <div class="platform-metric" style="border-color: var(--aethel-border);">
+            <span class="platform-metric-label">{m.label}</span>
+            <span class="platform-metric-value" style="color: var(--aethel);">{m.value}</span>
+            <span class="platform-metric-sub">{m.sub}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Incident summary -->
+    <section aria-labelledby="incidents-heading">
+      <h2 id="incidents-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Recent Incidents (30 days)</h2>
+      <div style="overflow-x: auto;">
+        <table class="eng-index-table" aria-label="Recent incidents table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Title</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {incidents.map(inc => (
+              <tr>
+                <td class="eng-index-id">{inc.id}</td>
+                <td class="eng-index-title"><a href={`/engineering/incidents/${inc.id}/`}>{inc.title}</a></td>
+                <td><StatusBadge status={inc.severity} size="sm" /></td>
+                <td><span class="status-badge status-accepted">{inc.status}</span></td>
+                <td style="font-size: 0.82rem; color: var(--subtle); font-family: var(--mono);">{inc.date}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/aethel/status/">Platform Status</a>
+      <a href="/engineering/dashboard/">Engineering Dashboard</a>
+    </div>
+  </footer>
+</body>
+</html>

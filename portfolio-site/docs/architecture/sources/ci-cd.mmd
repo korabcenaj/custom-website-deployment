@@ -1,0 +1,23 @@
+flowchart TB
+  subgraph static[Static portfolio delivery · dev only]
+    change[Developer change] --> branch[dev branch]
+    branch --> validate[Validation]
+    validate --> checks[Schema · HTML · TypeScript · asset checks]
+    checks --> deploy[Firebase deployment]
+    deploy --> generated[Generated URL verification]
+    generated --> domains[Custom-domain verification]
+  end
+  subgraph container[Container or Kubernetes project delivery]
+    source[Source change] --> tests[Tests and linting]
+    tests --> build[OCI build with BuildKit]
+    build --> registry[Private registry]
+    registry --> manifests[Manifest or GitOps update]
+    manifests --> kubernetes[Kubernetes deployment]
+    kubernetes --> health[Health verification]
+  end
+  policy[Quality gate: no public deployment from main] -.-> validate
+  policy -.-> tests
+  classDef stage fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef gate fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  class change,branch,validate,checks,deploy,generated,domains,source,tests,build,registry,manifests,kubernetes,health stage
+  class policy gate

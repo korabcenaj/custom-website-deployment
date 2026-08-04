@@ -1,0 +1,47 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import StatusBadge from '../../../../components/StatusBadge.astro';
+import { kg, entityName, ownerLabel, sevRank } from '../../../../data/kg';
+
+const runbooks = [...kg.runbooks].sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || a.id.localeCompare(b.id));
+const sev1 = runbooks.filter((r) => r.severity === 'SEV-1').length;
+const bySev = {
+  'SEV-1': runbooks.filter((r) => r.severity === 'SEV-1'),
+  'SEV-2': runbooks.filter((r) => r.severity === 'SEV-2'),
+  'SEV-3': runbooks.filter((r) => r.severity === 'SEV-3'),
+};
+const alertsOn = (id: string) => kg.edges.filter((e) => e.source === id && e.type === 'alerts_on').map((e) => e.target);
+---
+<KgExplorerLayout
+  title="Runbook Explorer"
+  description="SRE runbooks from the Knowledge Graph — alert, severity, owning team and the components each runbook alerts on."
+  url="https://korab.space/engineering/kg/runbooks/"
+  eyebrow="Knowledge Graph · Runbook Explorer"
+  heroLead={`${runbooks.length} SRE runbooks generated from the Knowledge Graph.`}
+>
+  <div class="platform-metric-grid" style="margin-bottom: 2rem;">
+    <div class="platform-metric platform-metric-warn"><span class="platform-metric-label">SEV-1</span><span class="platform-metric-value">{bySev['SEV-1'].length}</span></div>
+    <div class="platform-metric"><span class="platform-metric-label">SEV-2</span><span class="platform-metric-value">{bySev['SEV-2'].length}</span></div>
+    <div class="platform-metric platform-metric-good"><span class="platform-metric-label">SEV-3</span><span class="platform-metric-value">{bySev['SEV-3'].length}</span></div>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Runbooks">
+      <thead>
+        <tr><th>ID</th><th>Runbook</th><th>Alert</th><th>Severity</th><th>Alerts on</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        {runbooks.map((r) => (
+          <tr>
+            <td class="eng-index-id">{r.id}</td>
+            <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(r.id)}/`}>{r.name}</a></td>
+            <td style="font-size: 0.8rem; color: var(--muted);">{r.alert || '—'}</td>
+            <td><StatusBadge status={r.severity.toLowerCase()} size="sm" /></td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{alertsOn(r.id).map(entityName).join(', ') || '—'}</td>
+            <td>{r.owner ? ownerLabel(r.owner) : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</KgExplorerLayout>

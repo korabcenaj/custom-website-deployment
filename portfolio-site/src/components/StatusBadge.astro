@@ -1,0 +1,34 @@
+---
+/**
+ * StatusBadge.astro — Status pill for RFC, ADR, Incident, Runbook, and Research items.
+ */
+interface Props {
+  status: string;
+  size?: 'sm' | 'md';
+}
+const { status, size = 'md' } = Astro.props;
+
+const statusMap: Record<string, { label: string; variant: string }> = {
+  // RFC / ADR statuses
+  draft:       { label: 'Draft',      variant: 'draft' },
+  accepted:    { label: 'Accepted',   variant: 'accepted' },
+  rejected:    { label: 'Rejected',   variant: 'rejected' },
+  superseded:  { label: 'Superseded', variant: 'superseded' },
+  deprecated:  { label: 'Deprecated', variant: 'deprecated' },
+  proposed:    { label: 'Proposed',   variant: 'draft' },
+  // Incident statuses
+  resolved:    { label: 'Resolved',   variant: 'accepted' },
+  monitoring:  { label: 'Monitoring', variant: 'draft' },
+  open:        { label: 'Open',       variant: 'rejected' },
+  // Severity
+  'sev-1':     { label: 'SEV-1',      variant: 'sev1' },
+  'sev-2':     { label: 'SEV-2',      variant: 'sev2' },
+  'sev-3':     { label: 'SEV-3',      variant: 'sev3' },
+};
+
+const normalized = status.toLowerCase();
+const config = statusMap[normalized] ?? { label: status, variant: 'draft' };
+---
+<span class={`status-badge status-${config.variant} ${size === 'sm' ? 'status-sm' : ''}`}>
+  {config.label}
+</span>

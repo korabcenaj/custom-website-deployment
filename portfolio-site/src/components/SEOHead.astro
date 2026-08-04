@@ -1,0 +1,104 @@
+---
+/**
+ * SEOHead.astro — Reusable SEO, OG, Twitter, Schema.org meta block.
+ * Drop into any <head> instead of hand-writing every tag.
+ */
+interface Props {
+  title: string;
+  description: string;
+  url: string;
+  image?: string;
+  imageAlt?: string;
+  type?: 'website' | 'article';
+  publishedDate?: Date;
+  updatedDate?: Date;
+  author?: string;
+  noindex?: boolean;
+  rssHref?: string;
+  rssTitle?: string;
+}
+
+const {
+  title,
+  description,
+  url,
+  image = 'https://korab.space/assets/platform-operations-hero.webp',
+  imageAlt = 'Abstract infrastructure topology visualization',
+  type = 'website',
+  publishedDate,
+  updatedDate,
+  author = 'Korab Cenaj',
+  noindex = false,
+  rssHref,
+  rssTitle,
+} = Astro.props;
+
+const fullTitle = title.includes('Korab Cenaj') ? title : `${title} | Korab Cenaj`;
+
+const articleJsonLd = type === 'article'
+  ? JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: title,
+      description,
+      image,
+      author: { '@type': 'Person', name: author, url: 'https://korab.space/' },
+      publisher: {
+        '@type': 'Person',
+        name: 'Korab Cenaj',
+        url: 'https://korab.space/',
+      },
+      url,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+      ...(publishedDate ? { datePublished: publishedDate.toISOString() } : {}),
+      ...(updatedDate ? { dateModified: updatedDate.toISOString() } : {}),
+    }).replace(/</g, '\\u003c')
+  : null;
+---
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content={description}>
+<meta name="theme-color" content="#0f172a">
+{noindex && <meta name="robots" content="noindex">}
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+
+<!-- Open Graph -->
+<meta property="og:title" content={fullTitle}>
+<meta property="og:description" content={description}>
+<meta property="og:type" content={type}>
+<meta property="og:url" content={url}>
+<meta property="og:site_name" content="Korab Cenaj Engineering">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content={image}>
+<meta property="og:image:alt" content={imageAlt}>
+{publishedDate && <meta property="article:published_time" content={publishedDate.toISOString()}>}
+{updatedDate && <meta property="article:modified_time" content={updatedDate.toISOString()}>}
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@korabcenaj">
+<meta name="twitter:title" content={fullTitle}>
+<meta name="twitter:description" content={description}>
+<meta name="twitter:image" content={image}>
+<meta name="twitter:image:alt" content={imageAlt}>
+
+<title>{fullTitle}</title>
+<link rel="canonical" href={url}>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Korab Cenaj — Articles" href="/rss.xml">
+{rssHref && <link rel="alternate" type="application/rss+xml" title={rssTitle ?? 'RSS Feed'} href={rssHref}>}
+<!-- Synchronous theme resolver: sets <html data-theme> before the stylesheet
+     applies, so there is no flash of the wrong color scheme. External file so
+     the strict CSP (script-src 'self') stays intact. is:inline keeps Astro
+     from trying to bundle the public/ asset. -->
+<script is:inline src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<!-- Self-hosted fonts: preload the primary body + mono faces so their
+     downloads overlap CSS parsing instead of serialising after it. -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/plus-jakarta-sans-400.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/jetbrains-mono-400.woff2">
+{articleJsonLd && <script type="application/ld+json" set:html={articleJsonLd}></script>}

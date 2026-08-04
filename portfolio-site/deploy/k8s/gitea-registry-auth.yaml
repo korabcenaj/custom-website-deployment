@@ -1,0 +1,21 @@
+# Gitea Container Registry credentials for pulling portfolio image.
+# Create the actual secret before deploying:
+#
+#   kubectl create secret docker-registry gitea-registry-auth \
+#     --namespace=portfolio \
+#     --docker-server=git.korab.space \
+#     --docker-username=<gitea-username> \
+#     --docker-password=<gitea-personal-access-token>
+#
+# Or apply a sealed-secret if using Bitnami Sealed Secrets.
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gitea-registry-auth
+  namespace: portfolio
+  labels:
+    app: portfolio
+type: kubernetes.io/dockerconfigjson
+# data:
+#   .dockerconfigjson: <base64-placeholder>

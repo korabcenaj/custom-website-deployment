@@ -1,0 +1,7 @@
+project_id          = "replace-with-gcp-project-id"
+region              = "europe-west1"
+firebase_site_id    = "replace-with-firebase-site-id"
+billing_account_id  = null
+monthly_budget      = 5
+budget_currency     = "PLN"
+notification_channels = []  # Full Monitoring notification-channel resource names.

@@ -1,0 +1,60 @@
+---
+/**
+ * RelatedArticles.astro — Shows up to 3 related articles scored by shared categories (+2) and tags (+1).
+ */
+interface PostSummary {
+  id: string;
+  data: {
+    title: string;
+    description: string;
+    date: Date;
+    categories: string[];
+    tags: string[];
+  };
+}
+
+interface Props {
+  currentSlug: string;
+  currentCategories: string[];
+  currentTags: string[];
+  allPosts: PostSummary[];
+}
+
+const { currentSlug, currentCategories, currentTags, allPosts } = Astro.props;
+
+const scored = allPosts
+  .filter(p => p.id !== currentSlug)
+  .map(post => {
+    let score = 0;
+    for (const cat of post.data.categories) {
+      if (currentCategories.includes(cat)) score += 2;
+    }
+    for (const tag of post.data.tags) {
+      if (currentTags.includes(tag)) score += 1;
+    }
+    return { post, score };
+  })
+  .filter(entry => entry.score > 0)
+  .sort((a, b) => b.score - a.score)
+  .slice(0, 3)
+  .map(entry => entry.post);
+---
+
+{scored.length > 0 && (
+  <section class="eng-related" aria-labelledby="related-heading">
+    <h2 id="related-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">
+      Related Articles
+    </h2>
+    <div class="eng-related-grid">
+      {scored.map(post => (
+        <a href={`/engineering/blog/${post.id}/`} class="eng-related-card">
+          <h3 class="eng-related-card-title">{post.data.title}</h3>
+          <p class="eng-related-card-desc">{post.data.description}</p>
+          <span class="eng-related-card-date">
+            {new Date(post.data.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+)}

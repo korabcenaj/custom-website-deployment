@@ -1,0 +1,146 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const metrics = [
+  { label: 'Deployment Frequency', value: '47/week', trend: 'up' },
+  { label: 'Lead Time for Changes', value: '2.3 hours', trend: 'up' },
+  { label: 'MTTR', value: '18 minutes', trend: 'up' },
+  { label: 'MTTD', value: '4.2 minutes', trend: 'up' },
+  { label: 'Change Failure Rate', value: '3.1%', trend: 'neutral' },
+  { label: 'Service Uptime', value: '99.97%', trend: 'neutral' },
+];
+
+const deployments = [
+  { service: 'api-gateway', version: 'v2.14.3', environment: 'production', timestamp: '2026-06-14T09:12:00Z', status: 'success', duration: '3m 42s' },
+  { service: 'order-service', version: 'v1.87.1', environment: 'production', timestamp: '2026-06-14T08:45:00Z', status: 'success', duration: '4m 11s' },
+  { service: 'user-service', version: 'v3.2.0', environment: 'staging', timestamp: '2026-06-14T07:30:00Z', status: 'success', duration: '2m 58s' },
+  { service: 'payment-service', version: 'v1.45.7', environment: 'production', timestamp: '2026-06-13T22:15:00Z', status: 'rolled-back', duration: '5m 03s' },
+  { service: 'notification-svc', version: 'v2.1.4', environment: 'production', timestamp: '2026-06-13T18:00:00Z', status: 'success', duration: '3m 17s' },
+];
+
+const services = [
+  { name: 'API Gateway', status: 'healthy', latency: '12ms', uptime: '99.99%' },
+  { name: 'Order Service', status: 'healthy', latency: '28ms', uptime: '99.97%' },
+  { name: 'Payment Service', status: 'degraded', latency: '145ms', uptime: '99.82%' },
+  { name: 'User Service', status: 'healthy', latency: '8ms', uptime: '99.99%' },
+  { name: 'Notification Service', status: 'healthy', latency: '15ms', uptime: '99.95%' },
+  { name: 'Analytics Pipeline', status: 'healthy', latency: '52ms', uptime: '99.91%' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Platform Dashboard | AETHEL Cloud Engineering"
+    description="Real-time platform engineering dashboard for AETHEL Cloud: DORA metrics, deployment history, and service health at a glance."
+    url="https://korab.space/engineering/dashboard/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Platform Metrics</span>
+        </div>
+        <h1 class="eng-page-title">Platform Dashboard</h1>
+        <p class="eng-page-lead">
+          DORA metrics, deployment activity, and service health for the AETHEL Cloud platform.
+          Updated continuously from the observability stack.
+        </p>
+      </header>
+
+      <AethelNotice />
+
+      <!-- DORA Metrics -->
+      <section aria-labelledby="metrics-heading">
+        <h2 id="metrics-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">DORA Metrics</h2>
+        <div class="eng-dashboard-metrics">
+          {metrics.map(m => (
+            <div class="eng-dashboard-metric">
+              <span class="eng-dashboard-metric-label">{m.label}</span>
+              <span class="eng-dashboard-metric-value">{m.value}</span>
+              <span class={`eng-dashboard-metric-trend eng-dashboard-metric-trend-${m.trend}`}>
+                {m.trend === 'up' ? 'Trending up' : m.trend === 'down' ? 'Trending down' : 'Stable'}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- Recent Deployments -->
+      <section aria-labelledby="deployments-heading" style="margin-top: 3rem;">
+        <h2 id="deployments-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">Recent Deployments</h2>
+        <div style="overflow-x: auto;">
+          <table class="eng-index-table" aria-label="Recent deployments">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Version</th>
+                <th>Environment</th>
+                <th>Status</th>
+                <th>Duration</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deployments.map(d => (
+                <tr>
+                  <td class="eng-index-id">{d.service}</td>
+                  <td><code>{d.version}</code></td>
+                  <td>{d.environment}</td>
+                  <td>
+                    <span class={`eng-dashboard-deploy-status eng-dashboard-deploy-${d.status}`}>
+                      {d.status}
+                    </span>
+                  </td>
+                  <td style="font-size: 0.82rem; color: var(--subtle);">{d.duration}</td>
+                  <td style="font-size: 0.82rem; color: var(--subtle); white-space: nowrap;">
+                    {new Date(d.timestamp).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Service Health -->
+      <section aria-labelledby="health-heading" style="margin-top: 3rem;">
+        <h2 id="health-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">Service Health</h2>
+        <div class="eng-dashboard-services">
+          {services.map(s => (
+            <div class={`eng-dashboard-service eng-dashboard-service-${s.status}`}>
+              <div class="eng-dashboard-service-header">
+                <span class={`eng-dashboard-service-dot eng-dashboard-service-dot-${s.status}`}></span>
+                <span class="eng-dashboard-service-name">{s.name}</span>
+              </div>
+              <div class="eng-dashboard-service-stats">
+                <span>Latency: {s.latency}</span>
+                <span>Uptime: {s.uptime}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/status/">Status Page</a>
+    </div>
+  </footer>
+</body>
+</html>

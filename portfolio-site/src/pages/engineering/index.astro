@@ -1,0 +1,246 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+import AethelNotice from '../../components/AethelNotice.astro';
+import { kg } from '../../data/kg';
+
+const posts = await getCollection('blog', p => !p.data.draft);
+const docs = await getCollection('docs', d => !d.data.draft);
+
+const recentPosts = posts
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
+
+// Curated verification journeys — a recruiter can follow any of these
+// paths from a single skill/topic down to production evidence in <=3 clicks.
+const journeys = [
+  {
+    topic: 'Kubernetes',
+    steps: [
+      ['Production clusters', '/projects/multi-node-gitops-kubernetes-platform/'],
+      ['Architecture', '/engineering/architecture/'],
+      ['Monitoring', '/engineering/dashboard/'],
+      ['GitOps', '/engineering/docs/gitops-continuous-delivery/'],
+      ['Disaster recovery', '/projects/k8s-dr-validator/'],
+      ['Runbooks', '/engineering/kg/runbooks/'],
+    ],
+  },
+  {
+    topic: 'Terraform',
+    steps: [
+      ['Infrastructure project', '/projects/oci-k3s-dr/'],
+      ['Cloud DR', '/projects/hybrid-cloud-backup-static-platform/'],
+      ['CI/CD', '/engineering/docs/gitops-continuous-delivery/'],
+      ['Architecture', '/engineering/kg/architecture/'],
+      ['Documentation', '/engineering/docs/infrastructure-networking/'],
+    ],
+  },
+  {
+    topic: 'Python',
+    steps: [
+      ['Automation', '/projects/ansible-cluster-administration/'],
+      ['CLI tooling', '/projects/k8s-infrastructure-analyzer/'],
+      ['Testing', '/projects/opsdesk-idp/'],
+      ['Production use', '/projects/dual-gpu-ai-orchestrator/'],
+      ['Architecture', '/projects/high-throughput-data-stream-processor/'],
+    ],
+  },
+  {
+    topic: 'Observability',
+    steps: [
+      ['Full observability stack', '/projects/full-stack-observability/'],
+      ['DORA dashboard', '/engineering/dashboard/'],
+      ['Incidents', '/engineering/kg/incidents/'],
+      ['Research', '/engineering/research/'],
+      ['Documentation', '/engineering/docs/observability/'],
+    ],
+  },
+];
+
+const sections = [
+  { icon: '✍️', title: 'Engineering Blog', href: '/engineering/blog/', desc: 'Technical articles, deep dives, and operational writing on Platform Engineering, Kubernetes, GitOps, SRE, and cloud infrastructure.', count: `${posts.length} articles`, accent: false },
+  { icon: '🏛️', title: 'Architecture', href: '/engineering/architecture/', desc: 'System architecture diagrams, topology maps, and design documentation for AETHEL Cloud and related systems.', count: 'Diagrams & docs', accent: false },
+  { icon: '🕸️', title: 'Architecture Explorer', href: '/engineering/kg/architecture/', desc: 'Architecture generated from the Knowledge Graph — domains, environments, clusters, namespaces and clouds.', count: `${kg.architecture.domains.length} domains`, accent: false },
+  { icon: '📘', title: 'Platform Documentation', href: '/engineering/docs/', desc: 'Reference documentation for the AETHEL Cloud platform: architecture, infrastructure, Kubernetes, GitOps, security, and reliability guides.', count: `${docs.length} docs`, accent: false },
+  { icon: '🕸️', title: 'Knowledge Graph', href: '/engineering/kg/', desc: 'Every engineering explorer generated from the Knowledge Graph: services, platform, RFCs, ADRs, runbooks, incidents, dependencies, technology, ownership, roadmap and architecture.', count: `${kg.stats.nodes} entities`, accent: true },
+  { icon: '📋', title: 'RFC Explorer', href: '/engineering/kg/rfcs/', desc: 'Requests for Comments generated from the Knowledge Graph — status, domain and the ADRs / incidents each proposal relates to.', count: `${kg.rfcs.length} RFCs`, accent: false },
+  { icon: '📐', title: 'ADR Explorer', href: '/engineering/kg/adrs/', desc: 'Architecture Decision Records generated from the Knowledge Graph — status, technology and motivating incidents.', count: `${kg.adrs.length} decisions`, accent: false },
+  { icon: '📖', title: 'Runbook Explorer', href: '/engineering/kg/runbooks/', desc: 'Operational runbooks generated from the Knowledge Graph — alerts, severities and the components they cover.', count: `${kg.runbooks.length} runbooks`, accent: false },
+  { icon: '🚨', title: 'Incident Explorer', href: '/engineering/kg/incidents/', desc: 'Incident history generated from the Knowledge Graph — severity, MTTR/MTTD, affected components and runbooks.', count: `${kg.incidents.length} incidents`, accent: false },
+  { icon: '🔬', title: 'Research', href: '/engineering/research/', desc: 'Whitepapers, benchmarks, and technical analysis. Performance experiments, capacity studies, and findings from the platform.', count: 'Whitepapers & analysis', accent: false },
+  { icon: '📦', title: 'Release Notes', href: '/engineering/releases/', desc: 'Platform changelog: major, minor, patch, and hotfix releases with upgrade notes, migration paths, and validation.', count: 'Platform changelog', accent: false },
+  { icon: '🎤', title: 'Talks', href: '/engineering/talks/', desc: 'Slides, recordings, and notes from conference talks, internal tech talks, and community presentations.', count: 'Presentations', accent: false },
+  { icon: '📊', title: 'Platform Dashboard', href: '/engineering/dashboard/', desc: 'DORA metrics, deployment frequency, MTTR, MTTD, and service health at a glance.', count: 'Live metrics', accent: false },
+  { icon: '🟢', title: 'Status', href: '/engineering/status/', desc: 'Lab and multi-cloud status page. Real-time service health, uptime percentages, and recent incidents.', count: 'All systems', accent: false },
+  { icon: '🔓', title: 'Open Source', href: '/engineering/open-source/', desc: 'Open source contributions, community projects, and upstream contributions from the AETHEL engineering team.', count: 'Contributions', accent: false },
+  { icon: '📥', title: 'Downloads', href: '/engineering/downloads/', desc: 'Cheat sheets, reference cards, playbooks, and technical guides available for download.', count: 'Resources', accent: false },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Engineering Hub | AETHEL Cloud Engineering"
+    description="The engineering knowledge base of AETHEL Cloud. Articles, architecture documents, RFCs, ADRs, runbooks, incident reports, research, and platform documentation."
+    url="https://korab.space/engineering/"
+    rssHref="/engineering/rss.xml"
+    rssTitle="AETHEL Cloud Engineering — Articles"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to engineering hub</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Hero -->
+      <header class="eng-page-hero" style="padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 3rem;">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Korab Cenaj</span>
+        </div>
+        <h1 class="eng-page-title">
+          AETHEL Cloud<br>
+          <span style="color: var(--accent);">Engineering Hub</span>
+        </h1>
+        <p class="eng-page-lead">
+          A living engineering knowledge base. Articles, architecture documents, design RFCs,
+          decision records, operational runbooks, incident post-mortems, and platform research —
+          all grounded in real implementation and production experience.
+        </p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem;">
+          <a href="/engineering/blog/" class="button primary">Engineering Blog</a>
+          <a href="/aethel/" class="button ghost">AETHEL Cloud →</a>
+          <a href="/engineering/rss.xml" class="button ghost">RSS Feed</a>
+        </div>
+      </header>
+
+      <AethelNotice />
+
+      <!-- Recruiter verification journeys -->
+      <section aria-labelledby="journeys-heading" style="margin-bottom: 3rem;">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1.25rem;">
+          <h2 id="journeys-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono);">Verify a claim in three clicks</h2>
+          <a href="/projects/" style="font-size: 0.82rem; color: var(--accent); text-decoration: none; font-weight: 600;">All project evidence →</a>
+        </div>
+        <div class="eng-hub-grid">
+          {journeys.map(j => (
+            <div class="eng-hub-card" style="cursor: default;">
+              <span class="eng-hub-card-icon">🧭</span>
+              <h3 class="eng-hub-card-title">{j.topic}</h3>
+              <p class="eng-hub-card-desc" style="font-size: 0.8rem;">Follow the evidence trail from a single topic to production implementation.</p>
+              <ol style="margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem;">
+                {j.steps.map(([label, href]) => (
+                  <li style="font-size: 0.8rem;"><a href={href} style="color: var(--accent); text-decoration: none;">{label}</a></li>
+                ))}
+              </ol>
+              <span class="eng-hub-card-count">{j.steps.length} evidence links</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- Portfolio evidence cross-links -->
+      <section aria-labelledby="portfolio-heading" style="margin-bottom: 3rem;">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1.25rem;">
+          <h2 id="portfolio-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono);">Portfolio evidence</h2>
+        </div>
+        <div class="eng-hub-grid">
+          <a href="/projects/" class="eng-hub-card">
+            <span class="eng-hub-card-icon">🛠️</span>
+            <h3 class="eng-hub-card-title">Project catalogue</h3>
+            <p class="eng-hub-card-desc">25 validated case studies with outcomes, validation evidence, and source links.</p>
+            <span class="eng-hub-card-count">25 projects</span>
+          </a>
+          <a href="/skills/" class="eng-hub-card">
+            <span class="eng-hub-card-icon">⚡</span>
+            <h3 class="eng-hub-card-title">Skills with evidence</h3>
+            <p class="eng-hub-card-desc">Every skill linked to the projects, articles, and engineering records that prove it.</p>
+            <span class="eng-hub-card-count">26 skills</span>
+          </a>
+          <a href="/experience/" class="eng-hub-card">
+            <span class="eng-hub-card-icon">💼</span>
+            <h3 class="eng-hub-card-title">Career experience</h3>
+            <p class="eng-hub-card-desc">CGI and IBM roles linked to the projects and records that mirror each skill.</p>
+            <span class="eng-hub-card-count">2 roles</span>
+          </a>
+          <a href="/resume/" class="eng-hub-card">
+            <span class="eng-hub-card-icon">📄</span>
+            <h3 class="eng-hub-card-title">Resume</h3>
+            <p class="eng-hub-card-desc">Downloadable resume with every experience entry linked to supporting evidence.</p>
+            <span class="eng-hub-card-count">PDF + web</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Section cards -->
+      <section aria-labelledby="sections-heading">
+        <h2 id="sections-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Knowledge Base</h2>
+        <div class="eng-hub-grid">
+          {sections.map(s => (
+            <a href={s.href} class={`eng-hub-card ${s.accent ? 'eng-hub-card-aethel' : ''}`}>
+              <span class="eng-hub-card-icon">{s.icon}</span>
+              <h3 class="eng-hub-card-title">{s.title}</h3>
+              <p class="eng-hub-card-desc">{s.desc}</p>
+              <span class="eng-hub-card-count">{s.count}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Recent posts -->
+      {recentPosts.length > 0 && (
+        <section aria-labelledby="recent-heading" style="margin-top: 4rem;">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1.25rem;">
+            <h2 id="recent-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono);">Recent Articles</h2>
+            <a href="/engineering/blog/" style="font-size: 0.82rem; color: var(--accent); text-decoration: none; font-weight: 600;">All articles →</a>
+          </div>
+          <div class="blog-grid">
+            {recentPosts.map(post => (
+              <article class="blog-card">
+                <div class="blog-card-meta">
+                  <span class="mini-label">{post.data.categories[0] ?? 'Engineering'}</span>
+                  <span class="blog-card-date">
+                    {new Date(post.data.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}
+                  </span>
+                </div>
+                <h3 class="blog-card-title"><a href={`/engineering/blog/${post.id}/`}>{post.data.title}</a></h3>
+                <p class="blog-card-desc">{post.data.description}</p>
+                <a href={`/engineering/blog/${post.id}/`} class="blog-card-cta">Read article →</a>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- AETHEL Cloud callout -->
+      <section style="margin-top: 4rem; padding: 2rem; background: var(--aethel-soft); border: 1px solid var(--aethel-border); border-radius: var(--radius);" aria-label="About AETHEL Cloud">
+        <div style="display: flex; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 260px;">
+            <h2 style="font-size: 1.25rem; color: var(--aethel); margin: 0 0 0.5rem; font-weight: 700;">AETHEL Cloud Platform</h2>
+            <p style="color: var(--muted); font-size: 0.9rem; line-height: 1.65; margin: 0;">
+              A fictional enterprise platform that serves as the engineering simulation environment.
+              50 microservices, multi-cloud (GCP, AWS, OCI), continuous chaos engineering,
+              full observability, and GitOps-first operations. Built to demonstrate Platform
+              Engineering at enterprise scale.
+            </p>
+          </div>
+          <a href="/aethel/" class="button ghost" style="flex-shrink: 0; border-color: var(--aethel-border); color: var(--aethel);">Explore AETHEL Cloud →</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/blog/">Blog</a>
+      <a href="/engineering/rss.xml">RSS</a>
+      <a href="/aethel/">AETHEL Cloud</a>
+    </div>
+  </footer>
+</body>
+</html>

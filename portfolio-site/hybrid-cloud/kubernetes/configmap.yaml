@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: backup-config, namespace: hybrid-cloud}
+data:
+  # Render environment-specific values locally; do not commit them.
+  backup-bucket: __PRIVATE_BACKUP_BUCKET__
+  gcp-project-id: __GCP_PROJECT_ID__
+  age-recipient: __AGE_PUBLIC_RECIPIENT__
+  wif.json: |
+    {
+      "type": "external_account",
+      "audience": "//iam.googleapis.com/projects/__GCP_PROJECT_NUMBER__/locations/global/workloadIdentityPools/homelab-k3s/providers/k3s-provider",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+      "token_url": "https://sts.googleapis.com/v1/token",
+      "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/__BACKUP_SERVICE_ACCOUNT_EMAIL__:generateAccessToken",
+      "credential_source": {"file": "/var/run/gcp/token", "format": {"type": "text"}}
+    }
+  registry-wif.json: |
+    {
+      "type": "external_account",
+      "audience": "//iam.googleapis.com/projects/__GCP_PROJECT_NUMBER__/locations/global/workloadIdentityPools/homelab-k3s/providers/k3s-provider",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+      "token_url": "https://sts.googleapis.com/v1/token",
+      "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/__REGISTRY_SERVICE_ACCOUNT_EMAIL__:generateAccessToken",
+      "credential_source": {"file": "/var/run/gcp/token", "format": {"type": "text"}}
+    }

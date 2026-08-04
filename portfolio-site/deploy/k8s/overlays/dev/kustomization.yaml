@@ -1,0 +1,22 @@
+# ─────────────────────────────────────────────────────────────
+# Portfolio — Dev overlay
+# Namespace: portfolio-dev
+# Ingress:  portfolio.local.lan (local network)
+# ─────────────────────────────────────────────────────────────
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: portfolio-dev
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+patches:
+  - path: ingress-patch.yaml
+  - path: deployment-patch.yaml
+
+images:
+  - name: git.korab.space/gitea_admin/portfolio-site
+    newName: git.korab.space/gitea_admin/portfolio-site
+    newTag: dev-a6934ef

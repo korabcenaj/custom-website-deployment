@@ -1,0 +1,93 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import { slugifyTaxonomy } from '../../../lib/content-utils';
+
+/**
+ * Tag detail page — renders every post carrying a tag.
+ * The tag label is resolved from the slug; unknown slugs 404 via a
+ * canonical redirect to the tags index.
+ */
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', (p) => !p.data.draft);
+  const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
+  return tags.map((tag) => ({
+    params: { slug: slugifyTaxonomy(tag) },
+    props: { tag },
+  }));
+}
+
+const { tag } = Astro.props;
+const posts = (await getCollection('blog', (p) => !p.data.draft && p.data.tags.includes(tag)))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`${tag} | AETHEL Cloud Engineering`}
+    description={`Engineering articles tagged ${tag} on AETHEL Cloud Engineering by Korab Cenaj.`}
+    url={`https://korab.space/engineering/tags/${slugifyTaxonomy(tag)}/`}
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to articles</a>
+  <EngineeringNav />
+
+  <main id="main" class="eng-page-container">
+    <nav class="eng-breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li><a href="/engineering/">Engineering</a></li>
+        <li><a href="/engineering/blog/">Blog</a></li>
+        <li><a href="/engineering/tags/">Tags</a></li>
+        <li aria-current="page">{tag}</li>
+      </ol>
+    </nav>
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label">Tag</span>
+      </div>
+      <h1 class="eng-page-title">#{tag}</h1>
+      <p class="eng-page-lead">
+        {posts.length} article{posts.length === 1 ? '' : 's'} tagged with {tag}.
+      </p>
+    </header>
+
+    <section aria-labelledby="posts-heading">
+      <h2 id="posts-heading" class="sr-only">Articles</h2>
+      <div class="blog-grid">
+        {posts.map(post => (
+          <article class="blog-card">
+            <div class="blog-card-meta">
+              <span class="mini-label">{post.data.categories[0] ?? 'Engineering'}</span>
+              <span class="blog-card-date">
+                {new Date(post.data.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}
+              </span>
+              {post.data.readingTime && <span class="blog-card-rt">{post.data.readingTime} min read</span>}
+            </div>
+            <h3 class="blog-card-title"><a href={`/engineering/blog/${post.id}/`}>{post.data.title}</a></h3>
+            <p class="blog-card-desc">{post.data.description}</p>
+            <a href={`/engineering/blog/${post.id}/`} class="blog-card-cta">Read article →</a>
+          </article>
+        ))}
+        {posts.length === 0 && (
+          <p style="grid-column: 1 / -1; text-align: center; color: var(--subtle); padding: 3rem 0;">No articles with this tag yet.</p>
+        )}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/blog/">Engineering Blog</a>
+      <a href="/engineering/tags/">All Tags</a>
+      <a href="/engineering/">Engineering Hub</a>
+    </div>
+  </footer>
+</body>
+</html>

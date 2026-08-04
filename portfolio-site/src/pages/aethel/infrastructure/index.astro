@@ -1,0 +1,165 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+
+const infraComponents = [
+  { title: 'Terraform / Pulumi', desc: 'All cloud resources provisioned via IaC. Terraform for GCP and AWS, Pulumi for OCI-specific resources. State stored in S3 with DynamoDB locking. Module versioning enforced via semantic tags.' },
+  { title: 'Networking', desc: 'VPCs with private subnets per tier (public, private, data). Transit Gateway for AWS inter-VPC routing. Cloudflare for DNS (DNSSEC enabled, 0 TTL failover). VPC peering for cross-cloud connectivity.' },
+  { title: 'DNS &amp; Certificates', desc: 'Cloudflare manages all external DNS with automatic failover. cert-manager issues internal TLS certificates via Let\'s Encrypt (ACME) with HTTP-01 challenges. Wildcard certs for internal services.' },
+  { title: 'Storage — CloudNativePG', desc: 'PostgreSQL operator managing primary/standby clusters with streaming replication. Automated backups to object storage with WAL archiving. Point-in-time recovery with RPO of 0 seconds.' },
+  { title: 'Storage — Kafka', desc: 'Strimzi operator managing Kafka clusters. MirrorMaker2 for cross-region replication. Topic management via GitOps. 30-day retention with tiered storage to object storage for older segments.' },
+  { title: 'Storage — Redis', desc: 'Redis Sentinel for HA caching and session storage. Cluster mode for high-throughput workloads. Persistence via RDB snapshots and AOF. Used for rate limiting, job queues, and real-time analytics.' },
+];
+
+const backupStrategy = [
+  { title: 'Database Backups', desc: 'CloudNativePG WAL archiving to S3/GCS every 5 minutes. Daily base backups with 30-day retention. Cross-region replication for disaster recovery. Tested restore quarterly.' },
+  { title: 'Kafka Backups', desc: 'MirrorMaker2 replicates all topics to the AWS cluster in real-time. Topic configurations stored in Git. Consumer offsets committed and tracked for recovery validation.' },
+  { title: 'Velero Snapshots', desc: 'Velero backs up Kubernetes resource definitions and persistent volumes to OCI object storage. Scheduled daily with 14-day retention. Monthly restore drills validate recovery procedures.' },
+  { title: 'Secrets Backup', desc: 'Vault auto-snapshots to encrypted object storage. Raft storage backend with 5-node cluster. Unseal keys distributed via sealed key ceremony. Recovery runbook tested quarterly.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Infrastructure | AETHEL Cloud"
+    description="AETHEL Cloud infrastructure: Terraform/Pulumi IaC, networking, DNS, certificates, storage (CloudNativePG, Kafka, Redis), and backup strategy."
+    url="https://korab.space/aethel/infrastructure/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to infrastructure</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Infrastructure</h1>
+      <p class="eng-page-lead">
+        All AETHEL Cloud infrastructure is provisioned and managed as code. Terraform handles
+        GCP and AWS resources, Pulumi manages OCI-specific infrastructure, and every change
+        flows through Git &mdash; ensuring full auditability, reproducibility, and disaster
+        recovery capability.
+      </p>
+    </header>
+
+    <!-- Infrastructure stats -->
+    <div class="platform-metric-grid" style="margin-bottom: 3rem;">
+      {[
+        { label: 'IaC Tool', value: 'Terraform', sub: '+ Pulumi for OCI' },
+        { label: 'DNS', value: 'Cloudflare', sub: 'DNSSEC + 0 TTL' },
+        { label: 'Certificates', value: 'cert-manager', sub: "Let's Encrypt ACME" },
+        { label: 'Database', value: 'CloudNativePG', sub: 'Streaming replication' },
+        { label: 'Messaging', value: 'Kafka', sub: 'Strimzi + MirrorMaker2' },
+        { label: 'Cache', value: 'Redis', sub: 'Sentinel HA' },
+      ].map(m => (
+        <div class="platform-metric" style="border-color: var(--aethel-border);">
+          <span class="platform-metric-label">{m.label}</span>
+          <span class="platform-metric-value" style="color: var(--aethel); font-size: clamp(0.8rem, 1.5vw, 1.2rem);">{m.value}</span>
+          <span class="platform-metric-sub">{m.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- Infrastructure architecture diagram -->
+    <section aria-labelledby="infra-arch-heading" style="margin-bottom: 3rem;">
+      <h2 id="infra-arch-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Infrastructure Architecture</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">IaC &amp; Resource Topology</h3>
+            <p class="arch-diagram-card-desc">Terraform and Pulumi manage all cloud resources from Git. VPCs, subnets, and peering connections form the networking backbone. Storage services (PostgreSQL, Kafka, Redis) run as Kubernetes operators with automated backups.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">Terraform</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">Cloudflare</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">cert-manager</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="infra-mermaid">
+          <pre><code class="language-mermaid">flowchart TB
+    Git["Git Repository\n(Terraform + Pulumi)"] -->|"Plan + Apply"| TF["Terraform\nGCP + AWS"]
+    Git -->|"up up"| Pulumi["Pulumi\nOCI resources"]
+
+    subgraph Networking["Networking Layer"]
+      CF["Cloudflare DNS\nDNSSEC + Failover"]
+      VPC_GCP["GCP VPC\nPrivate subnets"]
+      VPC_AWS["AWS VPC\nTransit Gateway"]
+      VPC_OCI["OCI VCN\nDR site"]
+    end
+
+    TF --> VPC_GCP
+    TF --> VPC_AWS
+    Pulumi --> VPC_OCI
+    CF --> VPC_GCP
+    CF --> VPC_AWS
+    VPC_GCP <-->|"Peering"| VPC_AWS
+
+    subgraph Storage["Storage Services"]
+      CNPG["CloudNativePG\nPrimary + Standby"]
+      Kafka["Kafka (Strimzi)\n+ MirrorMaker2"]
+      Redis["Redis Sentinel\nHA Cache"]
+    end
+
+    VPC_GCP --> CNPG
+    VPC_GCP --> Kafka
+    VPC_GCP --> Redis
+
+    subgraph Backup["Backup Strategy"]
+      S3["S3 / GCS\nObject Storage"]
+      Velero["Velero\nK8s resource backup"]
+    end
+
+    CNPG -->|"WAL archive\n5 min interval"| S3
+    Kafka -->|"MirrorMaker2"| VPC_AWS
+    Velero -->|"Daily snapshot"| S3</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Infrastructure Components -->
+    <section aria-labelledby="components-heading" style="margin-bottom: 3rem;">
+      <h2 id="components-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Infrastructure Components</h2>
+      <div class="eng-about-grid">
+        {infraComponents.map(c => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{c.title}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{c.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Backup Strategy -->
+    <section aria-labelledby="backup-heading" style="margin-bottom: 2rem;">
+      <h2 id="backup-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Backup Strategy</h2>
+      <div class="eng-about-grid">
+        {backupStrategy.map(b => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{b.title}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{b.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

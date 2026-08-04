@@ -1,0 +1,67 @@
+---
+title: "How to review the engineering evidence"
+description: "A guided path through platform, request-routing, recovery, and lifecycle evidence."
+date: 2026-06-28
+author: "Korab Cenaj"
+categories: ["Architecture"]
+tags: ["Architecture", "Evidence", "Recovery", "Maintenance", "Reliability"]
+readingTime: 8
+---
+
+This guide turns the repository documentation into a guided review. Each visual answers a specific operating question, links to the work it supports, and keeps implemented, validated, planned, and intentionally omitted claims separate.
+
+## 01 · System boundaries — start with ownership and trust boundaries
+
+![Engineering landscape showing public delivery, Google Cloud, local k3s, source control, automation, and observability boundaries](/assets/diagrams/engineering-landscape.svg)
+
+*The landscape separates public static delivery, private recovery data, the self-managed cluster, and automation paths. It is a logical view, not a claim that every component shares one availability or security boundary.*
+
+The public website is static. The platform and recovery projects are separate engineering environments with explicit identity, storage, and operator boundaries. Start here before reading an individual implementation so a portfolio delivery component is not mistaken for part of the cluster runtime.
+
+- [Read the hybrid-cloud case study](/projects/hybrid-cloud-backup-static-platform/)
+- [View maintained source notes](/docs/architecture/engineering-landscape.md)
+
+## 02 · Service delivery — follow a request one handoff at a time
+
+![Kubernetes request path from client and DNS through MetalLB, Traefik, Service, EndpointSlice, Pod, and dependencies](/assets/diagrams/request-path.svg)
+
+*The troubleshooting path distinguishes naming, routing, selection, readiness, policy, TLS, and application response rather than treating Kubernetes health as one boolean.*
+
+The related analyzer keeps API discovery read-only and makes active DNS, HTTP, and TLS probes explicit. Optional integrations add evidence when available; unavailable APIs and permissions remain visible as coverage limits.
+
+- [Read the service-path case study](/projects/k8s-service-path-analyzer/)
+- [Read the operational article](/engineering/blog/tracing-dns-to-pod/)
+- [View maintained source notes](/docs/architecture/networking.md)
+
+## 03 · Data protection — separate backup presence from recoverability
+
+![Sanitized OCI disaster-recovery architecture with validated, implemented, planned, and externally blocked components](/assets/diagrams/oci-k3s-dr.svg)
+
+*The OCI path records one encrypted synthetic PostgreSQL backup and isolated restore. It does not promote that bounded result into a full-cluster recovery claim.*
+
+Recovery evidence becomes stronger in stages: artifact presence, transport verification, decryption and inspection, isolated application restore, and finally a timed end-to-end drill. The portfolio states which stage was actually observed for each project.
+
+- [Read the OCI recovery case](/projects/oci-k3s-dr/)
+- [Read the validator case study](/projects/k8s-dr-validator/)
+- [Read the operational article](/engineering/blog/backup-does-not-prove-recoverability/)
+
+## 04 · Change and recovery — connect maintenance decisions to a return path
+
+![Cluster lifecycle showing controlled shutdown, startup, health checks, and failure paths](/assets/diagrams/cluster-lifecycle.svg)
+
+*Shutdown and startup are treated as state transitions with health gates, abort conditions, and rollback paths—not as collections of successful commands.*
+
+The same method appears across the maintenance and capacity tools: inspect first, preserve uncertainty, bound mutation behind separate authority, and define the conditions required to return a node or service to use.
+
+- [Read the maintenance case study](/projects/k8s-maintenance-orchestrator/)
+- [Read the operational article](/engineering/blog/why-kubectl-drain-is-not-enough/)
+- [View the maintained runbook](/docs/runbooks/cluster-startup.md)
+
+## What the evidence is designed to show
+
+- Operating decisions are tied to specific observed or source-validated evidence.
+- Professional work and self-managed engineering remain clearly labelled.
+- Private identifiers, credentials, and employer topology are not published.
+- Limitations and missing checks remain part of the result instead of being converted into success.
+
+The underlying Markdown, Mermaid, configuration, and project records remain available for technical review. This guide provides the shorter route for hiring managers and interviewers.

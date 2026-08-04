@@ -1,0 +1,71 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import { slugifyTaxonomy } from '../../../lib/content-utils';
+
+/**
+ * Tag index for the engineering blog.
+ * Lists every tag with its post count, sorted alphabetically.
+ */
+const posts = (await getCollection('blog', (p) => !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const tagCounts = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.data.tags) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+}
+const tags = [...tagCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Tags | AETHEL Cloud Engineering"
+    description="Browse engineering blog articles by tag: Kubernetes, GitOps, SRE, Terraform, ArgoCD, Cilium, and more."
+    url="https://korab.space/engineering/tags/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to tags</a>
+  <EngineeringNav />
+
+  <main id="main" class="eng-page-container">
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label">Engineering Blog</span>
+      </div>
+      <h1 class="eng-page-title">Tags</h1>
+      <p class="eng-page-lead">
+        Browse the engineering knowledge base by topic tag.
+      </p>
+    </header>
+
+    <section aria-labelledby="tags-heading">
+      <h2 id="tags-heading" class="sr-only">All tags</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+        {tags.map(([tag, count]) => (
+          <a href={`/engineering/tags/${slugifyTaxonomy(tag)}/`} class="eng-tag-chip" style="font-size: 0.85rem; padding: 0.4rem 0.85rem;">
+            {tag} <span style="opacity: 0.6; margin-left: 0.35rem;">{count}</span>
+          </a>
+        ))}
+        {tags.length === 0 && (
+          <p style="text-align: center; color: var(--subtle); padding: 3rem 0; width: 100%;">No tags published yet.</p>
+        )}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/blog/">Engineering Blog</a>
+      <a href="/engineering/categories/">Categories</a>
+      <a href="/engineering/">Engineering Hub</a>
+    </div>
+  </footer>
+</body>
+</html>

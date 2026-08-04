@@ -1,0 +1,37 @@
+# ─────────────────────────────────────────────────────────────
+# NetworkPolicy – Restrict inbound traffic to portfolio pods
+# Only ingress controller can reach the web pod.
+# ─────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: portfolio-web
+  namespace: portfolio
+  labels:
+    app: portfolio
+    component: web
+spec:
+  podSelector:
+    matchLabels:
+      app: portfolio
+      component: web
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow ingress controller (Traefik)
+    - from:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 8080
+          protocol: TCP
+    # Allow health checks from kubelet on all nodes
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 8080
+          protocol: TCP

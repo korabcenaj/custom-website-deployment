@@ -1,0 +1,473 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import SEOHead from '../components/SEOHead.astro';
+import FeaturedCaseStudy from '../components/FeaturedCaseStudy.astro';
+import EngineeringNav from '../components/EngineeringNav.astro';
+
+// Read projects.json
+const projectsFilePath = path.join(process.cwd(), 'projects.json');
+const projectsData = JSON.parse(fs.readFileSync(projectsFilePath, 'utf8'));
+
+const publishedProjectStatuses = new Set([
+  "Validated",
+  "Implemented",
+  "Professional",
+  "Historical"
+]);
+
+const priority = [
+  "secure-always-on-git-platform",
+  "k8s-infrastructure-analyzer",
+  "oci-k3s-dr",
+  "dual-gpu-ai-orchestrator",
+  "high-throughput-data-stream-processor"
+];
+
+const allProjects = (projectsData.projects || []).filter(p => publishedProjectStatuses.has(p.status));
+
+const featuredProjects = allProjects
+  .filter((project) => project.featured && project.caseStudy)
+  .sort((left, right) => {
+    const leftRank = priority.indexOf(left.slug);
+    const rightRank = priority.indexOf(right.slug);
+    return (leftRank < 0 ? Number.MAX_SAFE_INTEGER : leftRank) -
+      (rightRank < 0 ? Number.MAX_SAFE_INTEGER : rightRank);
+  })
+  .slice(0, 4);
+
+const itemListJsonLd = JSON.stringify({
+  '@type': 'ItemList',
+  '@id': 'https://korab.space/#featured-projects',
+  name: 'Featured engineering projects',
+  itemListElement: featuredProjects.map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: p.title,
+    url: `https://korab.space/projects/${p.slug}/`,
+  })),
+}).replace(/</g, '\\u003c');
+---
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <SEOHead
+    title="Korab Cenaj | Infrastructure and Platform Engineer"
+    description="Korab Cenaj is an Infrastructure and Platform Engineer with nearly six years in enterprise production operations and hands-on Linux, Kubernetes, cloud, automation, and recovery engineering."
+    url="https://korab.space/"
+    rssHref="/atom.xml"
+    rssTitle="Korab Cenaj — Operational Engineering Articles (Atom)"
+  />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ProfilePage",
+        "@id": "https://korab.space/#profile",
+        "url": "https://korab.space/",
+        "name": "Korab Cenaj — Infrastructure and Platform Engineer",
+        "mainEntity": {"@id": "https://korab.space/#person"}
+      },
+      {
+        "@type": "Person",
+        "@id": "https://korab.space/#person",
+        "name": "Korab Cenaj",
+        "url": "https://korab.space/",
+        "jobTitle": "Infrastructure and Platform Engineer",
+        "image": "https://korab.space/assets/platform-operations-hero.webp",
+        "sameAs": ["https://github.com/korabcenaj", "https://www.linkedin.com/in/korab-cenaj"],
+        "knowsAbout": ["Linux", "Kubernetes", "Oracle Cloud Infrastructure", "Google Cloud", "Terraform", "Platform engineering", "Python", "Bash", "CI/CD", "Observability", "Backup and recovery", "Infrastructure automation", "Distributed systems", "Heterogeneous compute"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://korab.space/#website",
+        "url": "https://korab.space/",
+        "name": "Korab Cenaj Engineering Portfolio",
+        "author": {"@id": "https://korab.space/#person"}
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json" set:html={itemListJsonLd}></script>
+  <script defer src="/app.js"></script>
+  <!-- LCP hero: preload the WebP so it starts downloading with the CSS. -->
+  <link rel="preload" as="image" href="/assets/platform-operations-hero.webp" fetchpriority="high">
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Shared engineering navigation: projects, engineering hub, AETHEL, search -->
+  <EngineeringNav sectionLabel="Infrastructure & Platform Engineer" />
+
+  <main id="main">
+    <!-- 1. Hero Section -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-media" aria-hidden="true">
+        <img src="/assets/platform-operations-hero.webp" alt="" width="1672" height="941" fetchpriority="high">
+      </div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">Platform Engineering · Production SRE · Cloud Infrastructure</p>
+          <h1 id="hero-title">Infrastructure &amp; Platform Engineer who troubleshoots production systems.</h1>
+          <p class="hero-subtitle">6 years of enterprise production operations, backed by hands-on Linux, Kubernetes, cloud infrastructure, Ansible automation, and recovery engineering.</p>
+          <p class="hero-availability"><strong>Wroclaw, Poland</strong> · Open to Infrastructure, SRE &amp; Platform Engineering roles.</p>
+
+          <div class="hero-actions">
+            <a class="button primary" href="/Resume.pdf" download data-cv-link>Download Resume</a>
+            <a class="button secondary" href="#case-studies">View Projects</a>
+            <a class="button ghost" href="/engineering/">Explore the Engineering Hub</a>
+            <a class="button ghost" href="https://www.linkedin.com/in/korab-cenaj" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          </div>
+
+          <dl class="hero-metrics">
+            <div>
+              <dt>6 Years</dt>
+              <dd>Enterprise L2/L3 Application &amp; Infrastructure Operations</dd>
+            </div>
+            <div>
+              <dt>300+ Users</dt>
+              <dd>Migrated to Central LDAP/Active Directory with Zero Downtime</dd>
+            </div>
+            <div>
+              <dt>24 Projects</dt>
+              <dd>Kubernetes, Cloud DR, Chaos Engineering, &amp; AI Pipelines</dd>
+            </div>
+            <div>
+              <dt>Poland Based</dt>
+              <dd>Wroclaw · Infrastructure, SRE &amp; Platform Engineering</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Featured Projects Section -->
+    <section class="section" id="case-studies" aria-labelledby="case-studies-title">
+      <div class="section-heading">
+        <span class="section-label">Featured Work</span>
+        <h2 id="case-studies-title">Production systems, disaster recovery, and infrastructure tools.</h2>
+        <p>Selected engineering projects demonstrating platform reliability, cloud recovery, and automation.</p>
+
+        <div class="specialty-filter-bar" id="specialty-filter-bar">
+          <span class="specialty-filter-label">Filter:</span>
+          <div class="specialty-filter-buttons">
+            <button type="button" class="specialty-btn is-active" data-specialty="all" aria-pressed="true">All Domains</button>
+            <button type="button" class="specialty-btn" data-specialty="operations" aria-pressed="false">Production Support</button>
+            <button type="button" class="specialty-btn" data-specialty="kubernetes" aria-pressed="false">Kubernetes &amp; K3s</button>
+            <button type="button" class="specialty-btn" data-specialty="cloud-dr" aria-pressed="false">Cloud &amp; DR</button>
+            <button type="button" class="specialty-btn" data-specialty="security" aria-pressed="false">System Hardening</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="case-preview-grid" id="featured-case-studies">
+        {featuredProjects.map((project, index) => (
+          <FeaturedCaseStudy project={project} index={index} />
+        ))}
+      </div>
+
+      <div class="hybrid-actions">
+        <a class="button secondary" href="/projects/">
+          <span>Explore</span>
+          <span data-project-count>{allProjects.length}</span>
+          <span>project records</span>
+        </a>
+        <a class="button ghost" href="/skills/">Skills with evidence</a>
+      </div>
+    </section>
+
+    <!-- 3. Core Capabilities Section -->
+    <section class="section capabilities-section" id="capabilities" aria-labelledby="capabilities-title">
+      <div class="section-heading">
+        <span class="section-label">Core Capabilities</span>
+        <h2 id="capabilities-title">Production operations foundation with platform engineering depth.</h2>
+        <p>Enterprise support background combined with platform engineering, Kubernetes, automation, and recovery design. Every capability links to skills evidence.</p>
+        <p><a href="/skills/" class="capability-evidence-link">See the skills matrix with evidence →</a></p>
+      </div>
+      <div class="capability-grid">
+        <article>
+          <span class="role-index" aria-hidden="true">01</span>
+          <h3>Production systems and root-cause operations</h3>
+          <p>Diagnose incidents across application code, middleware, databases, batch job schedules, operating systems, and service dependencies.</p>
+          <ul class="skill-cloud">
+            <li>Linux</li>
+            <li>AIX/Unix</li>
+            <li>Windows Server</li>
+            <li>WebSphere</li>
+            <li>Tomcat</li>
+            <li>SQL Server</li>
+            <li>L2/L3 Support</li>
+            <li>Tivoli Scheduler</li>
+          </ul>
+        </article>
+        <article>
+          <span class="role-index" aria-hidden="true">02</span>
+          <h3>Kubernetes, networking, and delivery</h3>
+          <p>Operate and troubleshoot container platforms from control-plane health and GPU plugins through DNS, TLS, Cilium ingress, and GitOps.</p>
+          <ul class="skill-cloud">
+            <li>Kubernetes</li>
+            <li>k3s</li>
+            <li>Helm</li>
+            <li>Flux</li>
+            <li>Cilium</li>
+            <li>Docker/Podman</li>
+            <li>AMD GPU</li>
+            <li>Vulkan</li>
+          </ul>
+        </article>
+        <article>
+          <span class="role-index" aria-hidden="true">03</span>
+          <h3>Cloud infrastructure, automation, and recovery</h3>
+          <p>Turn operational decisions into Terraform infrastructure, Ansible playbooks, age encryption DR pipelines, and restore drills.</p>
+          <ul class="skill-cloud">
+            <li>Terraform</li>
+            <li>Ansible</li>
+            <li>Google Cloud</li>
+            <li>Oracle Cloud</li>
+            <li>DR &amp; Recovery</li>
+            <li>Vault &amp; WIF</li>
+            <li>Prometheus</li>
+          </ul>
+        </article>
+        <article>
+          <span class="role-index" aria-hidden="true">04</span>
+          <h3>System hardening, identity, and security engineering</h3>
+          <p>Modernize authentication (FTP to LDAP/AD for 300+ users), enforce least-privilege RBAC, write Python/Bash tooling, and isolate zero-trust boundaries.</p>
+          <ul class="skill-cloud">
+            <li>System Hardening</li>
+            <li>LDAP/AD</li>
+            <li>Rootless Podman</li>
+            <li>RBAC Security</li>
+            <li>Age Encryption</li>
+            <li>Tailscale ACLs</li>
+            <li>Python/Bash</li>
+            <li>CI/CD</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. OpsDesk Live Sentinel Terminal Sandbox -->
+    <section class="section alt-section sentinel-console" id="sentinel-console" aria-labelledby="sentinel-title">
+      <div class="sentinel-console-header">
+        <div>
+          <span class="section-label">Interactive Sandbox</span>
+          <h2 id="sentinel-title">OpsDesk Live Sentinel Console</h2>
+          <p>Test real-time SLO monitoring, RBAC persona switching, and chaos fault injection in a simulated operational environment.</p>
+        </div>
+        <div class="sentinel-badge" id="sentinel-access-badge">FULL RBAC ACCESS</div>
+      </div>
+
+      <div class="sentinel-metrics-bar">
+        <div class="sentinel-metric"><span class="metric-label">Uptime</span><strong class="metric-value" id="sentinel-uptime">99.99%</strong><span class="metric-sub">SLO: 99.9%</span></div>
+        <div class="sentinel-metric"><span class="metric-label">p95 Latency</span><strong class="metric-value" id="sentinel-latency">24ms</strong><span class="metric-sub">SLO: &lt; 50ms</span></div>
+        <div class="sentinel-metric"><span class="metric-label">Throughput</span><strong class="metric-value" id="sentinel-rps">112 rps</strong><span class="metric-sub">Peak: 140 rps</span></div>
+        <div class="sentinel-metric"><span class="metric-label">Last Backup</span><strong class="metric-value" id="sentinel-backup">2 mins ago</strong><span class="metric-sub">Verified</span></div>
+      </div>
+
+      <div class="sentinel-controls-grid">
+        <div class="sentinel-control-block">
+          <h4>Select Persona</h4>
+          <div class="sentinel-persona-buttons">
+            <button type="button" class="sentinel-persona-btn is-active" data-persona="admin" aria-pressed="true">Admin</button>
+            <button type="button" class="sentinel-persona-btn" data-persona="ops" aria-pressed="false">Ops</button>
+            <button type="button" class="sentinel-persona-btn" data-persona="auditor" aria-pressed="false">Auditor</button>
+            <button type="button" class="sentinel-persona-btn" data-persona="user" aria-pressed="false">User</button>
+          </div>
+          <div class="sentinel-active-user-info">Active session: <strong id="sentinel-persona-email">Enterprise Admin (admin@opsdesk.live)</strong></div>
+        </div>
+
+        <div class="sentinel-control-block">
+          <h4>Inject Chaos</h4>
+          <div class="sentinel-action-buttons">
+            <button type="button" class="button danger sentinel-chaos-btn" data-chaos="failover">DB Failover</button>
+            <button type="button" class="button danger sentinel-chaos-btn" data-chaos="crash-worker">Crash Worker</button>
+            <button type="button" class="button secondary" id="sentinel-verify-backup-btn">Verify Backup</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sentinel-terminal">
+        <div class="sentinel-terminal-bar">
+          <div class="terminal-dots"><span></span><span></span><span></span></div>
+          <span class="terminal-title">opsdesk@sentinel: ~</span>
+        </div>
+        <div class="sentinel-log-stream" id="sentinel-log-stream" role="log" aria-live="polite" aria-label="OpsDesk Sentinel live log stream">
+          <!-- logs are injected by app.js initSentinelConsole -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Professional Experience Section -->
+    <section class="section" id="experience" aria-labelledby="experience-title">
+      <div class="section-heading">
+        <span class="section-label">Experience</span>
+        <h2 id="experience-title">Enterprise operations track record.</h2>
+        <p>Nearly 6 years in enterprise application operations spanning identity migration, automation, incident resolution, middleware, and workload scheduling.</p>
+      </div>
+      <div class="experience-grid">
+        <article>
+          <div class="experience-heading">
+            <div><span class="mini-label">May 2023—July 2026</span>
+              <h3>IT Application Specialist</h3>
+            </div><strong>CGI Inc. · Wroclaw, Poland</strong>
+          </div>
+          <ul class="check-list">
+            <li>Migrated FTP authentication from a deprecated local repository to centralized LDAP/Active Directory for 300+ users with zero downtime.</li>
+            <li>Owned three core initiatives from initial technical proposals and requirements analysis through implementation and post-deployment support.</li>
+            <li>Designed and maintained Ansible roles and playbooks for application deployment, configuration, and automated security patching across environments.</li>
+            <li>Utilized Docker/Podman containers to standardize application builds and dependencies across development, staging, and production environments.</li>
+          </ul>
+          <ul class="skill-cloud">
+            <li>LDAP / Active Directory</li>
+            <li>Ansible</li>
+            <li>Docker</li>
+            <li>Linux</li>
+            <li>Python / Bash</li>
+          </ul>
+        </article>
+
+        <article>
+          <div class="experience-heading">
+            <div><span class="mini-label">September 2020—April 2023</span>
+              <h3>Business Application Support</h3>
+            </div><strong>IBM · Wroclaw, Poland</strong>
+          </div>
+          <ul class="check-list">
+            <li>Provided high-severity L2/L3 support for mission-critical enterprise applications running on Linux, AIX, Unix, and Windows Server platforms.</li>
+            <li>Diagnosed complex incidents in Java, Python, and Perl codebases through root-cause analysis and permanent code fixes.</li>
+            <li>Administered enterprise middleware including WebSphere, Tomcat, Apache, nginx, SQL Server, and MySQL database environments.</li>
+            <li>Managed IBM Tivoli Workload Scheduler job chains, DataStage, Cognos, and MicroStrategy BI reporting platforms.</li>
+          </ul>
+          <ul class="skill-cloud">
+            <li>Linux / AIX / Unix</li>
+            <li>WebSphere / Tomcat</li>
+            <li>SQL Server / MySQL</li>
+            <li>Tivoli Scheduler</li>
+            <li>Java / Python / Perl</li>
+          </ul>
+        </article>
+      </div>
+      <p class="experience-more">
+        <a href="/experience/">Full career timeline →</a>
+        <a href="/resume/">Resume with evidence →</a>
+      </p>
+    </section>
+
+    <!-- 6. Technical Evidence & Writing -->
+    <section class="section alt-section" id="evidence" aria-labelledby="evidence-title">
+      <div class="section-heading">
+        <span class="section-label">Evidence &amp; Writing</span>
+        <h2 id="evidence-title">Operational writing, incident analysis, and architecture guides.</h2>
+        <p>Technical post-mortems, research, talks, and guided evidence paths demonstrating root-cause diagnostic workflows.</p>
+      </div>
+      <div class="evidence-library recruiter-evidence">
+        <article><span class="mini-label">Public Source</span>
+          <h3>Repositories and CI</h3>
+          <p>Review the Kubernetes audit, OCI recovery, and heterogeneous orchestration implementations on GitHub.</p>
+          <a href="https://github.com/korabcenaj" target="_blank" rel="noopener noreferrer">Review GitHub</a>
+        </article>
+        <article><span class="mini-label">Architecture</span>
+          <h3>Guided Engineering Evidence</h3>
+          <p>Follow a structured guide through system boundaries, request routing, recovery proof, and operational decisions.</p>
+          <a href="/engineering/blog/engineering-evidence/">Open Evidence Guide</a>
+        </article>
+        <article><span class="mini-label">Operational Writing</span>
+          <h3>Incident &amp; Reliability Articles</h3>
+          <p>Read detailed post-mortems on split-DNS outages, Kubernetes node drains, and backup recoverability.</p>
+          <a href="/engineering/blog/">Browse Articles</a>
+        </article>
+        <article><span class="mini-label">Research &amp; Talks</span>
+          <h3>Benchmarks, whitepapers &amp; presentations</h3>
+          <p>Measured failover, chaos engineering findings, and technical talks on the platform engineering topics behind the projects.</p>
+          <a href="/engineering/research/">Browse Research</a> · <a href="/engineering/talks/">Browse Talks</a>
+        </article>
+        <article><span class="mini-label">Knowledge Graph</span>
+          <h3>ADRs, runbooks &amp; incident history</h3>
+          <p>Architecture decisions, operational runbooks, and incident post-mortems generated from the platform knowledge graph.</p>
+          <a href="/engineering/kg/">Explore the Knowledge Graph</a>
+        </article>
+        <article><span class="mini-label">Career Evidence</span>
+          <h3>Resume, experience &amp; skills</h3>
+          <p>Every role and skill linked to the projects and records that demonstrate it.</p>
+          <a href="/resume/">Resume</a> · <a href="/experience/">Experience</a> · <a href="/skills/">Skills</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Engineering Portal -->
+    <section class="section alt-section eng-portal-band" id="engineering-portal" aria-labelledby="eng-portal-title">
+      <div class="section-heading">
+        <span class="section-label">Engineering Portal</span>
+        <h2 id="eng-portal-title">A living engineering knowledge base.</h2>
+        <p>Articles, architecture documents, RFCs, decision records, runbooks, incident post-mortems, research, and release notes — alongside AETHEL Cloud, a fictional enterprise platform simulation.</p>
+      </div>
+      <div class="evidence-library recruiter-evidence eng-portal-grid">
+        <article>
+          <span class="mini-label">Engineering Hub</span>
+          <h3>Knowledge base &amp; blog</h3>
+          <p>Technical articles on Platform Engineering, Kubernetes, GitOps, SRE, and cloud infrastructure, plus platform documentation, runbooks, and incident reports.</p>
+          <a href="/engineering/">Explore the Engineering Hub →</a>
+        </article>
+        <article>
+          <span class="mini-label">AETHEL Cloud</span>
+          <h3>Enterprise platform simulation</h3>
+          <p>A fictional multi-cloud platform (GCP, AWS, OCI) demonstrating Platform Engineering, Infrastructure, DevOps, Cloud Architecture, and SRE at scale.</p>
+          <a href="/aethel/">Explore AETHEL Cloud →</a>
+        </article>
+        <article>
+          <span class="mini-label">Reference Library</span>
+          <h3>RFCs, ADRs &amp; research</h3>
+          <p>Architecture Decision Records, Request for Comments, benchmarks, and research papers that document how the platform is designed and evolved.</p>
+          <a href="/engineering/kg/rfcs/">Browse the reference library →</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- 7. Recruiter Handoff & Contact -->
+    <section class="cta" aria-labelledby="cta-title">
+      <div>
+        <span class="section-label">Contact</span>
+        <h2 id="cta-title">Need an engineer who can diagnose complex services and improve systems?</h2>
+        <p>Based in Wroclaw, Poland. Open to Infrastructure, Platform, SRE, and Systems Engineering roles.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="button primary" href="mailto:korabcenaj@gmail.com">Email Me</a>
+        <a class="button secondary" href="/engineering/">Explore the Engineering Hub</a>
+      </div>
+    </section>
+
+    <section class="section contact-section" id="contact" aria-labelledby="contact-title">
+      <div class="section-heading">
+        <span class="section-label">Get In Touch</span>
+        <h2 id="contact-title">Contact</h2>
+        <p>Based in Wroclaw, Poland.</p>
+      </div>
+      <div class="contact-grid">
+        <a class="contact-card" href="mailto:korabcenaj@gmail.com"><span>Email</span><strong>korabcenaj@gmail.com</strong></a>
+        <a class="contact-card" href="/Resume.pdf" download data-cv-link><span>Resume</span><strong>Download PDF</strong></a>
+        <a class="contact-card" href="https://github.com/korabcenaj" target="_blank" rel="noopener noreferrer"><span>GitHub</span><strong>github.com/korabcenaj</strong></a>
+        <a class="contact-card" href="https://www.linkedin.com/in/korab-cenaj" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span><strong>linkedin.com/in/korab-cenaj</strong></a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/projects/">Projects</a>
+      <a href="/engineering/blog/">Blog</a>
+      <a href="/skills/">Skills</a>
+      <a href="https://github.com/korabcenaj" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://www.linkedin.com/in/korab-cenaj" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href="#top">Back to top</a>
+    </div>
+  </footer>
+</body>
+
+</html>

@@ -1,0 +1,39 @@
+flowchart LR
+  subgraph shutdown[Controlled shutdown]
+    preflight[Preflight checks] --> backup[Verify backup and storage health]
+    backup --> scale[Scale approved applications]
+    scale --> drain[Cordon and drain workers]
+    drain --> workers[Stop worker nodes]
+    workers --> control[Stop control-plane nodes safely]
+    control --> stopped[Verify shutdown state]
+  end
+  subgraph startup[Controlled startup]
+    wakecontrol[Wake control-plane nodes] --> api[Wait for k3s and API]
+    api --> etcd[Verify etcd and control-plane health]
+    etcd --> wakeworkers[Wake worker nodes]
+    wakeworkers --> ready[Wait for node readiness]
+    ready --> restore[Restore application scale]
+    restore --> ingress[Verify ingress and services]
+    ingress --> platform[Verify storage and monitoring]
+  end
+  stopped -.-> wakecontrol
+  subgraph failures[Failure paths linked to runbooks]
+    wol[Wake-on-LAN failure]
+    timeout[Kubernetes API timeout]
+    mismatch[Node address mismatch]
+    storage[Storage not healthy]
+    route[Ingress not restored]
+    schedule[Workloads not scheduled]
+    dns[DNS unavailable]
+  end
+  wakecontrol -.-> wol
+  api -.-> timeout
+  ready -.-> mismatch
+  platform -.-> storage
+  ingress -.-> route
+  restore -.-> schedule
+  ingress -.-> dns
+  classDef lifecycle fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef failure fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  class preflight,backup,scale,drain,workers,control,stopped,wakecontrol,api,etcd,wakeworkers,ready,restore,ingress,platform lifecycle
+  class wol,timeout,mismatch,storage,route,schedule,dns failure

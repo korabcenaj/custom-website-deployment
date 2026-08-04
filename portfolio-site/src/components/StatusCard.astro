@@ -1,0 +1,27 @@
+---
+interface Props {
+  name: string;
+  status: 'operational' | 'degraded' | 'outage';
+  detail?: string;
+  uptime?: string;
+}
+
+const { name, status, detail, uptime } = Astro.props;
+
+const statusLabels = {
+  operational: 'Operational',
+  degraded: 'Degraded Performance',
+  outage: 'Major Outage',
+};
+---
+<div class={`eng-status-card eng-status-card-${status}`}>
+  <div class="eng-status-card-header">
+    <span class={`eng-status-indicator eng-status-indicator-${status}`}></span>
+    <span class="eng-status-card-name">{name}</span>
+  </div>
+  <div class="eng-status-card-body">
+    <span class="eng-status-card-status">{statusLabels[status]}</span>
+    {detail && <span class="eng-status-card-detail">{detail}</span>}
+    {uptime && <span class="eng-status-card-uptime">{uptime} uptime</span>}
+  </div>
+</div>

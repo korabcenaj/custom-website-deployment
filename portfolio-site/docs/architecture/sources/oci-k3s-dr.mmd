@@ -1,0 +1,44 @@
+flowchart LR
+  subgraph source["Self-hosted k3s scope"]
+    workload["Controlled PostgreSQL workload<br/>Validated"]:::validated
+    job["Restricted backup Job<br/>Implemented"]:::implemented
+    collect["Allowlisted manifests and database dump<br/>Validated"]:::validated
+    workload --> job --> collect
+  end
+
+  collect --> integrity["Metadata, catalogue and SHA-256 checks<br/>Validated"]:::validated
+  integrity --> encrypt["Local age encryption<br/>Validated"]:::validated
+  encrypt --> uploader["Create and inspect only uploader<br/>Validated"]:::validated
+
+  subgraph oci["Oracle Cloud recovery boundary"]
+    bucket[("Private versioned Object Storage<br/>Validated")]:::validated
+    vault["Default Vault and software key<br/>Implemented"]:::implemented
+    network["Private network and service gateway<br/>Implemented"]:::implemented
+    topic["Notification topic<br/>Implemented"]:::implemented
+  end
+
+  uploader --> bucket
+  bucket --> restore["Isolated restore namespace and fresh volume<br/>Validated"]:::validated
+  restore --> verify["Schema, constraints and deterministic data<br/>Validated"]:::validated
+
+  terraform["Terraform foundation<br/>Applied evidence; current validation passed"]:::validated
+  terraform --> bucket
+  terraform --> vault
+  terraform --> network
+  terraform --> topic
+
+  quota["Hard compartment quotas<br/>Planned and review-gated"]:::planned
+  notifications["Notification delivery<br/>Externally blocked"]:::blocked
+  recurring["Recurring restore<br/>Planned and suspended"]:::planned
+  flux["Flux ownership migration<br/>Externally blocked"]:::blocked
+
+  terraform -. proposal .-> quota
+  topic -. destination needed .-> notifications
+  verify -. prerequisite .-> recurring
+  uploader -. handoff .-> flux
+
+  classDef implemented fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef validated fill:#dcfce7,stroke:#15803d,color:#0f172a
+  classDef planned fill:#fef3c7,stroke:#b45309,color:#0f172a,stroke-dasharray:5 4
+  classDef blocked fill:#fee2e2,stroke:#b91c1c,color:#0f172a,stroke-dasharray:3 3
+  classDef warning fill:#fef9c3,stroke:#a16207,color:#0f172a

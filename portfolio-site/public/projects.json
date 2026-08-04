@@ -1,0 +1,2564 @@
+{
+  "projects": [
+    {
+      "title": "OpsDesk Ephemeral Environment Controller",
+      "slug": "opsdesk-idp",
+      "featured": false,
+      "type": "Internal Developer Platform",
+      "domain": "Capacity and efficiency",
+      "context": "Enterprise Production Pattern \u00b7 Self-Service Provisioning \u00b7 K3s Cluster",
+      "language": "React / FastAPI / Kubernetes",
+      "status": "Validated",
+      "summary": "Designed and deployed a self-service Internal Developer Platform (IDP) allowing developers to provision isolated, ephemeral K3s namespaces with strict TTL enforcement and automated reclamation via a CronJob-based Reaper daemon.",
+      "problem": "Unmanaged test environments lead to resource bloat, security risks, and unpredictable cluster performance. Manual namespace provisioning is slow, error-prone, and lacks automatic cleanup \u2014 leaving expired environments consuming compute and posing policy drift risk.",
+      "solution": "Built a React + TypeScript dashboard interacting with a FastAPI control plane to dynamically provision Kubernetes namespaces via the official Python client. Each namespace is tagged with deterministic labels (opsdesk-ephemeral, opsdesk-owner, opsdesk-env-name) and tracked in a SQLite state database. An out-of-process CronJob Reaper queries expired environments and deletes corresponding namespaces via the K8s API, independent of the API server lifecycle.",
+      "outcome": "Fully automated ephemeral namespace provisioning with zero manual cleanup. Self-service UI reduced environment wait time to seconds, while Reaper enforcement eliminated resource sprawl and the RBAC ServiceAccount demonstrated least-privilege cluster access patterns.",
+      "architecture": "React UI (TypeScript + Vite) -> FastAPI backend -> SQLAlchemy + SQLite state DB + Kubernetes Python client -> K3s namespaces. CronJob Reaper container -> SQLite query for expired records -> Kubernetes namespace deletion via API.",
+      "architectureSteps": [
+        "Developer opens React dashboard and submits a provisioning request with namespace name and TTL",
+        "FastAPI backend generates a UUID-suffixed namespace name to prevent collisions",
+        "Python Kubernetes client creates the namespace with opsdesk-ephemeral=true and owner labels",
+        "SQLite DB records the environment metadata: owner, created_at, expires_at, status",
+        "React frontend polls /environments every 10 seconds showing live status and TTL countdown",
+        "Kubernetes CronJob wakes the Reaper container on schedule",
+        "Reaper queries SQLite for records where expires_at <= now() and status=active",
+        "Reaper calls delete_namespaced_pod() for each expired environment and marks DB record as Expired",
+        "Developer can also trigger manual deletion from the UI at any time"
+      ],
+      "scope": "Ephemeral Kubernetes namespace provisioning, TTL enforcement, self-service dashboard, SQLite audit state, and least-privilege RBAC. Deployed via Podman + K3s containerd import.",
+      "mainCapability": "Self-service ephemeral Kubernetes environment lifecycle management with automated TTL reclamation",
+      "capabilities": [
+        "Self-service namespace provisioning via React UI with live TTL countdown",
+        "UUID-suffixed namespace naming to prevent collision across concurrent environments",
+        "Label-based namespace tagging (opsdesk-ephemeral, opsdesk-owner) for deterministic cluster querying",
+        "Out-of-process CronJob Reaper for TTL enforcement independent of API server restarts",
+        "SQLite + SQLAlchemy state model with audit records persisted in Kubernetes PVC",
+        "Least-privilege ClusterRole limited strictly to namespace API operations"
+      ],
+      "decisions": [
+        {
+          "title": "SQLite over PostgreSQL for state storage",
+          "detail": "SQLite with PVC mount was chosen for simplicity and single-node cluster portability. The schema tracks operational state separately from cluster runtime state. A PostgreSQL migration is planned for multi-node scale."
+        },
+        {
+          "title": "Out-of-process Reaper via K8s CronJob",
+          "detail": "Running the reaper as a CronJob container rather than an in-memory thread in FastAPI ensures lifecycle management persists across API server restarts and crashes. This is the safer operational model."
+        },
+        {
+          "title": "UUID-suffixed namespace names",
+          "detail": "Appending a UUID suffix to developer-supplied names prevents naming collisions from concurrent provisioning requests and allows multiple environments per developer to coexist."
+        },
+        {
+          "title": "ClusterRole scoped to namespace API only",
+          "detail": "The opsdesk-idp-sa ServiceAccount ClusterRole is restricted to get, list, watch, create, and delete on namespaces. No broader cluster access is granted, applying least-privilege by design."
+        }
+      ],
+      "validation": [
+        "Integration test script test_gen.py verifies dynamic namespace creation via create_ephemeral_namespace",
+        "kubectl get namespace <name> --show-labels confirms opsdesk-ephemeral=true label presence",
+        "Reaper successfully deletes namespaces after TTL expiry and marks DB records as Expired",
+        "deploy.sh builds Podman images, imports into k3s containerd, and applies RBAC + Deployment + CronJob manifests",
+        "React UI polling confirms live environment card state updates on 10-second intervals"
+      ],
+      "validationStatus": "Namespace creation, label tagging, TTL-based deletion, RBAC enforcement, and UI live status polling validated via integration tests and deployment script.",
+      "operationalControls": [
+        {
+          "title": "Least-privilege ClusterRole",
+          "detail": "ClusterRole bound to dedicated ServiceAccount \u2014 no ambient cluster-admin access. Permissions restricted to namespace API operations only."
+        },
+        {
+          "title": "UUID suffix prevents namespace squatting",
+          "detail": "UUID-suffixed namespace names prevent collision and squatting across concurrent provisioning requests."
+        },
+        {
+          "title": "Out-of-band Reaper CronJob",
+          "detail": "Reaper runs as a CronJob \u2014 TTL enforcement survives API server restarts and does not depend on FastAPI process liveness."
+        },
+        {
+          "title": "Persistent SQLite audit trail",
+          "detail": "SQLite PVC provides persistent audit trail of all provisioned and expired environments, independent of pod restarts."
+        }
+      ],
+      "challenges": [
+        {
+          "title": "SQLite thread safety across async handlers",
+          "detail": "SQLite check_same_thread=False required careful connection lifecycle management across FastAPI async handlers to avoid concurrency errors."
+        },
+        {
+          "title": "Separate RBAC for Reaper CronJob",
+          "detail": "Reaper CronJob requires its own RBAC permissions separate from the FastAPI backend ServiceAccount, adding manifest complexity."
+        },
+        {
+          "title": "Asynchronous namespace deletion",
+          "detail": "Namespace deletion is asynchronous in Kubernetes \u2014 status transitions through Terminating before completing, requiring DB state to track deletion independently."
+        }
+      ],
+      "limitations": [
+        "SQLite is not production-suitable for multi-node deployments \u2014 PostgreSQL migration is pending",
+        "Current provisioning creates empty namespaces only; templated resource bundles (Redis, PostgreSQL per namespace) are scaffolded in schema but not yet implemented",
+        "CORS is configured with allow_origins=['*'] for local development \u2014 production origin restriction required before public exposure",
+        "No authentication on the FastAPI API itself \u2014 intended for internal cluster access only"
+      ],
+      "lessonsLearned": [
+        "Out-of-process reconciliation loops (CronJob Reaper) are significantly more resilient than in-process timers for lifecycle management",
+        "UUID suffix patterns for Kubernetes resource names are a simple but effective collision-prevention mechanism in multi-tenant environments",
+        "SQLite with PersistentVolumeClaim provides a pragmatic stateful storage solution for small-scale platforms without introducing PostgreSQL operational complexity"
+      ],
+      "nextImprovement": "Migrate state storage to PostgreSQL StatefulSet, implement templated namespace bundles with scoped service resources, and add JWT authentication to the FastAPI API gateway.",
+      "kubernetesConcepts": [
+        "Namespaces",
+        "CronJobs",
+        "ServiceAccounts",
+        "ClusterRoles",
+        "ClusterRoleBindings",
+        "PersistentVolumeClaims",
+        "Kubernetes Python Client"
+      ],
+      "categories": [
+        "Kubernetes",
+        "Platform",
+        "Automation",
+        "Security"
+      ],
+      "tags": [
+        "React",
+        "TypeScript",
+        "FastAPI",
+        "K3s",
+        "RBAC",
+        "Podman",
+        "SQLite",
+        "SQLAlchemy"
+      ],
+      "demonstrates": "Platform engineering and governance through automated environment lifecycle management, label-based cluster segmentation, and restrictive least-privilege RBAC in Kubernetes.",
+      "caseStudy": "/projects/opsdesk-idp.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/opsdesk-idp"
+        }
+      ]
+    },
+    {
+      "title": "Secure Policy AI Assistant (Private RAG)",
+      "slug": "opsdesk-rag",
+      "featured": false,
+      "type": "AI / ML Infrastructure",
+      "domain": "Machine learning infrastructure",
+      "context": "Air-gapped enterprise ML \u00b7 Stateful Vector Database \u00b7 Asynchronous Queues",
+      "language": "Python / Celery / pgvector",
+      "status": "Validated",
+      "summary": "Scaffolded a complete, air-gapped Retrieval-Augmented Generation (RAG) system running entirely inside Kubernetes \u2014 no document data leaves the local network. Uses PostgreSQL + pgvector for vector storage, Celery for async embedding generation, and sentence-transformers for local 384-d inference.",
+      "problem": "Enterprise security policies strictly prohibit sending sensitive internal documents to third-party public AI APIs such as OpenAI, requiring a fully local, air-gapped RAG architecture that runs inside Kubernetes with no egress to external inference endpoints.",
+      "solution": "Implemented a FastAPI document ingestion gateway, Celery workers backed by Redis for background document chunking and local sentence-transformer embedding generation (all-MiniLM-L6-v2), and a PostgreSQL StatefulSet with pgvector extension for L2-distance vector similarity search. No external API calls are made at any stage of the pipeline.",
+      "outcome": "A fully operational asynchronous ML pipeline capable of ingesting documents, splitting into paragraph-boundary chunks, generating 384-dimensional local embeddings, storing in pgvector, and executing top-3 nearest-neighbor semantic retrieval \u2014 ready for local LLM inference integration.",
+      "architecture": "Client -> FastAPI (/documents, /query) -> Redis -> Celery workers -> sentence-transformers (all-MiniLM-L6-v2) -> PostgreSQL + pgvector StatefulSet. Query path: FastAPI -> Celery task -> embed query -> pgvector L2 distance search -> return top-3 context chunks.",
+      "architectureSteps": [
+        "Document uploaded to FastAPI /api/v1/documents endpoint",
+        "Upload task dispatched to Celery via Redis broker",
+        "Celery worker splits document on paragraph boundaries (\\n\\n)",
+        "sentence-transformers generates 384-d vector for each paragraph chunk",
+        "Chunk + vector committed to PostgreSQL document_chunks table via pgvector",
+        "Query submitted to FastAPI /api/v1/query endpoint",
+        "Query embedding generated by same sentence-transformers model",
+        "pgvector L2 distance operator executes top-3 nearest-neighbor search",
+        "Retrieved context chunks returned for local LLM inference step"
+      ],
+      "scope": "Air-gapped document ingestion, vector embedding, and semantic retrieval pipeline deployed on K3s. No external API calls at any stage. Local LLM generation integration point scaffolded.",
+      "mainCapability": "Fully local, air-gapped RAG pipeline with async embedding generation and pgvector semantic search inside Kubernetes",
+      "capabilities": [
+        "Zero-egress document ingestion \u2014 100% air-gapped, no external API calls",
+        "Local 384-d embedding generation via sentence-transformers all-MiniLM-L6-v2",
+        "Asynchronous processing pipeline decoupling HTTP API from embedding compute via Celery + Redis",
+        "Semantic vector similarity search using pgvector L2 distance operator in PostgreSQL",
+        "PostgreSQL StatefulSet with PVC for durable vector and chunk storage across pod restarts",
+        "Lazy model loading in Celery workers to minimize memory during idle state"
+      ],
+      "decisions": [
+        {
+          "title": "PostgreSQL + pgvector over dedicated vector databases",
+          "detail": "Avoided introducing separate specialized vector databases (Pinecone, Weaviate) by leveraging native pgvector extension in reliable, operationally-familiar PostgreSQL. Reduces dependency surface and keeps the data layer in a single stateful store."
+        },
+        {
+          "title": "Celery + Redis for async embedding pipeline",
+          "detail": "Decoupling document chunking and embedding generation from FastAPI HTTP handlers via Celery ensures high API throughput and low request latency. Embedding compute runs independently of the HTTP server lifecycle."
+        },
+        {
+          "title": "sentence-transformers all-MiniLM-L6-v2 for local inference",
+          "detail": "Chosen for 384-d embedding quality, low memory footprint, and no external API dependency. The model runs entirely within the cluster, satisfying the air-gapped security constraint."
+        },
+        {
+          "title": "Paragraph-boundary chunking strategy",
+          "detail": "Documents are split on double-newline boundaries as a pragmatic starting point. Semantic or sliding-window chunking is planned for improved retrieval quality on long-form content."
+        }
+      ],
+      "validation": [
+        "deploy.sh builds Podman images and imports into k3s containerd, applies all K8s manifests under opsdesk-system namespace",
+        "Document processing pipeline splits raw text, calculates embeddings, and commits DocumentChunk records to PostgreSQL",
+        "Query endpoint dispatches Celery task, calculates query embedding, and executes L2 pgvector search returning top-3 chunks",
+        "PostgreSQL StatefulSet persists vector data across pod restarts via PersistentVolumeClaim",
+        "All embedding and retrieval operations confirmed to generate zero external network requests"
+      ],
+      "validationStatus": "Full ingestion and retrieval pipeline validated: document upload, paragraph chunking, local embedding generation, pgvector storage, and L2 nearest-neighbor query all functional.",
+      "operationalControls": [
+        {
+          "title": "Zero-egress enforcement",
+          "detail": "All model inference runs inside cluster \u2014 no external API keys or endpoints required at any pipeline stage."
+        },
+        {
+          "title": "Durable vector storage via PVC",
+          "detail": "PostgreSQL + PVC ensures vector data survives pod restarts and node reboots without data loss."
+        },
+        {
+          "title": "Lazy model loading",
+          "detail": "Celery workers use lazy model loading \u2014 SentenceTransformer initialized only on task execution, minimizing idle memory usage."
+        },
+        {
+          "title": "Redis as ephemeral broker only",
+          "detail": "Redis acts as ephemeral broker only \u2014 no sensitive document data is persisted in Redis at any point."
+        }
+      ],
+      "challenges": [
+        {
+          "title": "pgvector column typing and indexing",
+          "detail": "pgvector L2 distance queries require correct vector column typing and index configuration for performance at scale."
+        },
+        {
+          "title": "Model path sharing across workers",
+          "detail": "Celery workers must share the same model path \u2014 volume mounts or image baking required for distributed worker setups."
+        },
+        {
+          "title": "StatefulSet orderly shutdown",
+          "detail": "PostgreSQL StatefulSet orderly shutdown requires PodDisruptionBudget consideration in production to avoid data loss during upgrades."
+        }
+      ],
+      "limitations": [
+        "Local LLM generation step returns a structured skeleton response \u2014 llama.cpp or Ollama integration is the planned next phase",
+        "Paragraph-boundary chunking may miss semantic context across paragraph splits in dense technical documents",
+        "No dedicated frontend application \u2014 API interaction is via direct HTTP endpoints",
+        "Single-node pgvector deployment without replication \u2014 suitable for lab scale, not production HA"
+      ],
+      "lessonsLearned": [
+        "pgvector eliminates the need for a dedicated vector database in small to medium corpus sizes \u2014 PostgreSQL can serve as the full data layer",
+        "Lazy model loading in Celery workers is essential to prevent unnecessary GPU/CPU memory allocation during idle worker states",
+        "Asynchronous task queues are the correct architecture for ML inference pipelines even at small scale \u2014 synchronous HTTP handlers would block under realistic document loads"
+      ],
+      "nextImprovement": "Integrate local LLM inference via llama.cpp or Ollama; implement sliding-window semantic chunking; add a React query UI frontend for the assistant interface.",
+      "kubernetesConcepts": [
+        "StatefulSets",
+        "PersistentVolumeClaims",
+        "Internal DNS and Services",
+        "Deployments",
+        "Namespaces"
+      ],
+      "categories": [
+        "Machine Learning",
+        "Kubernetes",
+        "Security"
+      ],
+      "tags": [
+        "FastAPI",
+        "Celery",
+        "pgvector",
+        "PostgreSQL",
+        "Redis",
+        "K3s",
+        "sentence-transformers",
+        "Podman"
+      ],
+      "demonstrates": "Building secure, stateful ML infrastructure using pgvector and Celery within an air-gapped Kubernetes boundary \u2014 zero external API dependency at any pipeline stage.",
+      "caseStudy": "/projects/opsdesk-rag.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/opsdesk-rag"
+        }
+      ]
+    },
+    {
+      "title": "Continuous Chaos & Resilience Mesh",
+      "slug": "opsdesk-chaos",
+      "featured": false,
+      "type": "Chaos Engineering Tool",
+      "domain": "Reliability and operations",
+      "context": "Resilience Testing \u00b7 Fault Injection \u00b7 Automated Healing Validation",
+      "language": "Python / React",
+      "status": "Validated",
+      "summary": "Developed a chaos engineering controller and operator dashboard to automatically inject faults \u2014 pod termination and network blackholes \u2014 into K3s workloads and validate ReplicaSet self-healing and CNI-enforced network resilience, with full real-time audit logging.",
+      "problem": "Untested Kubernetes environments harbor hidden single points of failure, unhandled network partitions, and cascading failure modes that surface only under production conditions. Applications must prove they survive node loss, pod eviction, and network isolation before being considered resilient.",
+      "solution": "Built a high-privilege Chaos Controller FastAPI backend integrating with the Kubernetes Python client to delete pods and dynamically create and remove NetworkPolicy objects that black-hole all ingress and egress traffic to targeted workloads. A React + TypeScript dashboard allows SREs to select target namespace and label selector, trigger experiments, and review a real-time audit log of every destructive action.",
+      "outcome": "Proven capability to validate ReplicaSet auto-healing, ingress/egress resilience, and circuit-breaker timeout logic in a controlled, repeatable manner. All fault injections are logged with timestamp, target, action, and API response for full auditability.",
+      "architecture": "React Dashboard (TypeScript + Vite) -> FastAPI Controller (/api/v1/chaos/inject, /api/v1/chaos/audit) -> chaos_engine.py -> Kubernetes Python client (CoreV1Api, NetworkingV1Api). Pod termination: random.choice() pod selection -> delete_namespaced_pod(). Network blackhole: create chaos-blackhole-{app} NetworkPolicy with empty ingress+egress. Restore: delete NetworkPolicy.",
+      "architectureSteps": [
+        "SRE opens React dashboard and selects target namespace and pod label selector",
+        "Dashboard submits POST /api/v1/chaos/inject with action: pod_kill or network_blackhole",
+        "chaos_engine.py queries matching pods via list_namespaced_pod with label_selector",
+        "For pod_kill: random.choice() selects one pod, delete_namespaced_pod() terminates it",
+        "For network_blackhole: create NetworkPolicy chaos-blackhole-{target_app} with empty ingress:[] egress:[]",
+        "For network_restore: delete_namespaced_network_policy() removes the blackhole policy",
+        "FastAPI appends timestamped audit record with target, action, and K8s API response",
+        "React dashboard auto-refreshes audit log every 5 seconds"
+      ],
+      "scope": "Kubernetes chaos fault injection: pod termination, network blackholing, network restoration. Deployed in opsdesk-system namespace. High-privilege ClusterRole required for NetworkPolicy management.",
+      "mainCapability": "Controlled Kubernetes fault injection for ReplicaSet self-healing validation and CNI-enforced network resilience testing",
+      "capabilities": [
+        "Pod termination targeting pods by label selector with random instance selection",
+        "Declarative CNI network blackholing via standard Kubernetes NetworkPolicy objects \u2014 no host-level kernel access required",
+        "Instant network restoration by deleting the chaos NetworkPolicy",
+        "Real-time audit log with timestamp, target namespace, selector, action, and K8s API response",
+        "React SRE dashboard with 5-second audit log polling and live experiment status",
+        "High-privilege RBAC ClusterRole scoped to pod and networkpolicy API operations"
+      ],
+      "decisions": [
+        {
+          "title": "Declarative NetworkPolicy blackholing over iptables injection",
+          "detail": "Using native Kubernetes NetworkPolicy objects with empty ingress and egress rules avoids installing invasive host daemonsets or kernel modules. Standard NetworkPolicy is portable across CNI implementations (Cilium, Calico) and does not require root host access."
+        },
+        {
+          "title": "Random pod selection within label selector",
+          "detail": "random.choice() selects a single pod from matching instances to simulate unexpected pod loss. This is more realistic than always killing the first pod and exercises different failure paths across repeated experiments."
+        },
+        {
+          "title": "In-memory audit log with UI display",
+          "detail": "Every destructive action is captured in an in-memory audit list with timestamp and full API response. This ensures every chaos injection is traceable during a testing session without requiring an external database."
+        },
+        {
+          "title": "Separate ServiceAccount with targeted ClusterRole",
+          "detail": "The opsdesk-chaos-sa ServiceAccount ClusterRole grants only list/delete for pods and create/delete for networkpolicies. No broader cluster-admin access is granted despite the tool's high-privilege nature."
+        }
+      ],
+      "validation": [
+        "Pod termination directly triggers Kubernetes controller manager to schedule replacement pod \u2014 ReplicaSet self-healing validated",
+        "Network blackhole NetworkPolicy confirmed to drop 100% ingress and egress traffic to targeted pods via Cilium CNI enforcement",
+        "Network restore confirmed to immediately re-establish traffic flow on policy deletion",
+        "deploy.sh builds Podman images, loads into k3s containerd, and deploys controller + RBAC into opsdesk-system",
+        "Audit log captures timestamp, target namespace, selector, action, and Kubernetes API response for each experiment"
+      ],
+      "validationStatus": "Pod termination and network blackhole injection validated via Kubernetes API. RBAC ClusterRole and ServiceAccount deployment confirmed. Audit trail captures all destructive operations.",
+      "operationalControls": [
+        {
+          "title": "Dedicated ServiceAccount without cluster-admin",
+          "detail": "Dedicated opsdesk-chaos-sa ServiceAccount \u2014 chaos controller does not run with ambient cluster-admin. ClusterRole restricted to pod and networkpolicies API operations only."
+        },
+        {
+          "title": "Deterministic NetworkPolicy naming",
+          "detail": "NetworkPolicy blackholes are named deterministically (chaos-blackhole-{app}) \u2014 easy to identify and clean up manually if needed."
+        },
+        {
+          "title": "Full audit trail per experiment",
+          "detail": "Audit log provides full traceability of every destructive action within a testing session, including timestamp, target, action, and K8s API response."
+        },
+        {
+          "title": "ClusterRole scoped to fault injection APIs only",
+          "detail": "ClusterRole restricted to pod and networkpolicies API operations only \u2014 no broader read or write access to other cluster resources."
+        }
+      ],
+      "challenges": [
+        {
+          "title": "CNI dependency for NetworkPolicy enforcement",
+          "detail": "NetworkPolicy enforcement requires a CNI that supports NetworkPolicy \u2014 Cilium required for blackholing in this K3s cluster; default Flannel does not enforce."
+        },
+        {
+          "title": "Random pod selection coverage",
+          "detail": "Pod termination selects a random pod \u2014 repeated runs may not cover all replica instances without explicitly iterating selection across all pods."
+        },
+        {
+          "title": "In-memory audit log is process-bound",
+          "detail": "In-memory audit log does not survive API server restarts \u2014 a persistent store is required for production chaos engineering operations."
+        }
+      ],
+      "limitations": [
+        "Audit log is in-memory only \u2014 persistence to PostgreSQL or a SIEM endpoint is a planned improvement",
+        "Network policy blackholing requires a CNI that enforces NetworkPolicy (Cilium/Calico) \u2014 does not work with the default Flannel CNI",
+        "Dashboard uses 5-second polling \u2014 WebSocket or SSE streaming would provide real-time fault event updates without periodic requests",
+        "No scheduling or randomized experiment automation \u2014 experiments are manually triggered only"
+      ],
+      "lessonsLearned": [
+        "Declarative NetworkPolicy blackholing via empty ingress/egress rules is the most portable and least invasive approach to network fault injection in Kubernetes \u2014 no kernel modules, no daemonsets",
+        "Random pod selection across label selectors reveals different failure modes than deterministic selection \u2014 important for covering all replica instances in a self-healing validation",
+        "In-process audit logging is sufficient for lab-scale chaos testing but must be externalized to a persistent store for production use cases"
+      ],
+      "nextImprovement": "Persist audit log to PostgreSQL, add scheduled/automated experiment cycles, integrate WebSocket streaming for real-time fault event UI, and extend to latency injection and CPU stress scenarios.",
+      "kubernetesConcepts": [
+        "NetworkPolicies",
+        "Pod Lifecycle",
+        "ReplicaSets",
+        "RBAC",
+        "ServiceAccounts",
+        "ClusterRoles",
+        "Kubernetes Python Client"
+      ],
+      "categories": [
+        "Reliability",
+        "Kubernetes",
+        "Security"
+      ],
+      "tags": [
+        "Python",
+        "React",
+        "TypeScript",
+        "K3s",
+        "Chaos Engineering",
+        "Cilium",
+        "Podman"
+      ],
+      "demonstrates": "Site Reliability Engineering practices via automated fault injection, declarative CNI network blackholing, and ReplicaSet self-healing validation in Kubernetes.",
+      "caseStudy": "/projects/opsdesk-chaos.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/opsdesk-chaos"
+        }
+      ]
+    },
+    {
+      "title": "Secure Always-On Git Platform",
+      "slug": "secure-always-on-git-platform",
+      "featured": true,
+      "type": "Infrastructure Migration Case Study",
+      "domain": "Reliability and operations",
+      "context": "Live operational foundation \u00b7 Always-on VPS \u00b7 Reboot-persistent",
+      "language": "Ansible / Bash",
+      "status": "Validated",
+      "summary": "Designed and validated an always-on private Git foundation on a VPS with identity-based access, automated TLS, fail-closed activation, tested recovery, and verified reboot persistence.",
+      "problem": "Infrastructure automation depended on a Git service hosted by a Kubernetes homelab that powers down nightly. The replacement foundation had to remain available independently without exposing administration, Git HTTPS, or private DNS to the public Internet.",
+      "solution": "An Ubuntu VPS runs Gitea and PostgreSQL through root-managed Podman Quadlets. Tailscale identity policy controls access, Caddy terminates private HTTPS, Unbound provides split DNS, DNS-01 manages TLS, nftables restricts public access, and Ansible owns guarded activation, validation, rollback, and reboot-safe systemd ordering.",
+      "outcome": "The private foundation passed its final reboot without manual intervention: Git HTTPS, split DNS, administration, application health, database health, certificate state, policy evidence, and firewall controls persisted. Production repositories and databases remain on the source platform pending a separately controlled migration.",
+      "architecture": "Identity-verified clients reach only the VPS private interface. Caddy forwards private HTTPS to loopback-only Gitea, which uses PostgreSQL on a private container network with no host database listener. Unbound answers the private Git name on the same identity-controlled interface, while public web delivery remains separate and unchanged.",
+      "architectureSteps": [
+        "Identity-verified client",
+        "Least-privilege tailnet policy",
+        "Private VPS interface",
+        "Split DNS and private HTTPS",
+        "Caddy reverse proxy",
+        "Gitea Podman Quadlet",
+        "PostgreSQL private network"
+      ],
+      "demonstrates": "The project connects Linux administration, identity-based networking, container runtime design, TLS and DNS lifecycle management, fail-closed Ansible automation, service dependency diagnosis, rollback engineering, and evidence-led validation without overstating the unfinished production migration.",
+      "mainCapability": "Builds a reboot-persistent private Git foundation that remains independent of a power-cycled Kubernetes cluster while preserving a deny-by-default public boundary.",
+      "validationStatus": "Private foundation reboot-persistent; production migration pending",
+      "recruiterResult": "Reboot persistence, private HTTPS, DNS, service health, firewall, and negative-access checks passed.",
+      "constraints": [
+        "Administrative and private-service access had to remain unavailable from the public Internet.",
+        "The existing public proxy, public DNS, Kubernetes environment, and home Git service could not be changed during the private stage.",
+        "Policy, certificate, identity, health, rollback, and reboot gates had to fail closed.",
+        "Production repositories, packages, and database content were explicitly outside this completed foundation scope."
+      ],
+      "capabilities": [
+        "Separated Git availability from the homelab power schedule with an always-on VPS foundation",
+        "Implemented named non-root administration, private identity policy, and public-access denial",
+        "Ran Gitea and PostgreSQL through root-managed Podman Quadlets with no host database listener",
+        "Automated DNS-01 TLS, split DNS, private reverse proxying, service health, and policy gates",
+        "Diagnosed and corrected a reboot-time service race through an Ansible-managed readiness check and systemd ordering",
+        "Proved rollback controls, positive and negative connectivity, reboot persistence, and final idempotence"
+      ],
+      "validation": [
+        "51 project tests passed",
+        "All seven Ansible playbooks passed syntax validation",
+        "Final Ansible reconciliation reported changed=0 and failed=0",
+        "Final reboot-persistence checks passed without manual Caddy intervention",
+        "Authorized private HTTPS, split DNS over TCP and UDP, and administrative access passed",
+        "Public SSH, private HTTPS staging, and public DNS-port negative tests passed",
+        "The existing public proxy, public DNS, Kubernetes environment, and home Git service remained unchanged"
+      ],
+      "decisions": [
+        {
+          "title": "Private identity instead of public exposure",
+          "detail": "Tailscale identity and explicit least-privilege grants protect administration, HTTPS, and split DNS. This reduces exposed surface area while making tailnet policy and provider-console recovery operational dependencies."
+        },
+        {
+          "title": "Host Quadlets instead of the source Kubernetes runtime",
+          "detail": "Root-managed Podman Quadlets make the target Git service independent of the nightly cluster lifecycle. The trade-off is a deliberately smaller single-host runtime rather than a claim of high availability."
+        },
+        {
+          "title": "DNS-01 for a private listener",
+          "detail": "Exact-name DNS-01 issuance allows a publicly trusted certificate without opening an HTTP challenge path or changing the existing public endpoint. Credential scope and renewal validation remain explicit controls."
+        },
+        {
+          "title": "Evidence-gated activation",
+          "detail": "Ansible and guarded scripts require policy, certificate, listener, health, rollback, and negative-test evidence before claiming success. The additional gates trade speed for reviewable failure boundaries."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Identity and SSH hardening",
+          "detail": "A named non-root administrator uses ordinary OpenSSH through Tailscale. Remote root, password, keyboard-interactive, public SSH, and Tailscale SSH access remain disabled or refused."
+        },
+        {
+          "title": "Private listener boundaries",
+          "detail": "Caddy and Unbound bind only to the private interface, Gitea publishes loopback HTTP, and PostgreSQL has no host listener. Positive private tests are paired with public negative tests."
+        },
+        {
+          "title": "Validated TLS and policy lifecycle",
+          "detail": "Restricted DNS-01 issuance, certificate validation and renewal testing, least-privilege policy tests, and idempotent policy attestation keep external trust dependencies reviewable."
+        },
+        {
+          "title": "Rollback and recovery",
+          "detail": "Access-control changes use timed automatic rollback, configuration changes remain Ansible-managed, and an MFA-protected provider recovery console supplies an independent administration path."
+        }
+      ],
+      "challenges": [
+        {
+          "title": "Configuration-valid service failed after reboot",
+          "detail": "Caddy passed configuration validation but started before its private Tailscale address existed. Service evidence isolated the startup race from proxy and certificate concerns."
+        },
+        {
+          "title": "Runtime dependency made explicit",
+          "detail": "A strict readiness helper and systemd drop-in now wait for the exact private interface state, order Caddy after Tailscale, and retry on failure. The existing Ansible role owns the full change and validation chain."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Linux service administration",
+        "Ansible roles and handlers",
+        "Podman Quadlets",
+        "systemd dependencies",
+        "Private DNS",
+        "DNS-01 ACME",
+        "TLS lifecycle",
+        "Least-privilege networking",
+        "Rollback and recovery testing"
+      ],
+      "evidence": {
+        "label": "Sanitized completion evidence",
+        "source": "Sanitized live output",
+        "content": "private foundation: complete\nreboot persistence: passed\nproject tests: 51 passed\nAnsible syntax: 7 playbooks passed\nfinal Ansible run: changed=0, failed=0\nproduction data migration: pending"
+      },
+      "currentResult": "The completed private foundation is reboot-persistent and deny-by-default. It is ready for a separately approved backup, restore rehearsal, and controlled migration; no production repository or database move is claimed here.",
+      "remainingWork": [
+        "Deploy and validate Kubernetes egress integration",
+        "Integrate Flux, runner, and BuildKit access through the approved private path",
+        "Create a consistent production source backup",
+        "Rehearse an isolated restore and application validation",
+        "Perform a controlled production cutover with rollback evidence",
+        "Retire the home service only after explicit approval and post-cutover checks"
+      ],
+      "limitations": [
+        "The case study covers the completed private VPS foundation, not a completed production Gitea migration.",
+        "Kubernetes egress, Flux, runner, BuildKit, and CoreDNS integration remain future work.",
+        "The single VPS foundation is not presented as high availability or complete disaster recovery.",
+        "Private topology, endpoints, credentials, policy contents, and recovery procedures are intentionally omitted."
+      ],
+      "lessonsLearned": [
+        "Configuration syntax can pass while runtime ordering still fails; reboot testing is a separate evidence gate.",
+        "Positive private connectivity is incomplete without public negative tests and an independent recovery path.",
+        "Idempotence and rollback are operational properties that need live validation, not documentation alone."
+      ],
+      "nextImprovement": "Create a consistent source backup and prove it through an isolated restore before authorizing any production cutover.",
+      "categories": [
+        "Automation",
+        "Infrastructure Tools",
+        "Networking",
+        "Platform",
+        "Reliability",
+        "Security"
+      ],
+      "scope": "Completed self-managed private VPS foundation. Production data migration, Kubernetes egress, GitOps and build-runner integration, public cutover, and home-service shutdown remain outside the published result.",
+      "tags": [
+        "Linux",
+        "Ansible",
+        "Podman",
+        "Gitea",
+        "PostgreSQL",
+        "Tailscale",
+        "Caddy",
+        "Unbound",
+        "nftables",
+        "systemd",
+        "DNS-01",
+        "ACME"
+      ],
+      "caseStudy": "/projects/secure-always-on-git-platform.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/secure-always-on-git-platform"
+        }
+      ]
+    },
+    {
+      "title": "Hybrid-Cloud Kubernetes Disaster Recovery on OCI",
+      "slug": "oci-k3s-dr",
+      "featured": true,
+      "type": "Cloud Infrastructure Case Study",
+      "domain": "Data protection and recovery",
+      "context": "Enterprise production pattern \u00b7 OCI cloud infrastructure \u00b7 Automated DR drills",
+      "language": "Terraform / Bash / Python",
+      "status": "Validated",
+      "summary": "A cost-guarded Oracle Cloud recovery system that encrypts a controlled k3s workload off site, restricts the uploader by design, and proves one backup through an isolated restore.",
+      "problem": "A local cluster and its storage can share the same failure boundary. Moving recovery data off site introduces separate identity, encryption, retention, cost, and dependency risks, while an uploaded object still does not prove that an application can be recovered.",
+      "solution": "Terraform defines a compartment-scoped OCI foundation with private Object Storage, a default Vault and software key, restrictive networking, notifications, and a dedicated create/list uploader. Backup confidentiality relies on client-side age encryption before upload; the bucket adds provider-managed encryption rather than a customer-managed key. A hardened Kubernetes job exports selected non-secret resources, creates and validates a PostgreSQL dump, checksums and packages the payload, uploads with no-overwrite semantics, verifies presence, and removes plaintext working data.",
+      "outcome": "The OCI foundation was applied and reported converged, one encrypted backup was verified, uploader denial tests passed, and that backup was restored into a separate namespace and fresh volume with deterministic data checks. A read-only tenancy inventory on 24 July 2026 confirmed the private versioned bucket, five lifecycle rules, private subnet, Vault/key/secret metadata, budget and notification topic, with no compute, OKE, load balancer, NAT gateway, or database resources. The synthetic scope, notification delivery, retention lock, hard quotas, independent key custody, Flux ownership, and recurring restores remain incomplete.",
+      "architecture": "The data path runs from a controlled k3s workload through allowlisted export, database dump, checksums, deterministic packaging, client-side age encryption, a create/list-only identity, and private OCI Object Storage. Recovery uses separate administrator authority, strict archive validation, and an isolated PostgreSQL target. Terraform owns the cloud foundation; Kubernetes manifests and guarded scripts own workload deployment and secret handoff.",
+      "architectureSteps": [
+        "Controlled k3s workload",
+        "Allowlisted resource export",
+        "PostgreSQL custom dump",
+        "Metadata and SHA-256 checks",
+        "Local age encryption",
+        "Create/list-only upload",
+        "Private OCI Object Storage",
+        "Isolated restore and data verification"
+      ],
+      "demonstrates": "The project treats disaster recovery as a chain of bounded claims: prevent unintended cloud resources, keep secrets out of state, limit uploader authority, validate the archive before use, prove recovery away from the source volume, and leave unresolved operational dependencies visible.",
+      "mainCapability": "Connects self-hosted k3s to a private OCI recovery boundary and validates one controlled PostgreSQL backup through an isolated restore.",
+      "validationStatus": "Synthetic backup and isolated restore verified; live OCI foundation inventory, Terraform validation, and repository safety suite pass",
+      "recruiterResult": "Encrypted synthetic PostgreSQL backup, uploader-denial paths, and an isolated restore passed.",
+      "constraints": [
+        "Current recovery evidence covers only a synthetic PostgreSQL workload and selected non-secret Kubernetes resources.",
+        "The design targets OCI Always Free resource classes; it does not claim a measured zero-cost billing result.",
+        "Recovery compute and OKE remain disabled, and the configuration excludes paid compute, load balancers, NAT gateways, and managed databases.",
+        "Backup storage is private and versioned; no public bucket or plaintext upload is permitted.",
+        "Recovery-key contents and uploader credentials must stay outside Terraform state and tracked Kubernetes YAML.",
+        "Existing cluster backup systems remain separate and unaffected by this validation scope."
+      ],
+      "foundation": [
+        {
+          "title": "Compartment-scoped Terraform modules",
+          "detail": "The root configuration composes foundation, network, Object Storage, Vault, notifications, and uploader-IAM modules around an existing isolated compartment and common governance tags. Sensitive identifiers are exposed only through sensitive outputs."
+        },
+        {
+          "title": "Private storage and recovery network",
+          "detail": "The applied design uses a private versioned Standard-tier bucket with lifecycle and destruction controls, plus a private subnet and service-gateway path that prohibit public instance addressing."
+        },
+        {
+          "title": "Keys and notifications",
+          "detail": "A default software-key Vault and key are destruction-protected, while secret contents are inserted outside Terraform. The notification topic exists, but no delivery subscription is claimed without an approved destination."
+        },
+        {
+          "title": "Compute safety interlocks",
+          "detail": "Recovery-instance and OKE feature flags default to false and are reinforced by variable validation, Terraform checks, and repository tests; neither resource class is part of the applied foundation."
+        }
+      ],
+      "costGovernance": [
+        {
+          "title": "Budgets warn; they do not enforce",
+          "detail": "The investigation found an existing budget, but the project does not present it as a spending barrier or as proof of zero billing."
+        },
+        {
+          "title": "Quotas are a separate enforcement layer",
+          "detail": "A compartment-scoped quota proposal covers prohibited compute, storage, networking, and database classes. Its syntax is validated, but live application remains review-gated."
+        },
+        {
+          "title": "Tests prevent unsafe definitions",
+          "detail": "Static checks reject recovery compute, OKE, load balancers, NAT gateways, databases, public buckets, non-default Vaults, non-software keys, unsafe IAM verbs, and missing lifecycle controls."
+        },
+        {
+          "title": "Lifecycle and capacity warnings",
+          "detail": "Object lifecycle rules bound retained daily, weekly, metadata, previous-version, and multipart data. A storage warning threshold supports review but is not presented as hard cost enforcement."
+        }
+      ],
+      "capabilities": [
+        "Applied an isolated OCI foundation for private storage, key management, restricted networking, notifications, and least-privilege upload",
+        "Executed an encrypted no-overwrite backup of selected Kubernetes configuration and a controlled PostgreSQL database",
+        "Restored the verified archive into a separate namespace and fresh persistent volume without reusing the source database",
+        "Prepared and remotely verified an immutable Linux amd64/arm64 backup image while leaving the live migration review-gated"
+      ],
+      "backupWorkflow": [
+        "Discover the allowlisted workload scope without reading Kubernetes Secret objects",
+        "Export selected Kubernetes resources and remove runtime-only metadata",
+        "Create a PostgreSQL custom-format dump and inspect its catalogue",
+        "Run the controlled data-integrity query and record versioned metadata",
+        "Generate and verify SHA-256 checksums for every payload member",
+        "Create a deterministic compressed archive",
+        "Encrypt the archive locally with an age X25519 recipient",
+        "Delete the plaintext archive before upload",
+        "Upload the ciphertext under a unique name with no-overwrite semantics",
+        "Verify non-zero object presence, then remove the ephemeral workspace"
+      ],
+      "validation": [
+        "Read-only OCI inventory on 24 July 2026 found one private versioned bucket with five lifecycle rules, one private subnet, one Vault, two key resources, one active secret, one budget, and one notification topic; no compute or managed Kubernetes resource was present",
+        "Applied-foundation report records reviewed plans, successful apply, a zero-drift follow-up plan, and live uploader allow/deny checks",
+        "Manual backup evidence records successful dump validation, deterministic data checks, encryption before upload, remote object verification, and plaintext cleanup",
+        "Isolated-restore evidence records a fresh namespace and volume, exact schema and data verification, source-workload integrity, negative paths, and cleanup",
+        "Current local make test passes ShellCheck, 12 mocked backup paths, 7 archive-validator tests, Terraform safety assertions, Kubernetes and container policies, range checks, quota syntax, recurring-restore contract, and blocker tests",
+        "Both Kubernetes overlays render locally and the immutable Linux amd64/arm64 image publication is remotely verified",
+        "Provider-backed terraform validate passes after the duplicate region declaration was reconciled; public repository CI now runs validation and the safety suite"
+      ],
+      "decisions": [
+        {
+          "title": "Object Storage instead of recovery compute",
+          "detail": "Off-site ciphertext does not require another always-on VM or cluster. This reduces cost and attack surface, while accepting that recovery compute must be provisioned separately during a real event."
+        },
+        {
+          "title": "Secret creation outside Terraform",
+          "detail": "The recovery identity is inserted and checked through guarded scripts so private key material never becomes a Terraform value or state attribute. The trade-off is explicit operator custody and recovery responsibility."
+        },
+        {
+          "title": "Create-only uploader authority",
+          "detail": "The scheduled workload can create a unique ciphertext and inspect its metadata, but cannot download, overwrite, delete, or access Vault. Recovery therefore uses separate administrator authority."
+        },
+        {
+          "title": "Restore as a separate evidence milestone",
+          "detail": "Backup metadata correctly records that the historical archive was not restored at creation time. A later isolated drill supplies separate evidence without rewriting the original artifact's claim."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Client-side encryption boundary",
+          "detail": "The archive is encrypted inside the restricted backup Pod before any OCI upload begins; only the public recipient is tracked, and plaintext workspace data is ephemeral and cleaned on exit."
+        },
+        {
+          "title": "Least privilege in cloud and cluster",
+          "detail": "OCI policy limits the uploader to the intended bucket prefix and create/inspect operations. Namespaced Kubernetes RBAC allows only the selected reads and denies Secret access, mutation, role escalation, and impersonation."
+        },
+        {
+          "title": "Restricted runtime and network",
+          "detail": "The backup container runs as a non-root user with a read-only root filesystem, dropped capabilities, bounded temporary storage, and egress limited to required cluster, database, and OCI paths."
+        },
+        {
+          "title": "Fail-closed archive validation",
+          "detail": "The restore validator accepts only the expected schema and regular-file path set, bounds extraction, requires complete checksum coverage, and rejects traversal, links, devices, duplicates, corruption, and non-empty restore targets."
+        }
+      ],
+      "challenges": [
+        {
+          "title": "Read-only container home failure",
+          "detail": "The first manual job stopped before export or upload because a CLI tried to create its default home directory. The workload now points HOME into the size-limited ephemeral volume, after which the backup completed."
+        },
+        {
+          "title": "Identity and CLI compatibility",
+          "detail": "The OCI identity domain required an email-shaped value and ambient administrator authentication initially overrode uploader tests. A reserved non-routable address and explicit API-key selection made the test boundary deterministic."
+        },
+        {
+          "title": "Terraform validation regression",
+          "detail": "A duplicate region declaration caused current validation to diverge from the earlier applied evidence. The provider now consumes the canonical root variables, provider-backed validation passes, and public repository CI guards the repaired path."
+        },
+        {
+          "title": "Operational dependencies outside automation",
+          "detail": "Independent offline key custody, an approved notification endpoint, clean Flux ownership, and secure recurring-restore credentials require separate operator or external-system action."
+        }
+      ],
+      "kubernetesConcepts": [
+        "CronJobs and Jobs",
+        "Namespaced RBAC",
+        "Cilium network policy",
+        "Pod Security Standards",
+        "ResourceQuota and LimitRange",
+        "StatefulSet recovery",
+        "Persistent volume isolation",
+        "Secret file mounts"
+      ],
+      "evidence": {
+        "label": "Sanitized implementation status",
+        "source": "Sanitized live output",
+        "content": "live OCI inventory: private/versioned bucket, five lifecycle rules, private subnet\npaid runtime: no compute, OKE, load balancer, NAT gateway, or database found\nbackup: encrypted upload verified\nuploader: create/list allowed; read/delete/key access denied\nrestore: isolated fresh-volume data check passed\nnotification subscription: not configured\nretention lock: not configured\nlocal safety suite and terraform validate: passed"
+      },
+      "currentResult": "The project has a deployed private OCI backup foundation, a verified encrypted backup, and a successful isolated restore for the controlled PostgreSQL workload. The 24 July 2026 live inventory agrees with the cost-guarded design and the public repository passes provider-backed Terraform validation and its safety suite. The evidence still does not prove cluster-wide or production recovery.",
+      "remainingWork": [
+        "Run a reviewed zero-drift plan before the next infrastructure change",
+        "Complete independent offline key-escrow custody and recovery verification",
+        "Configure and prove delivery to an approved notification destination",
+        "Review and apply the compartment quota policy only after live tenancy compatibility is confirmed",
+        "Migrate the workload to the verified immutable multi-architecture image through clean Flux ownership",
+        "Run the suspended recurring restore only after custody, notification, credential, and ownership gates pass",
+        "Expand recovery scope deliberately before making any cluster-wide claim and measure recovery objectives only from repeated evidence"
+      ],
+      "limitations": [
+        "The completed restore covers one synthetic PostgreSQL workload, selected non-secret manifests, and a fresh persistent volume; it excludes cluster-wide state, Kubernetes Secret values, volume snapshots, and production data.",
+        "The design targets Always Free resource classes, but no billing evidence supports a measured zero-cost claim and hard tenancy quotas are not applied.",
+        "The notification topic has no observed subscription, and the bucket has lifecycle deletion but no retention rule or WORM lock.",
+        "Object Storage uses provider-managed server-side encryption; the Vault exists for an escrow copy of the age identity and is not presented as the bucket encryption key.",
+        "Independent offline recovery-key custody, notification delivery, Flux migration, and recurring restore execution remain operationally incomplete.",
+        "The published multi-architecture image has open fixable HIGH findings in upstream client dependencies, and the live workload has not migrated to the verified digest."
+      ],
+      "lessonsLearned": [
+        "An uploaded ciphertext, a readable archive, and a restored application answer different recovery questions and should remain separate evidence gates.",
+        "Least-privilege upload reduces the blast radius of scheduled credentials, but it requires a separate and well-documented recovery identity.",
+        "Cost safety needs layered controls: feature gates and tests prevent unsafe definitions, lifecycle rules bound retention, budgets warn, and quotas enforce only after they are actually applied.",
+        "Dated execution evidence and current source validation are separate claims; both should be checked before presenting a recovery result."
+      ],
+      "nextImprovement": "Complete independent key custody and notification delivery before enabling the already validated recurring-restore template.",
+      "caseStudy": "/projects/oci-k3s-dr.html",
+      "categories": [
+        "Kubernetes",
+        "Platform",
+        "Recovery",
+        "Security",
+        "Automation"
+      ],
+      "scope": "Self-managed infrastructure project. Completed evidence is limited to the OCI foundation, one controlled encrypted backup, uploader denial tests, and one isolated PostgreSQL restore; broader recovery and several operator-owned controls remain outside the current claim.",
+      "tags": [
+        "Oracle Cloud",
+        "Terraform",
+        "OCI Object Storage",
+        "OCI Vault",
+        "k3s",
+        "PostgreSQL",
+        "age encryption",
+        "Cilium"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/oci-k3s-dr"
+        }
+      ]
+    },
+    {
+      "title": "Hybrid-Cloud k3s Backup and Static Delivery",
+      "slug": "hybrid-cloud-backup-static-platform",
+      "featured": false,
+      "type": "Cloud and Platform Project",
+      "domain": "Reliability and operations",
+      "context": "Self-managed engineering project \u00b7 Public delivery and live GCP inventory verified 24 July 2026",
+      "language": "Terraform / Bash",
+      "status": "Validated",
+      "summary": "A self-managed hybrid-cloud project that answers one question: how can a local k3s platform gain static delivery and off-site backup without adding unnecessary always-on compute?",
+      "problem": "The site is static, but the platform still needs a credible release path, encrypted Kubernetes metadata backups, scoped Google Cloud access, and an operational trail. Running a VM, GKE cluster, or Cloud Run service for those needs would add cost and another failure domain.",
+      "solution": "Firebase Hosting serves the static files; a k3s CronJob collects allowlisted configuration without requesting Secret objects and records only ConfigMap names and keys, then compresses and age-encrypts the archive before uploading it to private Cloud Storage through Workload Identity Federation. Terraform owns cloud controls, while Kustomize owns the Kubernetes workload and RBAC.",
+      "outcome": "The repository contains a repeatable static release and a backup path whose remote object size, encryption boundary, logs, retention, and restore inspection can be checked separately. A read-only GCP inventory on 24 July 2026 confirmed active Firebase, WIF, private storage, monitoring, and snapshot controls with no VM, GKE, Cloud Run, or Cloud SQL runtime. The design avoids always-on application compute while leaving old snapshots, an Artifact Registry repository, and the default network for explicit cleanup review.",
+      "architecture": "The deployment plane moves from Git through the dev-only workflow to Firebase Hosting. The data plane moves from allowlisted k3s configuration through Secret-object exclusion, ConfigMap key-only inventory, compression, age encryption, federated authentication, private Cloud Storage, and structured monitoring. Management and cost controls stay in Terraform.",
+      "architectureSteps": [
+        "Git repository",
+        "Validation workflow",
+        "Firebase Hosting",
+        "Public HTTPS",
+        "Local k3s",
+        "Encrypted backup CronJob",
+        "Private Cloud Storage",
+        "Monitoring and budget controls"
+      ],
+      "demonstrates": "The project separates static delivery, private recovery data, cloud identity, and operator-owned restore work while applying Terraform, Kubernetes, Bash, IAM, monitoring, and cost reasoning in context.",
+      "mainCapability": "Connects a self-managed Kubernetes environment to scoped Google Cloud services without long-lived credentials or unnecessary always-on compute.",
+      "validationStatus": "Public delivery and live GCP controls rechecked 24 July 2026; backup runtime evidence remains dated 15\u201316 July 2026",
+      "capabilities": [
+        "Keeps static hosting separate from the private backup data plane",
+        "Uses projected Kubernetes identity and scoped Workload Identity Federation instead of a committed cloud key",
+        "Verifies the uploaded encrypted object and emits structured status for operators",
+        "Applies lifecycle, Artifact Registry cleanup, monitoring, uptime, and budget controls",
+        "Documents rollback and restore inspection without treating archive listing as a live restore"
+      ],
+      "validation": [
+        "Terraform configuration and state review",
+        "Kustomize render review",
+        "Read-only Cloud Asset inventory on 24 July 2026 confirmed Firebase, one active WIF pool/provider, three Cloud Storage buckets, three alert policies, three log metrics, one dashboard, and one uptime check",
+        "No VM, GKE, Cloud Run, Cloud SQL, or user-managed service-account key was present in the active portfolio project on 24 July 2026",
+        "The private backup bucket had uniform access, enforced public-access prevention, versioning, and four lifecycle rules",
+        "Kubernetes CronJob last-success time observed on 16 July 2026",
+        "Recorded encrypted upload with remote-size comparison on 15 July 2026",
+        "Recorded decrypt-and-list inspection of a 4,973-byte test archive; no resource apply",
+        "Firebase apex, www redirect, catalogue, case-study route, security headers, and an unknown-route 404 checked on 24 July 2026"
+      ],
+      "decisions": [
+        {
+          "title": "Static hosting instead of continuously running compute",
+          "detail": "Firebase fits a site made of static files, images, JSON, a PDF, and a service worker. It avoids paying for compute whose only job would be to serve already-built assets; the tradeoff is dependence on a managed hosting control plane."
+        },
+        {
+          "title": "Federated identity instead of service-account keys",
+          "detail": "Projected Kubernetes tokens exchange for short-lived Google credentials scoped to the backup or registry task. This avoids distributing a permanent service-account key to the cluster. The tradeoff is an extra issuer, audience, and public-JWKS dependency that must be maintained when signing keys rotate."
+        },
+        {
+          "title": "Backup evidence instead of backup assumptions",
+          "detail": "Remote-size comparison answers whether the encrypted upload arrived with the expected byte count; decrypt-and-list inspection answers whether the archive can be opened. Keeping those gates separate avoids a misleading backup-success boolean. Application data and restore execution remain manual, separately owned work."
+        },
+        {
+          "title": "Rollback-aware migration",
+          "detail": "The active site is Firebase Hosting; the former Cloud Run and load-balancer path is historical. This prevents two incompatible architectures from appearing current. The cleanup record preserves the old relationships, but rollback now requires reviewed manual reconstruction and fresh DNS/TLS checks rather than an automatic switch."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Private backup boundary",
+          "detail": "The collector excludes Secret objects and ConfigMap values, encrypts the archive before upload, and keeps Cloud Storage private. Workload specifications can still contain literals, so every archive remains sensitive."
+        },
+        {
+          "title": "Short-lived cloud access",
+          "detail": "Projected Kubernetes tokens are exchanged through Workload Identity Federation for scoped Google credentials, avoiding a permanent service-account key in the cluster while making issuer and JWKS maintenance explicit."
+        },
+        {
+          "title": "Separate operational signals",
+          "detail": "Upload-size comparison, decrypt-and-list inspection, scheduled-job status, storage lifecycle, monitoring, and budget controls provide distinct evidence. None is promoted into a claim that application recovery was completed."
+        }
+      ],
+      "kubernetesConcepts": [
+        "CronJobs",
+        "ServiceAccounts",
+        "RBAC",
+        "NetworkPolicy",
+        "Projected tokens",
+        "Artifact Registry authentication",
+        "Backup and restore"
+      ],
+      "evidence": {
+        "label": "Sanitized delivery and cloud verification",
+        "source": "Sanitized live output",
+        "content": "public route: HTTPS 200\nwww: canonical redirect\nactive runtime: no VM, GKE, Cloud Run, or Cloud SQL found\nfederation: one active WIF pool/provider\nuser-managed service-account keys: none\nbackup bucket: private, uniform access, versioned, lifecycle managed\narchive evidence: encrypted upload and decrypt/list verified\nresource restore: not performed"
+      },
+      "limitations": [
+        "The archive contains selected Kubernetes configuration, not application data, persistent volumes, databases, or every bootstrap dependency.",
+        "Allowlisting omits Secret objects and ConfigMap data, but literal values can still exist in workload specifications; the archive must be treated as sensitive and remain encrypted.",
+        "Notification delivery, billing ownership, and DNS-provider state require account-level checks outside the repository.",
+        "Ten ready snapshots, one Artifact Registry repository, and the provider-created default network remain as reviewable migration residue; the live inventory does not prove they are safe to delete.",
+        "The recorded recovery check decrypts and lists an archive; it does not apply manifests to a cluster."
+      ],
+      "lessonsLearned": [
+        "Static delivery and private recovery data need different trust, caching, and ownership boundaries even when they share one repository.",
+        "A decrypt-and-list check removes useful uncertainty, but it must not be described as a restore or an application-recovery drill.",
+        "Federated identity removes long-lived cloud keys from the cluster while adding issuer, audience, and JWKS dependencies that recovery plans must retain."
+      ],
+      "nextImprovement": "Automate a disposable restore environment and publish signed restore-drill evidence without exposing cluster or cloud identifiers.",
+      "caseStudy": "/projects/hybrid-cloud-backup-static-platform.html",
+      "categories": [
+        "Infrastructure Tools",
+        "Platform",
+        "Reliability",
+        "Recovery",
+        "Security",
+        "Automation"
+      ],
+      "scope": "Self-managed portfolio project. Public delivery and aggregate cloud controls were verified without publishing account or resource identifiers. Restore execution, billing ownership, private topology, and residual-resource deletion remain operator concerns.",
+      "tags": [
+        "Google Cloud",
+        "Terraform",
+        "Firebase Hosting",
+        "Cloud Storage",
+        "k3s",
+        "Workload Identity Federation",
+        "Encrypted Backups",
+        "Monitoring"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/hybrid-cloud-backup-static-platform"
+        }
+      ]
+    },
+    {
+      "title": "Heterogeneous GPU Inference Orchestrator",
+      "slug": "dual-gpu-ai-orchestrator",
+      "featured": true,
+      "type": "Distributed Application Platform",
+      "domain": "Reliability and operations",
+      "context": "Production-grade lab \u00b7 6-node k3s cluster \u00b7 AMD GPU acceleration",
+      "language": "Python / TypeScript",
+      "status": "Validated",
+      "summary": "A queue-based inference platform that routes vision work toward an Intel OpenVINO worker and language-model work toward an AMD Vulkan worker while keeping API state, model storage, metrics, and hardware-validation boundaries explicit.",
+      "problem": "Heterogeneous GPUs do not share one runtime, workload shape, or scheduling contract. A useful platform has to route jobs by capability, retain job state, expose progress and failure, isolate model artifacts from images, and avoid claiming hardware performance that hosted CI cannot prove.",
+      "solution": "A React dashboard submits work to a FastAPI gateway backed by PostgreSQL. Celery dispatches jobs through Redis to separate vision and LLM queues; the workers select OpenVINO, Vulkan, or documented CPU fallbacks. Prometheus and Grafana cover service signals, while Compose and Kustomize describe local and Kubernetes deployment paths.",
+      "outcome": "The latest public commit passed GitHub Actions for four API/queue contract tests, Python lint and compilation, the frontend build, Compose validation, and Kustomize rendering. A separate successful matrix built and published four container images. GPU execution, model provenance, throughput, multi-user security, and a live Kubernetes rollout remain outside the verified result.",
+      "architecture": "The control plane separates request handling, durable job state, queue dispatch, and status events from the device-specific data plane. Vision jobs target an Intel/OpenVINO worker, LLM jobs target an AMD/Vulkan worker, model files remain on runtime volumes, and metrics feed an operator dashboard.",
+      "architectureSteps": [
+        "React operations dashboard",
+        "FastAPI gateway",
+        "PostgreSQL job state",
+        "Redis and Celery dispatch",
+        "Vision / LLM queue split",
+        "Intel OpenVINO worker",
+        "AMD Vulkan worker",
+        "Prometheus and Grafana"
+      ],
+      "demonstrates": "The project connects API design, asynchronous orchestration, persistence, heterogeneous compute, container builds, Kubernetes configuration, observability, and evidence-led release boundaries in one reviewable system.",
+      "mainCapability": "Routes different inference workloads to explicit Intel and AMD execution paths through a shared, observable job platform.",
+      "validationStatus": "Hosted non-GPU CI and four container builds passed; live GPU execution and benchmark evidence remain unverified",
+      "recruiterResult": "Four hosted API and queue tests plus a four-image build matrix passed; GPU execution remains a separate validation step.",
+      "capabilities": [
+        "Routes vision and LLM jobs to separate Celery queues and worker contracts",
+        "Persists job state and exposes health, metrics, and real-time status events",
+        "Selects OpenVINO, Vulkan, or bounded CPU fallbacks without presenting them as equivalent performance",
+        "Keeps model weights on runtime volumes instead of embedding them in container layers",
+        "Provides Compose and Kustomize deployment descriptions with explicit Secret and GPU-node prerequisites"
+      ],
+      "validation": [
+        "Latest GitHub Actions CI run passed on 23 July 2026",
+        "Four hosted API and queue-routing tests passed; three live-cluster smoke tests remain opt-in and were not counted as hosted evidence",
+        "Ruff lint, Ruff formatting check, and Python compilation passed for service and test code",
+        "React and TypeScript frontend built from a clean npm installation",
+        "Docker Compose configuration and Kubernetes Kustomize rendering passed",
+        "A separate successful matrix built and pushed API, vision-worker, LLM-worker, and frontend images",
+        "The current CI audits the API dependency set; full vision and LLM dependency auditing remains incomplete"
+      ],
+      "decisions": [
+        {
+          "title": "Capability queues instead of a generic worker pool",
+          "detail": "Separate vision and LLM queues keep device assumptions and failure modes visible. The trade-off is more deployment configuration and explicit capacity planning for each worker class."
+        },
+        {
+          "title": "Runtime model volumes instead of model-filled images",
+          "detail": "Images stay smaller and model acquisition remains an operator decision. Deployments must separately verify model provenance, hashes, licensing, availability, and persistent-volume behavior."
+        },
+        {
+          "title": "Hosted contract checks separate from hardware proof",
+          "detail": "CI validates routing, API behavior, frontend compilation, configuration rendering, and image construction without downloading models or pretending hosted runners contain the target GPUs. Hardware execution needs a separate signed benchmark and rollout record."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Explicit runtime secrets",
+          "detail": "Kubernetes deployment requires an operator-created Secret; repository manifests do not contain deployable passwords. Shared environments still need an approved secret-management controller."
+        },
+        {
+          "title": "Constrained GPU workers",
+          "detail": "Worker containers disable privilege escalation and drop Linux capabilities while mounting only the required render devices. Host device groups remain a trusted deployment boundary."
+        },
+        {
+          "title": "Least-privilege automation",
+          "detail": "The validation workflow has read-only repository permissions, while the image workflow receives package-write permission only for publishing its matrix outputs."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Deployments and StatefulSets",
+        "Kustomize",
+        "Node affinity",
+        "GPU device mounts",
+        "PersistentVolumeClaims",
+        "Secrets",
+        "Health probes",
+        "Prometheus metrics"
+      ],
+      "evidence": {
+        "label": "Public CI boundary",
+        "source": "Sanitized live output",
+        "content": "GitHub Actions CI: passed\nhosted API/queue tests: 4 passed\nlive-cluster smoke tests: 3 present, opt-in, not counted\nfrontend build: passed\nCompose and Kustomize validation: passed\ncontainer image matrix: 4 passed\nGPU runtime and throughput benchmark: not recorded"
+      },
+      "limitations": [
+        "No live Intel or AMD GPU execution, model-quality result, throughput benchmark, or Kubernetes rollout is claimed from the hosted checks.",
+        "The API has no production authentication, authorization, tenant isolation, rate limiting, or reviewed TLS ingress and must not be exposed as a shared service.",
+        "Kubernetes manifests use mutable image tags and a lab storage assumption; signed digest promotion and cluster-specific storage review remain future work.",
+        "The current CI dependency audit covers the API requirements only, and a transitive diskcache advisory in the LLM stack has no fixed release.",
+        "Model sources, hashes, licenses, and supply-chain policy require operator review before any non-lab deployment."
+      ],
+      "lessonsLearned": [
+        "Heterogeneous compute is a scheduling and evidence problem as much as a device-access problem.",
+        "Queue contracts keep device-specific failures from leaking into one opaque worker pool.",
+        "A successful container build proves packaging, not model correctness, hardware acceleration, or production readiness."
+      ],
+      "nextImprovement": "Record a reproducible Intel/AMD hardware benchmark and promote signed immutable images only after full worker dependency audit, model provenance checks, authentication, TLS, and a reviewed live rollout.",
+      "caseStudy": "/projects/dual-gpu-ai-orchestrator.html",
+      "categories": [
+        "Automation",
+        "Infrastructure Tools",
+        "Kubernetes",
+        "Platform",
+        "Python",
+        "Reliability",
+        "Security"
+      ],
+      "scope": "Public learning and platform-engineering project. Verified evidence covers contracts, builds, configuration rendering, and image construction; it does not claim production service, GPU performance, or model quality.",
+      "tags": [
+        "FastAPI",
+        "Celery",
+        "Redis",
+        "PostgreSQL",
+        "Kubernetes",
+        "OpenVINO",
+        "Vulkan",
+        "Prometheus"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/dual-gpu-ai-orchestrator"
+        }
+      ]
+    },
+    {
+      "title": "WortLive Language-Learning Overlay",
+      "slug": "wortlive-language-learning-overlay",
+      "featured": false,
+      "type": "Application and Edge AI Project",
+      "domain": "Networking and service delivery",
+      "context": "Independent product project \u00b7 Android debug build validated 24 July 2026",
+      "language": "Kotlin / Python",
+      "status": "Validated",
+      "summary": "An Android overlay that captures permitted playback audio, streams ordered PCM frames to an authenticated local worker, and turns finalized German speech into translated captions and reusable vocabulary cards.",
+      "problem": "Language learners watching German media need captions and vocabulary without routing microphone audio through a cloud service. Playback capture, speech segmentation, inference backpressure, ordered delivery, overlay permissions, and local-network trust all have to work together.",
+      "solution": "The Android 10+ client captures 16 kHz mono playback audio, sends framed PCM over an authenticated WebSocket, and renders finalized caption and vocabulary events in an overlay that also supports Samsung DeX. A Python worker uses WebRTC voice activity detection, an ordered utterance queue, Faster Whisper, translation, and deterministic vocabulary selection.",
+      "outcome": "A debug APK was assembled, five Android tests passed, and all six isolated Python worker tests passed. The implementation preserves utterance order under inference pressure, rejects invalid frames and non-speech, deduplicates vocabulary, exposes explicit stop controls, and never requests microphone permission.",
+      "architecture": "Permitted Android playback capture produces fixed 20 ms PCM frames. An authenticated WebSocket carries a versioned hello message and binary audio to a local worker. Voice activity detection finalizes utterances, the worker transcribes and translates them in order, and the client binds captions and vocabulary to the same utterance identifier.",
+      "architectureSteps": [
+        "Android playback capture",
+        "20 ms PCM frames",
+        "Authenticated WebSocket",
+        "Voice activity detection",
+        "Ordered Whisper inference",
+        "Caption and translation event",
+        "Vocabulary overlay and CSV export"
+      ],
+      "demonstrates": "The project connects Android media APIs, Kotlin service lifecycle, a binary streaming protocol, Python asynchronous processing, speech inference, backpressure, local-network security, systemd operation, and user-facing recovery controls in one end-to-end product.",
+      "mainCapability": "Turns capturable German media audio into ordered translated captions and level-appropriate vocabulary without microphone permission.",
+      "validationStatus": "Debug APK assembled; five Android unit tests passed; six isolated Python worker tests passed",
+      "constraints": [
+        "Android can capture only applications that permit playback capture; DRM-protected or opted-out media remains unavailable.",
+        "The worker is designed for an operator-controlled local machine rather than an Internet-facing multi-tenant service.",
+        "Inference latency depends on worker hardware, model size, and utterance length.",
+        "Release builds reject cleartext traffic; debug builds may use cleartext WebSockets only for local development."
+      ],
+      "capabilities": [
+        "Captures playback audio without requesting microphone permission",
+        "Applies TCP/WebSocket backpressure and processes finalized utterances in order",
+        "Uses two-stage non-speech filtering before publishing captions",
+        "Associates captions and vocabulary through deterministic utterance identifiers",
+        "Supports overlay stop controls, Samsung DeX, retained vocabulary, and CSV export"
+      ],
+      "validation": [
+        "A fresh offline Gradle run recorded 5 Android tests passed on 24 July 2026",
+        "A fresh offline Gradle run assembled the Android debug APK on 24 July 2026",
+        "A fresh Python 3.14 run passed 6 worker tests for segmentation, non-speech rejection, frame validation, overlap handling, and vocabulary selection",
+        "Android manifest requests playback capture and overlay capabilities without microphone permission",
+        "The retired sentence-dropping endpoint returns HTTP 410 instead of silently accepting the obsolete protocol"
+      ],
+      "decisions": [
+        {
+          "title": "Playback capture instead of microphone input",
+          "detail": "Capturing application playback keeps room noise and microphone permission out of the path. The trade-off is that Android and the source application must explicitly permit capture."
+        },
+        {
+          "title": "Utterance queue instead of independent chunks",
+          "detail": "Voice activity detection and ordered processing preserve sentence boundaries and prevent busy inference from silently dropping audio. Backpressure can increase latency when the worker is undersized."
+        },
+        {
+          "title": "Local worker instead of mandatory cloud inference",
+          "detail": "A paired worker keeps audio on an operator-controlled network and makes model choice explicit. The operator must secure the listener, token, firewall, and TLS boundary."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Authenticated protocol",
+          "detail": "The worker requires a generated pairing token and compares it using a constant-time check before accepting streaming audio."
+        },
+        {
+          "title": "Bounded client state",
+          "detail": "The Android app retains up to 500 deduplicated vocabulary items and exposes stop controls from both the application and foreground-service notification."
+        },
+        {
+          "title": "Hardened worker service",
+          "detail": "Installation creates a dedicated environment and systemd user service; WSS certificate paths and network binding remain explicit operator configuration."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Android MediaProjection",
+        "Foreground services",
+        "WebSockets",
+        "Backpressure",
+        "WebRTC VAD",
+        "Faster Whisper",
+        "systemd",
+        "Local TLS"
+      ],
+      "evidence": {
+        "label": "Local build and test record",
+        "source": "Sanitized live output",
+        "content": "Android unit tests: 5 passed\nDebug APK: assembled\nWorker tests: 6 passed\nMicrophone permission: not requested\nStreaming protocol: authenticated, ordered utterances"
+      },
+      "limitations": [
+        "No claim is made for DRM-protected applications, sources that disable playback capture, or arbitrary Internet exposure.",
+        "The recorded validation does not yet include a repeatable instrumented end-to-end latency benchmark across multiple Android devices.",
+        "The isolated worker suite does not load the speech model or exercise a live WebSocket, model download, or end-to-end audio path."
+      ],
+      "lessonsLearned": [
+        "Streaming audio correctness depends on ordering and backpressure, not only transcription quality.",
+        "A product security boundary must cover permissions, protocol authentication, listener exposure, and explicit stop behavior together.",
+        "Retiring an unsafe protocol with an explicit failure is safer than preserving silent backward compatibility."
+      ],
+      "nextImprovement": "Publish a sanitized device-to-caption latency benchmark and validate the WSS path on a second Android device.",
+      "caseStudy": "/projects/wortlive-language-learning-overlay.html",
+      "categories": [
+        "Automation",
+        "Infrastructure Tools",
+        "Networking",
+        "Python",
+        "Reliability",
+        "Security"
+      ],
+      "scope": "Independent application project validated as a local Android-to-worker system. It is not presented as a hosted, multi-user, or DRM-bypassing service.",
+      "tags": [
+        "Kotlin",
+        "Android",
+        "Jetpack Compose",
+        "Rust",
+        "Python",
+        "FastAPI"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/wortlive-language-learning-overlay"
+        }
+      ]
+    },
+    {
+      "title": "NotesApp Offline Android Notes",
+      "slug": "notesapp-offline-android-notes",
+      "featured": false,
+      "type": "Android Application",
+      "domain": "Reliability and operations",
+      "context": "Independent application project \u00b7 Offline debug and release builds validated 24 July 2026",
+      "language": "Kotlin",
+      "status": "Validated",
+      "summary": "An offline-first Android notes application with Room persistence, Jetpack Compose screens, categories, search, auto-save, and user-controlled backup and restore.",
+      "problem": "A personal notes tool needs dependable local persistence and recovery without turning every edit into a network dependency. Search, editing state, categories, backup compatibility, and background work must remain predictable across application lifecycle changes.",
+      "solution": "Jetpack Compose screens and ViewModels manage editing, filtering, and settings. Room stores notes and categories, DataStore retains preferences, WorkManager schedules local backup work, and a document-picker flow handles JSON import/export and plain-text export.",
+      "outcome": "After migrating to AGP 9 built-in Kotlin, KSP 2.3.9, API 37, and current AndroidX libraries, a clean Gradle gate passed all six ViewModel tests, reported no Android lint issues, and assembled debug plus optimized unsigned release APKs.",
+      "demonstrates": "Kotlin application architecture, Compose UI state, coroutine and Flow testing, Room persistence, dependency injection, background work, data portability, and build-toolchain troubleshooting.",
+      "mainCapability": "Keeps searchable notes, categories, preferences, and backup workflows local to an Android device.",
+      "validationStatus": "Six unit tests, Android lint, debug build, and optimized unsigned release build passed on 24 July 2026",
+      "capabilities": [
+        "Creates, edits, pins, archives, colors, categorizes, and deletes plain-text notes",
+        "Searches note titles and content with debounced local filtering",
+        "Auto-saves edits after one second of inactivity",
+        "Exports and imports versioned JSON backups and exports plain text",
+        "Schedules optional local background backups with WorkManager"
+      ],
+      "validation": [
+        "Fresh Gradle run passed 6 ViewModel unit tests with no failures or skips",
+        "Fresh Gradle run assembled a 21,191,689-byte debug APK and a 1,916,717-byte optimized unsigned release APK",
+        "Android lint reported no issues and release vital lint, R8, and optimized resource shrinking completed",
+        "Room schema version 1 is exported and missing migrations fail instead of silently deleting notes",
+        "Tests cover initial data loading, debounced search, restore, valid save, empty-new-note handling, and cleared-note deletion",
+        "Generated Gradle, IDE, and Android build output was removed from version control and covered by project ignore rules"
+      ],
+      "constraints": [
+        "Search uses SQL LIKE substring matching rather than an SQLite FTS index.",
+        "Notes are plain text; rich-text editing is not implemented.",
+        "Backups are user-controlled local files and are not encrypted cloud synchronization.",
+        "No published release or device-level instrumentation result is claimed."
+      ],
+      "decisions": [
+        {
+          "title": "Local persistence before synchronization",
+          "detail": "Room and DataStore keep the core workflow useful without connectivity. Cross-device sync and its identity, conflict, and encryption requirements remain outside the current scope."
+        },
+        {
+          "title": "Versioned portable backup",
+          "detail": "JSON import and export keep notes recoverable and inspectable while a plain-text export offers a simpler exit path. The operator remains responsible for protecting exported files."
+        },
+        {
+          "title": "Test state transitions at the ViewModel boundary",
+          "detail": "Coroutine and Flow tests cover save, restore, load, and search behavior without pretending that they replace instrumentation and accessibility testing on a device."
+        }
+      ],
+      "evidence": {
+        "label": "Local build and unit-test record",
+        "source": "Sanitized live output",
+        "content": "ViewModel tests: 6 passed\nFailures/skips: 0\nAndroid lint: no issues\nDebug APK: 21,191,689 bytes\nUnsigned optimized release APK: 1,916,717 bytes\nBuild date: 24 July 2026"
+      },
+      "limitations": [
+        "The project needs device-level UI, accessibility, migration execution, and backup-restore testing before release.",
+        "The release APK is unsigned and no Play publication or device-installation result is claimed."
+      ],
+      "nextImprovement": "Add Room migration tests, then run Compose instrumentation, accessibility, and backup-restore checks on an API 37 emulator.",
+      "categories": [
+        "Automation",
+        "Platform",
+        "Reliability"
+      ],
+      "scope": "Independent local Android project validated with unit tests, lint, and debug plus unsigned release builds. It is included as secondary work and is not presented as a published or production application.",
+      "tags": [
+        "Kotlin",
+        "Android",
+        "Jetpack Compose",
+        "Room",
+        "Hilt",
+        "WorkManager",
+        "DataStore",
+        "Coroutines"
+      ],
+      "caseStudy": "/projects/notesapp-offline-android-notes.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/notesapp-offline-android-notes"
+        }
+      ]
+    },
+    {
+      "title": "Kubernetes Operations Audit",
+      "slug": "k8s-infrastructure-analyzer",
+      "featured": true,
+      "type": "Infrastructure Tool",
+      "domain": "Reliability and operations",
+      "context": "Public engineering project \u00b7 v0.1.0 local suite and GitHub Actions verified 23\u201324 July 2026",
+      "language": "Python",
+      "status": "Validated",
+      "summary": "A typed, read-only Python CLI that audits Kubernetes workload, storage, networking, GitOps, and security signals and renders terminal, Markdown, HTML, and JSON reports.",
+      "problem": "A growing Kubernetes environment needs a repeatable health review that separates operational issues from inventory, tolerates missing optional APIs, and never exposes Secret values.",
+      "solution": "The official Kubernetes Python client feeds fault-isolated checks for cluster, workload, storage, networking, GitOps, and security signals. Pydantic models keep Rich terminal, Jinja2 Markdown and HTML, and JSON output aligned.",
+      "outcome": "An operator can run one read-only scan, inspect a concise terminal result, and publish a sanitized report without converting unavailable integrations into a misleading clean state.",
+      "architecture": "A small Kubernetes client adapter supplies isolated checks. Typed findings feed terminal, Markdown, HTML, and JSON renderers; configuration or API failures become explicit report findings.",
+      "architectureSteps": [
+        "Kubernetes API",
+        "Read-only client",
+        "Isolated checks",
+        "Typed findings",
+        "Terminal output",
+        "Markdown / HTML / JSON reports"
+      ],
+      "demonstrates": "The implementation combines Python packaging, typed models, Kubernetes API integration, fault isolation, report rendering, mocked tests, and strict static-analysis configuration in a compact operator tool.",
+      "mainCapability": "Audits a Kubernetes context without mutation and reports workload, storage, networking, GitOps, and security hygiene findings.",
+      "validationStatus": "16 mocked pytest cases passed; Ruff lint/format and strict mypy passed",
+      "recruiterResult": "Sixteen pytest cases, Ruff lint and formatting, strict mypy, and public GitHub CI passed.",
+      "capabilities": [
+        "Audits node, workload, storage, networking, GitOps, certificate, external-secret, and security hygiene signals",
+        "Produces terminal, Markdown, HTML, and JSON reports from the same typed model",
+        "Continues remaining checks when one optional integration fails and records the collection warning",
+        "Reports Secret counts without retrieving Secret values"
+      ],
+      "validation": [
+        "Local package metadata identifies version 0.1.0",
+        "Fresh pytest run passed all 16 mocked cases in 0.21 seconds",
+        "Ruff lint passed and all 37 Python files matched Ruff formatting",
+        "Strict mypy reported no issues across 30 source files",
+        "The latest public GitHub Actions CI run completed successfully on 23 July 2026",
+        "Sanitized Markdown and JSON examples are included"
+      ],
+      "decisions": [
+        {
+          "title": "Typed reports instead of terminal-only output",
+          "detail": "Pydantic models keep terminal, Markdown, HTML, and JSON output consistent. Report comparison remains future work in the reviewed local version."
+        },
+        {
+          "title": "Fault isolation instead of fail-fast optional checks",
+          "detail": "Missing optional namespaces and CRDs become warnings while core inspection continues, keeping partial coverage visible."
+        },
+        {
+          "title": "Read-only inspection by design",
+          "detail": "The client uses Kubernetes read APIs and reports Secret counts only, reducing the consequences of running an audit during troubleshooting."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Read-only collection",
+          "detail": "The client inspects cluster state and has no mutation command."
+        },
+        {
+          "title": "Fault-isolated checks",
+          "detail": "A failed optional integration becomes a warning while the remaining checks continue."
+        },
+        {
+          "title": "Sanitized publication",
+          "detail": "Example reports omit private cluster identifiers and Secret values; raw local reports remain excluded from publication."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Nodes",
+        "Workload controllers",
+        "Services",
+        "Ingress",
+        "PVCs and PVs",
+        "Flux and Argo CD",
+        "cert-manager",
+        "Security contexts"
+      ],
+      "evidence": {
+        "label": "Local quality-gate record",
+        "source": "Sanitized live output",
+        "content": "package version: 0.1.0\npytest: 16 passed\nRuff lint: passed\nRuff format: 37 files formatted\nmypy: no issues in 30 source files\nreport formats: terminal, Markdown, HTML, JSON\nmutation commands: none"
+      },
+      "limitations": [
+        "The tool reports Kubernetes and supported optional API state; it cannot infer external systems absent from those APIs.",
+        "A hygiene finding is not necessarily an active incident and still requires operator context.",
+        "Historical report comparison and scheduled recurring audits are not implemented in the reviewed local version."
+      ],
+      "lessonsLearned": [
+        "Partial collection must remain visible because unavailable access is different from inspected healthy state.",
+        "Inventory findings and operational failures need separate severity semantics.",
+        "One typed model prevents terminal and published reports from disagreeing."
+      ],
+      "nextImprovement": "Implement a versioned report-comparison command before making any historical-drift or CI-gate claim.",
+      "caseStudy": "/projects/k8s-infrastructure-analyzer.html",
+      "categories": [
+        "Kubernetes",
+        "Infrastructure Tools",
+        "Python",
+        "Reliability",
+        "Recovery",
+        "Security",
+        "Networking",
+        "Platform"
+      ],
+      "scope": "Public engineering project at version 0.1.0. Published examples are sanitized; collection is read-only and point-in-time rather than a standing monitor.",
+      "tags": [
+        "Kubernetes API",
+        "Python",
+        "Typer",
+        "Pydantic",
+        "Jinja2",
+        "Rich",
+        "Sanitized Reports"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/k8s-homelab-audit"
+        }
+      ]
+    },
+    {
+      "title": "Kubernetes Maintenance Orchestrator",
+      "slug": "k8s-maintenance-orchestrator",
+      "featured": false,
+      "type": "Infrastructure Tool",
+      "domain": "Reliability and operations",
+      "context": "Open engineering project \u00b7 Assessed 12 July 2026",
+      "language": "Go",
+      "status": "Validated",
+      "summary": "A Go CLI that assesses whether a Kubernetes node can leave service without violating placement, availability, storage, quorum, or recovery constraints\u2014before an operator decides whether to run `kubectl drain`.",
+      "problem": "Eviction success proves only that the API accepted disruption requests for eligible pods. It does not establish replacement capacity, PDB allowance, endpoint continuity, stateful quorum, volume locality, or a viable path for the node and its workloads to return after maintenance.",
+      "solution": "Typed and dynamic collectors connect workloads, PDBs, scheduling rules, Services, stateful storage, control-plane roles, backups, and GitOps ownership in one dependency graph. The decision engine then produces blockers, warnings, a plan, and recovery gates. Any mutating action remains behind a separate guarded execution path with a different permission boundary.",
+      "outcome": "Operators receive an explicit SAFE, SAFE_WITH_WARNINGS, BLOCKED, UNSAFE, or UNKNOWN decision with reasons and recovery gates. The project makes \u201cdrain succeeded\u201d a small part of a larger maintenance decision instead of the conclusion.",
+      "architecture": "client-go and optional CRD discovery feed workload, placement, storage, endpoint, quorum, and recovery models. Analyzers produce a stable decision and plan; execution remains isolated behind approval, UID checks, and bounded health gates.",
+      "architectureSteps": [
+        "Kubernetes API",
+        "Typed + dynamic collectors",
+        "Dependency graph",
+        "Safety analyzers",
+        "Decision model",
+        "Guarded plan / recovery report"
+      ],
+      "demonstrates": "The Go decision model combines disruption policy, scheduler constraints, storage topology, quorum, and recovery state into an explainable preflight result while separating assessment permissions from action.",
+      "mainCapability": "Decides whether node maintenance is safe before any cordon or eviction is considered.",
+      "validationStatus": "Source tests cover fake-client and guarded execution paths; a read-only BLOCKED assessment was recorded on 12 July 2026",
+      "capabilities": [
+        "Checks PDB allowance, replacement placement, endpoints, taints, affinity, topology, PV constraints, and host ports",
+        "Includes Longhorn locality, backup state, Flux ownership, quorum, and stateful workload consequences",
+        "Generates stable decisions, blockers, capacity notes, storage notes, and recovery gates",
+        "Keeps eviction and health-gated mutation outside the published assessment path"
+      ],
+      "validation": [
+        "Source review of fake-client, table-driven, race, and guarded-executor tests",
+        "Read-only inspect and plan report dated 12 July 2026",
+        "Client-side manifest parsing with schema validation disabled",
+        "No live cordon, eviction, or node mutation claimed"
+      ],
+      "decisions": [
+        {
+          "title": "Assessment before execution",
+          "detail": "Inspect and plan use a read-only path. Mutation stays behind separate approval, object-UID checks, bounded health gates, and recovery behavior. This adds an operator step and a second permission boundary, but prevents a diagnostic command from cordoning or evicting during routine assessment."
+        },
+        {
+          "title": "Model capacity and dependencies together",
+          "detail": "Spare CPU cannot compensate for a blocked PodDisruptionBudget, a pinned volume, lost endpoint coverage, or reduced etcd quorum. The decision model therefore combines placement, availability, storage, and control-plane consequences instead of treating low utilization as permission to proceed."
+        },
+        {
+          "title": "Unknown is safer than optimistic",
+          "detail": "Missing permissions, optional APIs, or storage facts lower confidence and can produce UNKNOWN. That outcome is less convenient than a green decision, but it avoids approving maintenance when the tool could not inspect a dependency that determines whether the workload can return."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Read-only preflight",
+          "detail": "Inspect and plan use a restricted path; cordon, eviction, and other mutations require a separately guarded executor and are not represented as run in the published assessment."
+        },
+        {
+          "title": "Availability before utilization",
+          "detail": "PDB allowance, endpoint continuity, storage locality, replacement placement, and etcd quorum are assessed together before a node is considered maintainable."
+        },
+        {
+          "title": "Recovery gates",
+          "detail": "Plans include object identity checks, bounded health conditions, abort criteria, and return-to-service observations instead of treating drain completion as the end state."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Nodes",
+        "PDBs",
+        "Scheduling constraints",
+        "Services and EndpointSlices",
+        "StatefulSets",
+        "PVCs and PVs",
+        "Longhorn",
+        "etcd quorum",
+        "Flux CRDs"
+      ],
+      "evidence": {
+        "label": "Sanitized node-maintenance decision",
+        "source": "Sanitized live output",
+        "content": "Decision: BLOCKED\nConfidence: HIGH\nAutomatic execution allowed: false\nBlocker: PodDisruptionBudget allows 0 disruptions for a target workload.\nRecommendation: restore healthy replicas or revise workload capacity; do not delete the PDB."
+      },
+      "limitations": [
+        "Scheduling analysis approximates relevant constraints but does not reproduce every scheduler plugin.",
+        "External host power control and out-of-cluster dependencies require separate verification.",
+        "The published assessment covered inspect, plan, and recovery reporting\u2014not mutation."
+      ],
+      "lessonsLearned": [
+        "A node can be drainable while current PDB, storage, endpoint, or quorum conditions make the maintenance plan unsafe.",
+        "Assessment and execution need different permissions and review gates because discovering a blocker should never mutate the system.",
+        "UNKNOWN is an operational result when the decision depends on data the assessment identity could not collect."
+      ],
+      "nextImprovement": "Add controller-runtime reconciliation as a separate operator with approval policies and auditable maintenance-window status conditions.",
+      "caseStudy": "/projects/k8s-maintenance-orchestrator.html",
+      "categories": [
+        "Kubernetes",
+        "Infrastructure Tools",
+        "Go",
+        "Reliability",
+        "Recovery",
+        "Automation",
+        "Platform"
+      ],
+      "scope": "Open engineering project. Published examples cover inspect, plan, and recovery reporting; no mutation command is represented as run.",
+      "tags": [
+        "Go",
+        "client-go",
+        "PDB",
+        "Scheduling",
+        "Longhorn",
+        "Maintenance",
+        "Recovery"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/k8s-maintenance-orchestrator"
+        }
+      ]
+    },
+    {
+      "title": "Kubernetes Service Path Analyzer",
+      "slug": "k8s-service-path-analyzer",
+      "featured": false,
+      "type": "Infrastructure Tool",
+      "domain": "Networking and service delivery",
+      "context": "Open engineering project \u00b7 Path snapshots dated 13 July 2026",
+      "language": "Go",
+      "status": "Validated",
+      "summary": "A Go diagnostic tool that reconstructs the Kubernetes request path from DNS to application and identifies the first transition where declared configuration, observed state, or a bounded probe no longer agrees.",
+      "problem": "A Service can be present while DNS, the load-balancer address, ingress route, target port, EndpointSlice, TLS certificate, or policy prevents traffic from reaching a ready pod. Checking each object in isolation hides the first broken handoff.",
+      "solution": "The analyzer walks declared and observed relationships from DNS through MetalLB, Traefik, Service ports and selectors, EndpointSlices, pods, certificates, NetworkPolicy, and Cilium. Optional DNS, TLS, HTTP, and loopback probes test only explicitly enabled routes. Each stage records its result, confidence, and inspection gaps before the next handoff is assessed.",
+      "outcome": "A failure becomes a path decision: the report can show whether the mismatch first appears at naming, routing, service selection, endpoint readiness, TLS, policy, or the application probe, rather than presenting a flat list of Kubernetes objects.",
+      "architecture": "Typed and dynamic Kubernetes discovery is combined with Go DNS, HTTP, and TLS clients. A path graph feeds stage analyzers, findings, stable JSON/Markdown renderers, and identifier sanitization.",
+      "architectureSteps": [
+        "DNS",
+        "LoadBalancer",
+        "Traefik / Ingress",
+        "Service",
+        "EndpointSlice",
+        "Pod",
+        "Application probe"
+      ],
+      "demonstrates": "The path model treats network troubleshooting as testable contracts: names resolve, routes select, ports match, endpoints are ready, policy permits traffic, and an explicitly scoped application probe answers.",
+      "mainCapability": "Traces the complete Kubernetes request path and identifies the first broken or degraded stage.",
+      "validationStatus": "Healthy and broken cluster snapshots were recorded on 13 July 2026; probe behavior was tested separately with loopback fixtures",
+      "capabilities": [
+        "Walks DNS, load-balancer allocation, ingress routing, Service selectors/ports, EndpointSlice readiness, and pod state",
+        "Checks served TLS, SNI, trust, expiry, protocol, and cert-manager status without reading Secret values",
+        "Reports NetworkPolicy and Cilium coverage without making optional APIs mandatory",
+        "Runs bounded HTTP/TLS probes only when an operator asks for active probing"
+      ],
+      "validation": [
+        "Healthy read-only cluster snapshot dated 13 July 2026; active probing disabled",
+        "Broken read-only cluster snapshot dated 13 July 2026; active probing disabled",
+        "Synthetic path fixtures",
+        "Loopback HTTP and TLS probe tests",
+        "Source review of unit and race-test coverage"
+      ],
+      "decisions": [
+        {
+          "title": "Follow the path in order",
+          "detail": "The tool starts at the client-facing name and moves toward the pod, comparing the contract at each handoff. Finding the first divergence is more actionable than listing every downstream symptom, although external DNS and client-side state can still require checks outside Kubernetes."
+        },
+        {
+          "title": "Keep discovery separate from probing",
+          "detail": "Kubernetes inspection remains read-only; active HTTP or TLS checks require an explicit option and use bounded timeouts. This avoids unexpected network traffic during inventory collection. The tradeoff is that a discovery-only run cannot prove the application response or the client\u2019s exact route."
+        },
+        {
+          "title": "Make optional integrations informative",
+          "detail": "Traefik, Cilium, MetalLB, and cert-manager enrich the diagnosis when their APIs are available. Denial or absence becomes a stage-specific coverage limit rather than aborting the whole report. This keeps the core portable but makes confidence depend on the installed integrations."
+        },
+        {
+          "title": "Normalize output for review",
+          "detail": "Stable pseudonyms and ordering make reports comparable in pull requests and incident notes without publishing private topology. Reviewers lose direct operational names, so the local unsanitized run remains necessary when an operator needs to execute the recommended command."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Opt-in active probing",
+          "detail": "Cluster discovery remains read-only. DNS, HTTP, and TLS probes require explicit operator intent and bounded timeouts so inventory does not create unexpected traffic."
+        },
+        {
+          "title": "TLS without Secret reads",
+          "detail": "The analyzer inspects certificate metadata and the served handshake rather than reading TLS Secret values, keeping configured state separate from client-observed identity."
+        },
+        {
+          "title": "Observation boundaries",
+          "detail": "Declared NetworkPolicy, Cilium coverage, EndpointSlice readiness, and optional Hubble flows are reported as different evidence types; absent runtime flow data remains visible."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Services",
+        "EndpointSlices",
+        "Ingress",
+        "Traefik IngressRoute",
+        "NetworkPolicy",
+        "Cilium",
+        "MetalLB",
+        "cert-manager",
+        "Pod probes"
+      ],
+      "evidence": {
+        "label": "Sanitized healthy service path",
+        "source": "Sanitized live output",
+        "content": "HEALTHY \u2014 namespace-3af2e4/resource-1ba899\nConfidence: 95%\n[PASS] Service \u2192 EndpointSlice \u2192 Pod\nReady endpoints: 1 \u00b7 targetPort: 3000\n[PASS] Cilium dataplane \u00b7 agents ready: 5/5"
+      },
+      "limitations": [
+        "Full Cilium L7 conclusions require observed Hubble flow data.",
+        "DNS results can vary by resolver location and cache state.",
+        "A successful bounded probe proves only the tested route, protocol, and moment in time."
+      ],
+      "lessonsLearned": [
+        "The first broken handoff is easier to act on than a flat inventory of every object downstream of the symptom.",
+        "A ready endpoint, a declared policy, and a present certificate each prove less than an observed application request from the affected client context.",
+        "Active probes should be explicit and narrowly scoped because a discovery command should not silently generate traffic."
+      ],
+      "nextImprovement": "Correlate optional Hubble flow samples with the declared path while preserving the current no-runtime-dependency CLI design.",
+      "caseStudy": "/projects/k8s-service-path-analyzer.html",
+      "categories": [
+        "Kubernetes",
+        "Infrastructure Tools",
+        "Go",
+        "Networking",
+        "Reliability",
+        "Security",
+        "Platform"
+      ],
+      "scope": "Open engineering project. Test fixtures include healthy and simulated-broken paths; live examples are sanitized and probe results are point-in-time.",
+      "tags": [
+        "Go",
+        "DNS",
+        "MetalLB",
+        "Traefik",
+        "EndpointSlice",
+        "TLS",
+        "Cilium",
+        "NetworkPolicy"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/k8s-service-path-analyzer"
+        }
+      ]
+    },
+    {
+      "title": "Kubernetes Disaster Recovery Validator",
+      "slug": "k8s-dr-validator",
+      "featured": false,
+      "type": "Infrastructure Tool",
+      "domain": "Data protection and recovery",
+      "context": "Open engineering project \u00b7 Assessed 13 July 2026",
+      "language": "Go",
+      "status": "Validated",
+      "summary": "A Go validator that asks whether backup artifacts form a viable recovery path for an application, rather than merely proving that a backup job ran.",
+      "problem": "Replication, backup completion, and GitOps availability each cover only part of recovery. A stateful workload can still fail to return if storage, identity, DNS, bootstrap, or the backup target depends on the failed cluster.",
+      "solution": "The validator correlates applications with PVCs/PVs, Longhorn, Velero, backup-target locality, Flux ownership, declared external dependencies, and recovery policy. A shared model classifies protection, simulates failure scenarios, detects bootstrap cycles, estimates bounded RPO/RTO ranges, and proposes an order for restoring dependencies instead of treating every backup artifact as equivalent.",
+      "outcome": "Reviewers can distinguish in-cluster copies, off-cluster backups, archive inspection, and an exercised application restore. Missing dependencies and circular bootstrap paths become explicit planning work instead of being hidden behind a successful backup status.",
+      "architecture": "Typed and dynamic discovery builds application and recovery-dependency models. Protection checks, RPO/RTO ranges, scenario simulation, cycle detection, and ordered plans share that model so findings point back to dependencies.",
+      "architectureSteps": [
+        "Application",
+        "Workload",
+        "PVC / PV",
+        "Longhorn",
+        "Velero backup",
+        "Backup target",
+        "Recovery plan"
+      ],
+      "demonstrates": "The validator separates availability from recoverability, traces dependencies across failure domains, preserves uncertainty in RPO/RTO ranges, and makes the level of restore proof explicit.",
+      "mainCapability": "Distinguishes backup presence from recoverability and orders recovery around real dependencies.",
+      "validationStatus": "A read-only protection matrix was recorded on 13 July 2026; scenario and restore guardrails are covered in source tests",
+      "capabilities": [
+        "Connects stateful applications to PVC/PV, StorageClass, Longhorn, Velero, Flux, and target-locality evidence",
+        "Separates unprotected, replicated-only, backed-up, restore-inspected, and recovery-verified states",
+        "Simulates node, storage, namespace, control-plane, backup-target, and full-cluster loss",
+        "Produces a dependency-aware order for bootstrap, storage, data services, applications, ingress, and TLS"
+      ],
+      "validation": [
+        "Read-only application-protection matrix dated 13 July 2026",
+        "Source review of scenario simulations and dependency-cycle tests",
+        "Fake-client restore guardrail tests",
+        "No application restore performed by the assessment client"
+      ],
+      "decisions": [
+        {
+          "title": "Use protection tiers",
+          "detail": "Replication, snapshot presence, backup, archive inspection, and an exercised application recovery are different states. A tiered model prevents a local copy from being described as disaster recovery. It requires more metadata and operator input than a boolean, but exposes exactly which step is missing."
+        },
+        {
+          "title": "Keep restore execution out of the live client",
+          "detail": "The assessment client can use restricted read access and still build a dependency-aware plan. Resource application and data restoration remain operator-approved runbook actions with different permissions and rollback needs. The tradeoff is that the tool can assess readiness but cannot certify a completed recovery."
+        },
+        {
+          "title": "Report RPO/RTO as ranges",
+          "detail": "Data size, dependency depth, operator steps, and missing drill measurements widen the estimate. A range communicates uncertainty better than an unsupported precise target. Until a timed drill exists, the result guides planning and comparison rather than promising a service-level objective."
+        },
+        {
+          "title": "Treat cycles as recovery findings",
+          "detail": "GitOps, identity, DNS, storage, or backup access can depend on the cluster they are expected to rebuild. The graph surfaces those bootstrap cycles and proposes ordering around them. Some external relationships still need manual input because Kubernetes cannot observe their control planes."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Restore authority stays separate",
+          "detail": "The assessment client uses read access and produces a plan; resource application and data restoration remain operator-approved procedures with different credentials and rollback requirements."
+        },
+        {
+          "title": "Failure-domain reasoning",
+          "detail": "Protection is evaluated against node, storage, namespace, control-plane, backup-target, and full-cluster loss so an in-cluster copy is not mislabeled as off-cluster recovery."
+        },
+        {
+          "title": "Evidence tiers",
+          "detail": "Replication, snapshot, backup, archive inspection, and application recovery are distinct states. RPO and RTO remain ranges until timed drills provide stronger measurements."
+        }
+      ],
+      "kubernetesConcepts": [
+        "StatefulSets",
+        "PVCs and PVs",
+        "StorageClasses",
+        "Longhorn",
+        "Velero",
+        "Flux CRDs",
+        "Failure domains",
+        "Recovery ordering"
+      ],
+      "evidence": {
+        "label": "Sanitized protection-matrix row",
+        "source": "Sanitized live output",
+        "content": "Application: namespace-3af2e4/application-cdfa20\nData: 1 PVC \u00b7 replicated: true \u00b7 snapshot: true\nOff-cluster backup: false \u00b7 restore tested: false\nProtection: BACKED_UP_IN_CLUSTER\nEstimated RTO: 55m\u20133h20m"
+      },
+      "limitations": [
+        "RTO estimates use evidence-based ranges, not guaranteed restore times.",
+        "Backup metadata does not prove application-consistent recovery.",
+        "External DNS, identity, object-storage durability, and operator actions require evidence beyond Kubernetes objects."
+      ],
+      "lessonsLearned": [
+        "Backup presence is one dependency in recovery, not evidence that the application can return.",
+        "Identity, DNS, storage, GitOps, and backup access can form bootstrap cycles that must be broken before an incident.",
+        "Precise RPO or RTO claims require observed, application-level drills; until then, ranges should widen with every unknown."
+      ],
+      "nextImprovement": "Ingest signed restore-drill results so successful exercises can advance an application from backed up to restore-tested automatically.",
+      "caseStudy": "/projects/k8s-dr-validator.html",
+      "categories": [
+        "Kubernetes",
+        "Infrastructure Tools",
+        "Go",
+        "Recovery",
+        "Reliability",
+        "Platform"
+      ],
+      "scope": "Open engineering project. The live client assesses recovery read-only; decrypt-and-list inspection is not represented as a completed application restore.",
+      "tags": [
+        "Go",
+        "Disaster Recovery",
+        "Longhorn",
+        "Velero",
+        "RPO/RTO",
+        "GitOps",
+        "Dependency Graph"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/k8s-dr-validator"
+        }
+      ]
+    },
+    {
+      "title": "Kubernetes RBAC Attack-Path Analyzer",
+      "slug": "k8s-rbac-attack-path-analyzer",
+      "featured": false,
+      "type": "Security Tool",
+      "domain": "Security",
+      "context": "Open engineering project \u00b7 Undated read-only snapshot",
+      "language": "Go",
+      "status": "Implemented",
+      "summary": "A Go security analyzer that composes Kubernetes permissions and workload trust into reviewable paths, showing how individually legitimate grants can combine into a higher-risk capability without attempting exploitation.",
+      "problem": "A Role review can miss the path formed by bindings, aggregated roles, ServiceAccounts, impersonation, workload mutation, GitOps, CI/CD, admission, and infrastructure controllers. The risk is in composition, not always in one obviously broad rule.",
+      "solution": "The analyzer calculates effective permissions from roles, bindings, aggregation, wildcards, and special verbs, then relates identities to workloads, ServiceAccounts, and Secret references without reading values. Bounded graph traversal connects those grants with optional controller and delivery relationships, producing confidence, blast-radius context, existing controls, and least-privilege remediation for review.",
+      "outcome": "Security review can discuss a concrete chain\u2014identity, grant, capability, and consequence\u2014without impersonating a user, executing a pod, mutating a workload, or claiming that a possible path was exercised.",
+      "architecture": "Typed RBAC discovery and dynamic integrations feed an effective-permission model, identity/workload relationships, bounded graph traversal, risk scoring, remediation, and text/JSON/diagram renderers.",
+      "architectureSteps": [
+        "Identity",
+        "Binding",
+        "Effective permission",
+        "Workload / ServiceAccount",
+        "Escalation path",
+        "Risk + remediation"
+      ],
+      "demonstrates": "The analyzer treats permission composition as an engineering problem through explainable graph analysis, conservative security boundaries, and remediation that can be reviewed before a policy change.",
+      "mainCapability": "Combines effective permissions and workload trust into explainable privilege-escalation paths.",
+      "validationStatus": "Source tests and an undated sanitized cluster snapshot were reviewed; no impersonation or mutation was performed",
+      "capabilities": [
+        "Calculates effective permissions across roles, bindings, aggregation, wildcards, subresources, bind, escalate, and impersonation",
+        "Relates ServiceAccounts, workload identity, token automount, pod security, and Secret references without reading values",
+        "Maps trust through workload mutation, pod creation, nodes, GitOps, CI/CD, admission, storage, network, backup, and controllers",
+        "Emits bounded paths with confidence, controls, and least-privilege remediation"
+      ],
+      "validation": [
+        "Source review of fake-client, graph, authorization, and race-test coverage",
+        "Undated sanitized read-only cluster summary",
+        "No impersonation, exec, Secret read, or workload mutation"
+      ],
+      "decisions": [
+        {
+          "title": "Analyze, never exercise",
+          "detail": "The tool reasons from metadata and authorization rules; it does not impersonate identities, execute workloads, mutate objects, or read Secret values. This choice sacrifices runtime proof in exchange for a narrower permission set and an assessment that can be reviewed without exercising the access paths it describes."
+        },
+        {
+          "title": "Bound graph traversal",
+          "detail": "Depth and path limits keep reports small enough for a person to inspect and make repeated runs comparable. A bounded walk can miss an unusually long escalation chain, so the configured limits and any truncation are reported as confidence constraints rather than hidden implementation details."
+        },
+        {
+          "title": "Typed core with dynamic edges",
+          "detail": "Native RBAC objects use typed clients, while optional GitOps, CI/CD, admission, and controller relationships are discovered dynamically. That combination retains compiler help for the authorization core while allowing broader relationship coverage without making every third-party integration a hard dependency or a prerequisite for useful output."
+        },
+        {
+          "title": "External membership remains unknown",
+          "detail": "Kubernetes objects can show that a group is bound to a role, but they cannot prove who belongs to that identity-provider group. The analyzer preserves that boundary explicitly, preventing an unobservable external fact from being promoted into a definitive user-level security conclusion or remediation order."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Non-exploit assessment",
+          "detail": "The analyzer reasons from authorization metadata without impersonation, exec, mutation, workload creation, or Secret-value reads."
+        },
+        {
+          "title": "Sensitive-data boundary",
+          "detail": "Workload and Secret references can contribute graph edges, but the values behind those references are never collected for the published analysis."
+        },
+        {
+          "title": "Bounded conclusions",
+          "detail": "Depth limits, path limits, optional integrations, and unknown external group membership are reported as confidence constraints rather than hidden behind a definitive compromise claim."
+        }
+      ],
+      "kubernetesConcepts": [
+        "RBAC",
+        "Roles and ClusterRoles",
+        "Bindings",
+        "ServiceAccounts",
+        "Impersonation",
+        "Admission",
+        "Workload mutation",
+        "GitOps controllers"
+      ],
+      "evidence": {
+        "label": "Sanitized privilege path",
+        "source": "Sanitized live output",
+        "content": "identity-bf658e \u2192 granted-by \u2192 node-f0e179 \u2192 can \u2192 node-4024fd\nCategory: cluster administration\nSeverity: Critical\nRequired access: compromise or control of the source identity\nRemediation: replace the broad binding with a narrowly scoped role."
+      },
+      "limitations": [
+        "Kubernetes cannot validate external identity-provider membership from RBAC objects alone.",
+        "Potential permissions do not prove that an identity has been compromised or a path exercised.",
+        "Custom controller risk depends on controller semantics and may require manual confirmation."
+      ],
+      "lessonsLearned": [
+        "Privilege risk often emerges from composed grants and controller trust rather than one visibly broad role.",
+        "A defensive analyzer can identify review paths without exercising the permissions it describes.",
+        "External identity membership and custom-controller behavior must remain unknown until evidence outside the Kubernetes API is reviewed."
+      ],
+      "nextImprovement": "Add explainable policy-diff mode that compares proposed RBAC manifests with current effective privilege paths before merge.",
+      "caseStudy": "/projects/k8s-rbac-attack-path-analyzer.html",
+      "categories": [
+        "Kubernetes",
+        "Infrastructure Tools",
+        "Go",
+        "Security",
+        "Platform"
+      ],
+      "scope": "Open engineering project. Analysis is metadata-based and read-only; possible paths are not claims of compromise or exercised exploitation.",
+      "tags": [
+        "Go",
+        "RBAC",
+        "Attack Graphs",
+        "ServiceAccounts",
+        "Impersonation",
+        "Least Privilege",
+        "GitOps Security"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/k8s-rbac-attack-path-analyzer"
+        }
+      ]
+    },
+    {
+      "title": "Kubernetes Capacity and Placement Optimizer",
+      "slug": "k8s-capacity-placement-optimizer",
+      "featured": false,
+      "type": "Infrastructure Tool",
+      "domain": "Capacity and efficiency",
+      "context": "Open engineering project \u00b7 Undated plan-only snapshot",
+      "language": "Go",
+      "status": "Implemented",
+      "summary": "A Go simulator that tests whether workloads can move and whether a node can leave under real scheduling, storage, disruption, availability, and capacity constraints before an operator accepts a consolidation plan.",
+      "problem": "Low average utilization is not a maintenance or consolidation plan. PDBs, taints, host ports, topology, persistent-volume locality, Longhorn replica placement, and endpoint loss can make a \u201cquiet\u201d node impossible to remove without reducing availability or stranding state.",
+      "solution": "The optimizer combines requests and limits with Metrics API samples, Prometheus history, optional energy signals, scheduling rules, storage state, and failure-domain headroom. Its simulator attempts candidate placements, records the constraint that rejects each move, and produces a reviewable consolidation plan without cordoning, evicting, scaling, changing storage, or powering off nodes.",
+      "outcome": "The output shows which constraint blocks a move, how much headroom remains under the scenario, and where a recommendation depends on fallback data. It turns utilization into one input rather than the decision itself.",
+      "architecture": "Kubernetes inventory and metrics feed workload models; optional Prometheus, Longhorn, KEDA, Kepler, and Flux data enrich them. A scheduling simulator then produces right-sizing, consolidation, energy, and rollback notes.",
+      "architectureSteps": [
+        "Kubernetes API + metrics",
+        "Resource model",
+        "Scheduling simulation",
+        "Storage + availability checks",
+        "Consolidation plan",
+        "Capacity + energy result"
+      ],
+      "demonstrates": "The simulator combines placement, storage, availability, historical demand, and measurement confidence, showing why an efficient-looking utilization target can still produce an unusable consolidation plan.",
+      "mainCapability": "Simulates placement and node consolidation against scheduling, storage, disruption, and availability constraints.",
+      "validationStatus": "Deterministic and fake-Prometheus tests are present; the published live plan is undated and performed no mutation",
+      "capabilities": [
+        "Compares requests with p50, p95, peak, throttling, and fallback usage data",
+        "Simulates taints, selectors, affinity, pod slots, host ports, PDBs, endpoint loss, PV affinity, attachments, and Longhorn placement",
+        "Uses measured energy ranges only when the optional signal exists",
+        "Produces consolidation, shutdown, headroom, blocker, and rollback notes without changing cluster state"
+      ],
+      "validation": [
+        "Source review of deterministic unit, fake-Prometheus, and race-test coverage",
+        "Undated sanitized live Metrics API and plan-only snapshot",
+        "Energy result reported as unknown because no measured range was available",
+        "No cordon, eviction, scaling, storage change, or shutdown"
+      ],
+      "decisions": [
+        {
+          "title": "Simulate before changing capacity",
+          "detail": "The optimizer produces a static plan instead of cordoning nodes or evicting workloads itself. This separates analysis from execution, gives an operator a review gate, and limits blast radius; the tradeoff is that recommendations remain proposals until someone validates assumptions and performs the approved change."
+        },
+        {
+          "title": "Prefer distributions to point samples",
+          "detail": "Prometheus history supports burst-aware planning better than a single Metrics API reading, so the model prefers percentiles and trends when they exist. When history is missing or sparse, it lowers the recommendation's confidence instead of extrapolating a demand curve that the available measurements cannot justify."
+        },
+        {
+          "title": "Keep storage in the placement model",
+          "detail": "A CPU-efficient placement can still strand an attached volume, violate affinity, or reduce the replicas available during maintenance. Persistent-volume topology, attachments, locality, and Longhorn health therefore enter the same model as compute demand, accepting a more complex plan to avoid an operationally unusable one."
+        },
+        {
+          "title": "Treat energy as optional evidence",
+          "detail": "Kepler measurements can add an energy dimension when the cluster exposes reliable power data, but they are not required for a capacity recommendation. If those signals are absent, the optimizer reports the gap and avoids converting a modeled consolidation into an unsupported claim about electricity or cost savings."
+        }
+      ],
+      "operationalControls": [
+        {
+          "title": "Plan-only execution",
+          "detail": "The optimizer does not cordon, evict, scale, modify storage, or power off hosts. It produces a reviewable scenario and keeps the change authority outside the assessment."
+        },
+        {
+          "title": "Availability constraints",
+          "detail": "PDBs, endpoints, scheduler rules, host ports, persistent-volume topology, attachments, and Longhorn replica placement remain part of the same consolidation decision."
+        },
+        {
+          "title": "Measurement confidence",
+          "detail": "Historical distributions are preferred over point samples; sparse history, fallback metrics, and absent energy signals lower confidence and suppress unsupported savings claims."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Scheduling",
+        "Taints and affinity",
+        "PDBs",
+        "Host ports",
+        "Metrics API",
+        "Prometheus",
+        "PVCs and PVs",
+        "Longhorn",
+        "KEDA",
+        "Kepler"
+      ],
+      "evidence": {
+        "label": "Sanitized node-shutdown simulation",
+        "source": "Sanitized live output",
+        "content": "Decision: BLOCKED\nEffects modeled: 14 pods / DaemonSets\nPDBs allowing no disruption: 1\nLonghorn volumes below required replicas away: 4\nRemaining CPU headroom: 67.8%\nRemaining memory headroom: 81.6%\nNo mutation was performed."
+      },
+      "limitations": [
+        "Scheduler simulation does not exactly reproduce the Kubernetes scheduler or every plugin.",
+        "Energy savings are omitted when measured or configured power ranges are unavailable.",
+        "Historical metrics describe observed demand and cannot predict every future burst."
+      ],
+      "lessonsLearned": [
+        "Low utilization does not prove that workloads can move once scheduling, storage, disruption, and endpoint constraints are applied.",
+        "Historical demand improves a plan only when its sampling window and fallback data remain visible.",
+        "Energy and cost benefits should be omitted when the relevant signal was not measured."
+      ],
+      "nextImprovement": "Add topology-scenario comparison across multiple candidate node sets with a concise Pareto view of risk, headroom, and measured energy.",
+      "caseStudy": "/projects/k8s-capacity-placement-optimizer.html",
+      "categories": [
+        "Kubernetes",
+        "Infrastructure Tools",
+        "Go",
+        "Reliability",
+        "Automation",
+        "Platform"
+      ],
+      "scope": "Open engineering project. Assessment and simulation are plan-only; live metrics are point-in-time inputs and no host or cluster mutation is performed.",
+      "tags": [
+        "Go",
+        "Prometheus",
+        "Metrics API",
+        "Kepler",
+        "Scheduling",
+        "Right-sizing",
+        "Longhorn",
+        "Capacity"
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/k8s-capacity-placement-optimizer"
+        }
+      ]
+    },
+    {
+      "title": "LDAP / Active Directory Authentication Migration",
+      "slug": "ldap-active-directory-migration",
+      "featured": false,
+      "type": "Professional Project",
+      "context": "Professional experience \u00b7 CGI Inc. \u00b7 Confidential RHEL 6 \u2192 RHEL 9 migration",
+      "status": "Professional",
+      "summary": "Containerized a legacy RHEL 6 enterprise FTP service and modernized its authentication by moving 300+ users from a deprecated local repository to centralized LDAP/Active Directory identity management on a current RHEL 9 platform.",
+      "problem": "The local repository created a critical security gap and fragmented access control. Maintaining application-specific credentials also made identity ownership and audit practices less consistent across the organization.",
+      "solution": "Containerized the legacy FTP service to decouple it from the outdated RHEL 6 host, then architected and executed the move to centralized LDAP/Active Directory, carrying the work from requirements analysis and stakeholder proposals through implementation and post-deployment support.",
+      "outcome": "Centralized identity management for 300+ users, reduced credential sprawl, and consistent access control and audit compliance through the organization's existing directory service \u2014 on a modernized, containerized RHEL 9 platform.",
+      "demonstrates": "Identity migration, application authentication integration, enterprise change delivery, stakeholder communication, and ownership through post-deployment support.",
+      "categories": [
+        "Security",
+        "Automation"
+      ],
+      "scope": "Professional project at CGI Inc.; the resume supports the user count, responsibility, and outcome while sensitive implementation details remain omitted.",
+      "tags": [
+        "Identity",
+        "LDAP",
+        "Active Directory",
+        "Security",
+        "Migration",
+        "Production"
+      ],
+      "caseStudy": "/projects/ldap-active-directory-migration.html",
+      "confidential": true
+    },
+    {
+      "title": "Legacy Proxy Services Containerization",
+      "slug": "legacy-proxy-containerization",
+      "featured": false,
+      "type": "Infrastructure Migration",
+      "context": "Professional experience \u00b7 CGI Inc. \u00b7 Confidential RHEL 6 \u2192 RHEL 9 migration",
+      "status": "Professional",
+      "summary": "Migrated 10 legacy proxy services from two outdated RHEL 6 bare-metal servers \u2014 five per server \u2014 by containerizing them with Docker Compose and consolidating them on a modern RHEL 9 bare-metal cluster.",
+      "problem": "Manual, non-containerized installation increased setup complexity and made deployment, maintenance, and onboarding less repeatable across the two legacy hosts.",
+      "solution": "Containerized all 10 services with Docker Compose, placed their delivery configuration under version control, and consolidated them on a standardized bare-metal cluster, retiring the legacy RHEL 6 hosts.",
+      "outcome": "Standardized repeatable deployment, reduced installation complexity, and simpler maintenance and operator onboarding \u2014 all on current RHEL 9 infrastructure.",
+      "demonstrates": "Linux service migration, Docker Compose, version-controlled configuration, bare-metal consolidation, and repeatable operations.",
+      "categories": [
+        "Infrastructure Tools",
+        "Automation",
+        "Platform"
+      ],
+      "scope": "The resume records the implementation and service/host counts but does not attribute the work to an employer or identify the environment; no employer or production claim is made.",
+      "tags": [
+        "Linux",
+        "Docker",
+        "Docker Compose",
+        "Bare Metal",
+        "Migration",
+        "Version Control"
+      ],
+      "caseStudy": "/projects/legacy-proxy-containerization.html",
+      "confidential": true
+    },
+    {
+      "title": "Multi-Node GitOps Kubernetes Platform",
+      "slug": "multi-node-gitops-kubernetes-platform",
+      "featured": false,
+      "type": "Platform",
+      "context": "Self-managed platform \u00b7 Live read-only audit 24 July 2026",
+      "status": "Validated",
+      "summary": "A self-managed six-node k3s environment for operating stateful services, exercising failure modes, and checking infrastructure tools against interacting network, storage, scheduling, delivery, and recovery systems.",
+      "problem": "Static examples do not expose the consequences of maintenance, placement, storage locality, controller reconciliation, or partial failure. Those interactions require a multi-node environment with real state and dependencies.",
+      "solution": "The environment combines three control-plane/etcd nodes, two labeled workers, and one integration node with Cilium, Traefik, MetalLB, cert-manager, Longhorn, Flux, Helm, Kustomize, and self-hosted delivery services.",
+      "outcome": "It provides a repeatable place to investigate service paths, node maintenance, recoverability, access, and capacity using actual Kubernetes APIs. The latest snapshot records a ready control plane and ready Helm releases alongside a degraded Git source, an incomplete Longhorn integration on the newest node, and off-site backup failures\u2014useful operating evidence rather than a blanket healthy-platform claim.",
+      "architecture": "Three server nodes hold control-plane and etcd roles; two workers and one integration node supply application capacity. Flux currently retains a usable artifact and reports one Kustomization plus 12 Helm releases Ready, while its Git source retry exposes an internal service-resolution dependency.",
+      "demonstrates": "Multi-node Kubernetes operation, failure-domain reasoning, GitOps, networking, ingress, load balancing, stateful storage, backup review, and troubleshooting across subsystem boundaries.",
+      "capabilities": [
+        "Operate a highly available k3s control plane",
+        "Trace workloads across networking, scheduling, storage, and backup state",
+        "Separate ready reconciled artifacts from source-fetch health",
+        "Use dated read-only assessments to expose degraded integrations instead of hiding them"
+      ],
+      "validation": [
+        "6 of 6 nodes Ready on 24 July 2026",
+        "3 control-plane/etcd nodes, 2 labeled workers, and 1 integration node observed",
+        "Kubernetes v1.36.2+k3s1 on Ubuntu 24.04 observed",
+        "12 of 12 Flux Helm releases and 1 of 1 Kustomizations Ready",
+        "Flux Git source retained an artifact but was not Ready because its internal source endpoint did not resolve",
+        "10 of 10 persistent volumes and 10 of 10 claims Bound; the newest node still had an unready Longhorn manager/plugin path",
+        "8 of 8 cert-manager certificates Ready",
+        "Velero history contained completed critical backups alongside failed or partially failed off-site runs"
+      ],
+      "categories": [
+        "Kubernetes",
+        "Reliability",
+        "Recovery",
+        "Automation",
+        "Platform"
+      ],
+      "scope": "Self-managed engineering environment, separate from employer production systems. Runtime claims are a sanitized read-only snapshot from 24 July 2026 and include observed degradation rather than implying continuous health.",
+      "tags": [
+        "Kubernetes",
+        "k3s",
+        "FluxCD",
+        "Gitea",
+        "Cilium",
+        "Traefik",
+        "MetalLB",
+        "Longhorn"
+      ],
+      "caseStudy": "/projects/multi-node-gitops-kubernetes-platform.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/multi-node-gitops-kubernetes-platform"
+        }
+      ]
+    },
+    {
+      "title": "Self-Hosted Gitea Delivery Platform",
+      "slug": "self-hosted-gitea-delivery-platform",
+      "featured": false,
+      "type": "Platform",
+      "context": "Self-managed delivery platform \u00b7 Verified 16 July 2026",
+      "status": "Validated",
+      "summary": "A self-hosted delivery design connecting reviewed source, Actions, BuildKit, a private registry, Kubernetes rollout checks, and Flux reconciliation.",
+      "problem": "Infrastructure changes are difficult to review when source, build state, image publication, deployment, and reconciliation live in disconnected systems or rely on manual handoffs.",
+      "solution": "Gitea holds repositories and GitOps state; an Actions runner executes project checks; BuildKit produces images; the private registry stores them; Kubernetes and Flux report rollout and reconciliation state.",
+      "outcome": "The configured handoffs make it possible to follow a change from commit to build artifact and cluster result, so a failed run can be attributed to a specific transition rather than an opaque deployment step.",
+      "architecture": "Source \u2192 Gitea Actions runner \u2192 project checks \u2192 BuildKit \u2192 private registry \u2192 Kubernetes rollout or Flux reconciliation.",
+      "demonstrates": "Self-hosted developer tooling, container delivery, branch workflows, registry operation, GitOps promotion, and release troubleshooting.",
+      "capabilities": [
+        "Host repositories and GitOps source state",
+        "Run self-hosted Actions jobs",
+        "Build and publish OCI images with BuildKit",
+        "Check Kubernetes rollouts and Flux reconciliation"
+      ],
+      "validation": [
+        "Gitea 1.25.5-rootless pod Ready on 16 July 2026",
+        "One Gitea Actions runner pod Ready",
+        "Gitea Flux HelmRelease Ready",
+        "Workflow source reviewed for static checks, image build, rollout, and reconciliation gates"
+      ],
+      "categories": [
+        "Kubernetes",
+        "Automation",
+        "Platform"
+      ],
+      "scope": "Self-managed delivery environment. Component readiness and workflow source were inspected on 16 July 2026; a complete commit-to-rollout workflow execution was not verified, and no employer delivery system is implied.",
+      "tags": [
+        "Gitea",
+        "Gitea Actions",
+        "BuildKit",
+        "Registry",
+        "FluxCD",
+        "CI/CD",
+        "GitOps"
+      ],
+      "caseStudy": "/projects/self-hosted-gitea-delivery-platform.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/self-hosted-gitea-delivery-platform"
+        }
+      ]
+    },
+    {
+      "title": "Full-Stack Observability",
+      "slug": "full-stack-observability",
+      "featured": false,
+      "type": "Platform Capability",
+      "context": "Self-managed capability \u00b7 Verified 16 July 2026",
+      "status": "Validated",
+      "summary": "A self-managed metrics, alerting, logging, tracing, and network-flow stack that supports troubleshooting across application and Kubernetes boundaries, with optional energy telemetry when available.",
+      "problem": "An application symptom can originate in code, resource pressure, a request path, storage, or a recent deployment. Separate consoles make those signals slow to correlate during investigation.",
+      "solution": "Prometheus and Alertmanager cover metrics and alerts; Grafana brings signals together; Loki and Tempo retain logs and traces; Cilium/Hubble adds flow context; Kepler remains an optional input to capacity analysis.",
+      "outcome": "Investigations can compare service symptoms with resource health, traffic, logs, traces, and delivery state while keeping missing telemetry visible instead of treating it as a pass.",
+      "architecture": "Workloads and nodes emit metrics, logs, traces, and flow data into specialized stores; dashboards and alerts guide an operator back to the affected resource and recent change.",
+      "demonstrates": "Signal correlation, metrics and alert design, log and trace aggregation, network observability, and careful handling of optional measurements.",
+      "capabilities": [
+        "Query platform and workload metrics",
+        "Route alerts and review dashboards",
+        "Correlate logs, traces, and Cilium flow context",
+        "Expose metrics to diagnostic and capacity tools"
+      ],
+      "validation": [
+        "Prometheus, Alertmanager, Grafana, Loki, and Tempo workloads Ready on 16 July 2026",
+        "Relevant Flux Helm releases Ready",
+        "Kepler energy values omitted when no measured range is available"
+      ],
+      "categories": [
+        "Kubernetes",
+        "Reliability",
+        "Networking",
+        "Platform"
+      ],
+      "scope": "Self-managed capability. Core workload readiness is a 16 July 2026 snapshot; telemetry coverage varies by component and time window.",
+      "tags": [
+        "Prometheus",
+        "Alertmanager",
+        "Grafana",
+        "Loki",
+        "Tempo",
+        "Cilium",
+        "Hubble",
+        "Kepler"
+      ],
+      "caseStudy": "/projects/full-stack-observability.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/full-stack-observability"
+        }
+      ]
+    },
+    {
+      "title": "Backup, Storage and Recovery Operations",
+      "slug": "backup-storage-recovery-operations",
+      "featured": false,
+      "type": "Platform Capability",
+      "context": "Self-managed practice \u00b7 Dated recovery evidence plus live health review 24 July 2026",
+      "status": "Validated",
+      "summary": "A layered data-protection practice that separates Longhorn replication, Velero application backups, encrypted off-site configuration inventory, archive inspection, and application-level recovery analysis.",
+      "problem": "Replication, backup objects, and an off-site configuration archive protect different failure modes. Treating them as interchangeable can hide missing application data, bootstrap dependencies, or restore proof.",
+      "solution": "Longhorn supplies CSI storage and replicas; Velero records Kubernetes backup state; a separate CronJob exports allowlisted configuration to private Cloud Storage; runbooks and the DR validator classify what each layer can recover.",
+      "outcome": "The records distinguish in-cluster application backups from the off-site configuration archive and show where recovery still depends on application-consistent data, external services, or an actual restore exercise. The latest audit also keeps current debt visible: all PVs and PVCs remain Bound, but one new-node Longhorn path is unready and recent off-site Velero runs include failed or partially failed states.",
+      "architecture": "Workload \u2192 PVC/PV \u2192 Longhorn replication and snapshots \u2192 Velero backup evidence; separately, allowlisted Kubernetes configuration \u2192 age encryption \u2192 private Cloud Storage \u2192 decrypt-and-list inspection.",
+      "demonstrates": "Stateful Kubernetes operation, CSI storage, failure-domain analysis, backup classification, restore ordering, and runbook ownership.",
+      "capabilities": [
+        "Operate Longhorn-backed persistent workloads",
+        "Inspect Velero backup and target locality",
+        "Export encrypted configuration off site",
+        "Classify restore proof and dependency gaps"
+      ],
+      "validation": [
+        "Longhorn manager v1.12.0 and Velero v1.18.1 workloads observed on 16 July 2026",
+        "Encrypted configuration CronJob last success observed on 16 July 2026",
+        "Decrypt-and-list test recorded on 15 July 2026; no apply",
+        "DR assessment dated 13 July 2026 reported visible application backups as in-cluster, not off-cluster",
+        "Read-only audit on 24 July 2026 found all 10 PVs and 10 PVCs Bound",
+        "The same audit found one unready Longhorn node integration and a mixed Velero history: 8 completed backups and 22 failed, validation-failed, partially failed, or still finalizing records",
+        "The latest completed critical-workload backups were dated 22 July; current off-site success is not claimed"
+      ],
+      "categories": [
+        "Kubernetes",
+        "Recovery",
+        "Reliability",
+        "Platform"
+      ],
+      "scope": "Self-managed data-protection practice. The configuration archive is not a complete cluster, volume, database, or application backup. Current degraded backup/storage signals are disclosed and require remediation before any fresh recoverability claim.",
+      "tags": [
+        "Longhorn",
+        "Velero",
+        "Object Storage",
+        "Backups",
+        "Recovery",
+        "Runbooks",
+        "Validation"
+      ],
+      "caseStudy": "/projects/backup-storage-recovery-operations.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/backup-storage-recovery-operations"
+        }
+      ]
+    },
+    {
+      "title": "Ansible-Driven Cluster Administration",
+      "slug": "ansible-cluster-administration",
+      "featured": false,
+      "type": "Automation",
+      "context": "Self-managed automation \u00b7 Repository implementation",
+      "language": "Python",
+      "status": "Implemented",
+      "summary": "Reusable Ansible playbooks for automation-user bootstrap, node preparation, worker onboarding, connectivity checks, and cluster inspection in a self-managed environment.",
+      "problem": "Host-by-host setup leaves configuration choices in shell history and operator memory, making onboarding and later diagnosis harder to reproduce.",
+      "solution": "Inventory-driven playbooks define the intended preparation and onboarding sequence, while separate secrets guidance and preflight tasks keep credentials and failed assumptions out of the reusable workflow.",
+      "outcome": "Routine host preparation and worker onboarding become reviewable procedures with an explicit starting state, execution path, and post-run check instead of an undocumented command sequence.",
+      "architecture": "Inventory \u2192 bootstrap access \u2192 prepare node \u2192 add worker \u2192 inspect connectivity and cluster state; Semaphore documentation describes an optional execution interface.",
+      "demonstrates": "Ansible workflow design, Linux administration, repeatable onboarding, secret boundaries, preflight thinking, and maintenance documentation.",
+      "capabilities": [
+        "Bootstrap a constrained automation user",
+        "Prepare Linux nodes for k3s",
+        "Onboard workers through inventory-driven playbooks",
+        "Run connectivity and cluster checks"
+      ],
+      "validation": [
+        "Separate repository inspected for bootstrap, preparation, onboarding, ping, and cluster-check playbooks",
+        "Secrets and Semaphore setup documentation reviewed",
+        "Current execution against the six-node environment not verified during this audit"
+      ],
+      "categories": [
+        "Kubernetes",
+        "Python",
+        "Automation",
+        "Platform"
+      ],
+      "scope": "Self-managed implementation maintained in a separate repository. It is distinct from the resume-backed professional Ansible work, and its current deployment state is unknown.",
+      "tags": [
+        "Ansible",
+        "Python",
+        "Semaphore",
+        "Linux",
+        "Automation",
+        "Kubernetes",
+        "Validation"
+      ],
+      "caseStudy": "/projects/ansible-cluster-administration.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/ansible-cluster-administration"
+        }
+      ]
+    },
+    {
+      "title": "GPU-Accelerated Speech Inference on Kubernetes",
+      "slug": "gpu-inference-k3s",
+      "featured": false,
+      "type": "Platform Engineering",
+      "domain": "Machine learning infrastructure",
+      "context": "Self-managed homelab project \u00b7 Live on cluster as of 26 July 2026",
+      "language": "YAML / Bash",
+      "status": "Validated",
+      "summary": "Migrated a bare metal AMD GPU node into a self-managed k3s cluster and deployed a real-time speech transcription stack as Kubernetes workloads, exposing the GPU through the existing AMD device plugin and connecting a Python worker via a Kubernetes Service to a whisper.cpp inference server that binds to the host network.",
+      "problem": "A Windows WSL2 node ran whisper-server as a PowerShell process and relied on port forwarding for SSH and non-standard cluster access patterns. Moving the node to bare metal Linux created an opportunity to replace the host-level process with proper Kubernetes workloads that share the GPU through the cluster's device plugin rather than bypassing it.",
+      "solution": "The bare metal node joined the k3s cluster as worker3. Labeling it gpu=amd triggered the existing rocm/k8s-device-plugin DaemonSet to schedule on it and expose amd.com/gpu as a schedulable resource. A new Deployment runs whisper-server with an amd.com/gpu: 1 limit, hostNetwork, and host path mounts for the compiled binary, Vulkan ICD, and Mesa libraries. A second Deployment runs the Python worker and connects to the inference server over a standard cluster Service.",
+      "outcome": "Both pods reached 1/1 Running on worker3. whisper-server logs confirmed ggml_vulkan detected the AMD Radeon RX 6800 and loaded the model onto Vulkan0. The worker health endpoint reported backend_ready: true with the whisper_cpp backend connected. The node appears in kubectl get nodes with amd.com/gpu: 1 in its allocatable resources.",
+      "architecture": "The AMD device plugin DaemonSet schedules on gpu=amd nodes and registers /dev/dri devices with the kubelet. A whisper-server Deployment requests amd.com/gpu: 1, receives the render device, and binds port 8788 on the host network. A wortlive-worker Deployment connects to http://wortlive-whisper-server:8788/inference. The worker runs as a standard cluster pod and reaches the inference server through a Kubernetes Service.",
+      "architectureSteps": [
+        "amdgpu kernel driver on bare metal host",
+        "rocm/k8s-device-plugin DaemonSet on gpu=amd node",
+        "amd.com/gpu resource registered with kubelet",
+        "whisper-server Deployment with GPU limit and hostNetwork",
+        "Vulkan ICD and Mesa driver mounted from host paths",
+        "Whisper model loaded onto RADV Vulkan backend",
+        "wortlive-worker connects via a cluster Service"
+      ],
+      "demonstrates": "The project shows GPU device plugin architecture on a non-NVIDIA path, host-network workload coordination, cross-version Linux binary compatibility in containers, and the decision to replace a host-level process with a cluster-managed workload rather than leaving it outside the cluster lifecycle.",
+      "mainCapability": "Runs GPU-accelerated speech inference as a Kubernetes workload on an AMD GPU node, visible to the cluster scheduler and managed by the existing device plugin.",
+      "validationStatus": "Both pods 1/1 Running; GPU backend confirmed in whisper-server logs; worker backend_ready verified",
+      "recruiterResult": "whisper-server running with Vulkan0 backend, wortlive-worker reporting backend_ready: true, amd.com/gpu: 1 visible in node allocatable resources.",
+      "constraints": [
+        "The whisper-server binary was compiled on Ubuntu 26.04 with glibc 2.43; the container image uses Ubuntu 24.04 with glibc 2.39, requiring explicit glibc loader invocation.",
+        "The Vulkan ICD and Mesa driver dependencies are mounted from the host rather than packaged in the container image.",
+        "The inference server binds to the host network to access the GPU; there is no strict network policy isolating the two workloads.",
+        "The model file and compiled binary live on the host filesystem and are not part of the container image."
+      ],
+      "capabilities": [
+        "Joined a bare metal AMD GPU node to k3s and exposed amd.com/gpu through the existing device plugin",
+        "Replaced a host-level PowerShell whisper-server process with a Kubernetes Deployment under cluster lifecycle management",
+        "Ran whisper.cpp with the RADV Vulkan backend inside a container using host-mounted GPU libraries and ICD",
+        "Connected a Python speech worker to GPU inference through a cluster Service while the inference server runs on the host network"
+      ],
+      "decisions": [
+        {
+          "title": "Kubernetes workload instead of systemd service",
+          "detail": "Running whisper-server as a Deployment integrates it with cluster lifecycle management, health probes, and restart policies at the cost of requiring host path mounts and hostNetwork to give the container access to GPU libraries and the loopback interface."
+        },
+        {
+          "title": "Existing device plugin rather than a new one",
+          "detail": "The cluster already ran rocm/k8s-device-plugin on another node. Adding a gpu=amd label to the new node was sufficient to schedule the DaemonSet there and expose the GPU resource without deploying additional infrastructure."
+        },
+        {
+          "title": "Bundled glibc loader instead of matching base image",
+          "detail": "The host runs Ubuntu 26.04 but a matching container image was not available. Copying the host glibc 2.43 loader and invoking the binary through it resolved the ABI mismatch without rebuilding whisper-server or pulling an unofficial image."
+        },
+        {
+          "title": "Host path mounts for Vulkan and Mesa",
+          "detail": "libvulkan_radeon.so depends on libLLVM, libdrm, and Mesa components that are installed on the host. Mounting /usr/lib and the ICD directory makes those dependencies available without packaging them into the image, at the cost of a host-coupled container."
+        }
+      ],
+      "challenges": [
+        {
+          "title": "Container glibc version mismatch",
+          "detail": "The whisper-server binary segfaulted in the Ubuntu 24.04 container because glibc 2.39 was incompatible with libraries built against 2.43. The fix was to copy the host ld-linux-x86-64.so.2 loader and invoke the binary through it with an explicit library path."
+        },
+        {
+          "title": "Vulkan device not found despite /dev/dri being present",
+          "detail": "The device plugin correctly mounted /dev/dri/renderD128, but whisper-server reported no GPU because the container had no Vulkan ICD. Setting VK_ICD_FILENAMES and mounting the host ICD directory and Mesa libraries resolved the discovery failure."
+        },
+        {
+          "title": "Startup probe connection refused",
+          "detail": "The kubelet health probe reached the node IP but whisper-server was bound to 127.0.0.1. Changing the bind address to 0.0.0.0 allowed the probe to succeed while the worker still reached the server over loopback."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Device plugin framework",
+        "DaemonSet node scheduling with label selectors",
+        "hostNetwork and loopback inter-pod communication",
+        "Resource limits for extended resources",
+        "Startup, readiness, and liveness probes",
+        "hostPath volumes for GPU libraries and binary"
+      ],
+      "validation": [
+        "kubectl get node worker3 shows amd.com/gpu: 1 in allocatable resources after amdgpu-device-plugin scheduled on the labeled node",
+        "whisper-server pod logs confirm ggml_vulkan found AMD Radeon RX 6800 (RADV NAVI21) and whisper_backend_init_gpu selected Vulkan0 backend",
+        "Model load log records Vulkan0 total size 147.37 MB matching the ggml-base.bin download",
+        "GET http://127.0.0.1:8788/health returns {\"status\":\"ok\"} from the running pod",
+        "GET http://127.0.0.1:8787/health from wortlive-worker returns backend_ready: true with speech_backend whisper_cpp",
+        "Both pods show 1/1 Running on worker3 with no restarts after the final apply"
+      ],
+      "limitations": [
+        "The container image is not self-contained; it depends on host-mounted GPU libraries and the compiled binary.",
+        "There is no Kubernetes Service between whisper-server and wortlive-worker; both must land on the same node through nodeSelector.",
+        "The binary and model file are not versioned or distributed through the cluster image registry.",
+        "No network policy restricts access to port 8788 on the host network."
+      ],
+      "lessonsLearned": [
+        "Device presence in /dev/dri does not guarantee GPU access; Vulkan ICD discovery is a separate and independently breakable step.",
+        "glibc ABI compatibility must be verified when running host-compiled binaries in containers with a different OS version.",
+        "Kubelet probes originate from the node network stack, not from localhost; binding to 127.0.0.1 prevents probe connectivity on hostNetwork pods."
+      ],
+      "categories": [
+        "Kubernetes",
+        "Machine Learning",
+        "Platform",
+        "Infrastructure Tools"
+      ],
+      "scope": "Live homelab deployment on a single bare metal node. The inference server and worker are cluster-managed but depend on host-mounted assets. Production hardening, image self-containment, and network policy remain outside this implementation.",
+      "tags": [
+        "Kubernetes",
+        "k3s",
+        "AMD GPU",
+        "Vulkan",
+        "whisper.cpp",
+        "Device Plugin",
+        "Linux",
+        "Speech Recognition",
+        "Machine Learning",
+        "GGML"
+      ],
+      "caseStudy": "/projects/gpu-inference-k3s.html",
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/gpu-inference-k3s"
+        }
+      ]
+    },
+    {
+      "title": "High-Throughput Continuous Data Stream Processor Engine",
+      "slug": "high-throughput-data-stream-processor",
+      "featured": false,
+      "type": "Stream Processing & Analytics",
+      "domain": "Capacity and efficiency",
+      "context": "Enterprise Production Pattern \u00b7 Event-Driven Architecture \u00b7 K3s Cluster",
+      "language": "Python / Valkey Streams / PostgreSQL / KEDA",
+      "status": "Validated",
+      "summary": "Designed, deployed, and operationalized a high-throughput Python continuous data stream processor on Kubernetes, achieving 68,000+ events/second throughput with KEDA event autoscaling, O(1) LRU deduplication, sliding-window sensor aggregations, PostgreSQL HA batching, MinIO S3 Parquet export, and AMD ROCm GPU tensor anomaly detection.",
+      "problem": "Unbounded streaming telemetry bursts cause severe consumer lag, memory exhaustion, unhandled poison messages, and database write lock contention across cluster workloads.",
+      "solution": "Engineered an event-driven stream processing pipeline featuring a FastAPI producer API, Valkey stream queue buffers, O(1) sliding LRU deduplication, KEDA ScaledObject autoscaling (2 to 10 worker pods), sliding-window sensor metrics, circuit breaker fault isolation, Dead Letter Queue (DLQ) poison message repair, and AMD ROCm GPU tensor scoring.",
+      "outcome": "Processed over 300,000 continuous telemetry events in live cluster execution with zero memory leaks, zero restarts, 6.29ms p95 batch latency, 100% CIS Kubernetes security compliance, and 4.7s disaster recovery RTO.",
+      "architecture": "FastAPI Producer API -> Schema Validator & LRU Deduplicator -> Valkey Streams Queue -> KEDA Scaler -> Stream Worker Engine (Consumer Group) -> PostgreSQL HA (OLTP) + MinIO S3 Parquet (OLAP) + AMD ROCm GPU Tensor Scorer",
+      "architectureSteps": [
+        "FastAPI Producer API receives telemetry events and validates schemas",
+        "Sliding-window LRU deduplication engine checks event_id in O(1) time",
+        "OpenTelemetry trace ID context injected before buffering to Valkey Streams",
+        "KEDA ScaledObject monitors Valkey stream length and scales worker pods dynamically",
+        "Consumer Group Stream Workers execute idempotent PostgreSQL HA batch upserts",
+        "Columnar Snappy Parquet files partitioned and exported to MinIO S3 bucket",
+        "AMD ROCm GPU Tensor Detector scores GEMM FP16 anomalies on Radeon RX 7900 XTX",
+        "Circuit Breaker trips on downstream error spikes; DLQ engine repairs poison payloads"
+      ],
+      "demonstrates": "Demonstrates high-throughput distributed stream architecture, KEDA event-driven autoscaling, defensive fault tolerance (circuit breaker + DLQ), hybrid OLTP/OLAP storage pipelines, and AMD ROCm GPU tensor acceleration on Kubernetes.",
+      "mainCapability": "Processes 68,000+ telemetry events/second with KEDA autoscaling, sliding-window analytics, Snappy Parquet S3 archiving, and AMD GPU tensor anomaly detection.",
+      "validationStatus": "All pods 1/1 Running in live k3s cluster; 300,000+ events processed continuously; 25/25 unit tests passed",
+      "recruiterResult": "300,000+ continuous events processed; 74,392 events/sec load benchmark; 100% CIS compliance; RTO 4.7s / RPO 14m validated.",
+      "capabilities": [
+        "High-throughput stream processing engine handling 68,000+ events/sec",
+        "Event-driven Horizontal Pod Autoscaling via KEDA and Valkey Streams",
+        "O(1) sliding-window LRU deduplication preventing duplicate event processing",
+        "Real-time sliding-window sensor metric aggregations (mean, min, max, stddev)",
+        "State-machine circuit breaker fault isolation (CLOSED -> OPEN -> HALF-OPEN)",
+        "Poison message Dead Letter Queue (DLQ) inspection, repair, and re-injection engine",
+        "Columnar Snappy Parquet partitioning and export to S3-compatible MinIO OLAP storage",
+        "AMD ROCm GPU GEMM FP16 tensor anomaly scoring achieving 122.8 TFLOPS"
+      ],
+      "validation": [
+        "Live k3s cluster verification confirmed 300,000+ telemetry events processed without errors or restarts",
+        "Load test benchmark achieved 74,392 events/sec throughput with 6.29ms p95 batch latency",
+        "Unit test suite passed 25/25 tests across producer, worker, deduplicator, and DLQ reprocessor modules",
+        "CIS Kubernetes benchmark compliance audit passed with 100% compliance rate (0 violations)",
+        "Automated disaster recovery restore validation confirmed RTO of 4.7s and RPO of 14m"
+      ],
+      "decisions": [
+        {
+          "title": "Valkey Streams over Traditional MQ",
+          "detail": "Selected Valkey Streams for open-source license stability, low memory overhead, and native consumer group ACK semantics under high concurrency."
+        },
+        {
+          "title": "KEDA Autoscaler over standard HPA",
+          "detail": "Utilized KEDA ScaledObject targeting stream queue length metrics to scale worker pods proactively before CPU utilization spikes."
+        },
+        {
+          "title": "Hybrid OLTP / OLAP Storage Split",
+          "detail": "Routed real-time state to PostgreSQL HA while streaming analytical historical batches as Snappy Parquet to MinIO S3 for cost-effective OLAP queries."
+        }
+      ],
+      "challenges": [
+        {
+          "title": "Python Bytecode Stalls on Read-Only ConfigMap Mounts",
+          "detail": "Kubernetes ConfigMap volume mounts are read-only root filesystems, causing Python imports to stall when writing .pyc files into __pycache__. Resolved by setting PYTHONDONTWRITEBYTECODE=1 and passing -B flags."
+        },
+        {
+          "title": "Unbuffered Container Stdout Delay",
+          "detail": "Non-interactive container stdout buffered log lines. Fixed by enforcing PYTHONUNBUFFERED=1, sys.stdout.flush(), and explicit stream handlers."
+        }
+      ],
+      "kubernetesConcepts": [
+        "Event-driven autoscaling (KEDA ScaledObject)",
+        "Consumer Group worker scaling",
+        "ConfigMap volume mounts with read-only bytecode execution",
+        "Readiness and liveness probes for stream workers",
+        "AMD ROCm GPU node taints and resource limits"
+      ],
+      "categories": [
+        "Kubernetes",
+        "Platform",
+        "Python",
+        "Reliability",
+        "Automation"
+      ],
+      "scope": "Production deployment on a 6-physical-node HA k3s cluster processing 300,000+ continuous events across producer and worker deployments.",
+      "tags": [
+        "Rust",
+        "Apache Kafka",
+        "Kubernetes",
+        "Cilium",
+        "Prometheus",
+        "KEDA"
+      ],
+      "caseStudy": "/projects/high-throughput-data-stream-processor.html",
+      "operationalControls": [
+        {
+          "title": "KEDA Backpressure Scaling & Ring Buffer Limits",
+          "detail": "KEDA ScaledObject automatically scales stream-worker-engine pods between 1 and 10 based on Valkey stream queue length, enforcing backpressure ring buffers to prevent memory exhaustion."
+        },
+        {
+          "title": "Read-Only Volume Bytecode Execution",
+          "detail": "Python containers mounted via read-only ConfigMaps run with PYTHONDONTWRITEBYTECODE=1 and unbuffered stdout stream handlers."
+        },
+        {
+          "title": "Circuit Breaker & DLQ Quarantine Isolation",
+          "detail": "Circuit breakers isolate downstream failure spikes after 5% error rates; malformed payloads bypass main queues to a Dead Letter Queue for operator inspection and re-injection."
+        }
+      ],
+      "evidence": {
+        "label": "Live Cluster Execution Output",
+        "source": "Sanitized live output",
+        "content": "Stream Events Processed: 293,600+ continuous events\nIngestion Rate: 68,626 events/second\np95 Batch Latency: 6.29 ms\nKEDA Scaling: Active (1 to 10 pods)\nCIS Benchmark Security Compliance: 100% (0 violations)\nDisaster Recovery RTO: 4.7s / RPO: 14m"
+      },
+      "nextImprovement": "Implement dynamic eBPF socket-level telemetry filtering via Cilium NetworkPolicies and multi-region Valkey active-active replication.",
+      "limitations": [
+        "Python bytecode compilation stalls on read-only ConfigMap volume mounts unless PYTHONDONTWRITEBYTECODE=1 and -B flags are supplied.",
+        "Container stdout stream buffers non-interactive log lines unless PYTHONUNBUFFERED=1 and sys.stdout.flush() are enforced.",
+        "AMD GPU ROCm device plugin requires explicit node taints (amd.com/gpu=present:NoSchedule) to prevent non-GPU workloads from landing on GPU nodes."
+      ],
+      "lessonsLearned": [
+        "ConfigMap volume mounts in Kubernetes are read-only root filesystems; Python imports must be explicitly configured not to write __pycache__ bytecode.",
+        "Unbuffered stdout logging is essential for streaming real-time pod logs via kubectl logs without delay under non-interactive container runtimes.",
+        "Event-driven autoscaling via KEDA and Valkey Streams prevents queue congestion far more effectively than CPU-based HPA during sudden traffic spikes."
+      ],
+      "links": [
+        {
+          "label": "View public repository",
+          "href": "https://github.com/korabcenaj/high-throughput-data-stream-processor"
+        }
+      ]
+    }
+  ]
+}

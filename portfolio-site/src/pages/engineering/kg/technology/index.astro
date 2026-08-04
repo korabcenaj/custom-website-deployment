@@ -1,0 +1,71 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import { kg, entityName } from '../../../../data/kg';
+
+const { stacks, middleware, technologies } = kg.technology;
+const topStacks = stacks.slice(0, 30);
+const topMiddleware = middleware.slice(0, 40);
+const topTech = technologies.slice(0, 40);
+const linkEntity = (id: string) => {
+  const e = kg.nodes.find((n) => n.id === id);
+  return e ? { id: e.id, name: e.name, kind: e.kind } : { id, name: entityName(id), kind: '?' };
+};
+---
+<KgExplorerLayout
+  title="Technology Explorer"
+  description="Technology landscape from the Knowledge Graph — service stacks, middleware and the technologies behind ADRs and platform components."
+  url="https://korab.space/engineering/kg/technology/"
+  eyebrow="Knowledge Graph · Technology Explorer"
+  heroLead={`${stacks.length} stacks, ${middleware.length} middleware, ${technologies.length} technology groups — all derived from the Knowledge Graph.`}
+>
+  <div class="platform-metric-grid" style="margin-bottom: 2rem;">
+    <div class="platform-metric"><span class="platform-metric-label">Stacks</span><span class="platform-metric-value">{stacks.length}</span></div>
+    <div class="platform-metric"><span class="platform-metric-label">Middleware</span><span class="platform-metric-value">{middleware.length}</span></div>
+    <div class="platform-metric platform-metric-good"><span class="platform-metric-label">Technologies</span><span class="platform-metric-value">{technologies.length}</span></div>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 1.5rem 0 0.75rem;">Service stacks</h2>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Service stacks">
+      <thead><tr><th>Stack</th><th>Services</th></tr></thead>
+      <tbody>
+        {topStacks.map((t) => (
+          <tr>
+            <td style="font-family: var(--mono); font-size: 0.8rem;">{t.name}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{t.entities.map((e) => linkEntity(e.id).name).join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 2rem 0 0.75rem;">Middleware</h2>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Middleware">
+      <thead><tr><th>Middleware</th><th>Services</th></tr></thead>
+      <tbody>
+        {topMiddleware.map((t) => (
+          <tr>
+            <td style="font-family: var(--mono); font-size: 0.8rem;">{t.name}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{t.entities.map((e) => linkEntity(e.id).name).join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 2rem 0 0.75rem;">Technologies (ADRs / platform / services)</h2>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Technologies">
+      <thead><tr><th>Technology</th><th>Used by</th></tr></thead>
+      <tbody>
+        {topTech.map((t) => (
+          <tr>
+            <td style="font-family: var(--mono); font-size: 0.8rem;">{t.name}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{t.entities.map((e) => linkEntity(e.id).name).join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</KgExplorerLayout>

@@ -1,0 +1,134 @@
+---
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+import AethelNotice from '../../components/AethelNotice.astro';
+
+const aethelSections = [
+  { icon: '🏢', title: 'Company', href: '/aethel/company/', desc: 'Org structure, engineering teams, culture, hiring philosophy, and how AETHEL is organised as a fictional enterprise.' },
+  { icon: '📜', title: 'Engineering History', href: '/aethel/history/', desc: 'The 5-year evolution of the AETHEL platform: from monolith to multi-cloud microservices, through every major architectural shift.' },
+  { icon: '🏗️', title: 'Architecture', href: '/aethel/architecture/', desc: 'Logical layers, multi-cloud deployment topology, request flows, and the design principles behind the platform.' },
+  { icon: '🗺️', title: 'Cloud Topology', href: '/aethel/topology/', desc: 'Multi-cloud network topology: GCP GKE, AWS EKS, OCI OKE, Cloudflare edge, and how they are all connected with Cilium Cluster Mesh.' },
+  { icon: '🛣️', title: 'Roadmap', href: '/aethel/roadmap/', desc: 'The 5-year strategic engineering roadmap: platform capabilities, infrastructure goals, and technology investments by quarter.' },
+  { icon: '📡', title: 'Platform Status', href: '/aethel/status/', desc: 'Live SLO dashboards, uptime metrics, and component health status across all AETHEL Cloud services and infrastructure.' },
+  { icon: '⚡', title: 'Simulation Engine', href: '/aethel/simulation/', desc: 'The continuous enterprise simulation: 50 workload engines generating realistic API traffic, IoT telemetry, events, and AI inference load.' },
+  { icon: '📊', title: 'Platform Metrics', href: '/aethel/metrics/', desc: 'Engineering metrics: deployment frequency, MTTR, MTTD, change failure rate, and SLO compliance across all services.' },
+  { icon: '🔧', title: 'Workloads', href: '/aethel/workloads/', desc: 'Catalogue of the 50 continuous workload engines: billing, payments, analytics, AI inference, storage, queues, and more.' },
+];
+
+const platformStats = [
+  { label: 'Microservices', value: '50', sub: 'Continuously deployed' },
+  { label: 'Cloud Providers', value: '3', sub: 'GCP · AWS · OCI' },
+  { label: 'Kubernetes Clusters', value: '6', sub: 'Multi-region' },
+  { label: 'Uptime (p99)', value: '99.97%', sub: 'Rolling 90 days' },
+  { label: 'Deployment Frequency', value: '~40/day', sub: 'Across all services' },
+  { label: 'Mean MTTR', value: '4m 12s', sub: 'Automated recovery' },
+  { label: 'RTO Target', value: '42s', sub: 'Global failover' },
+  { label: 'RPO Target', value: '0s', sub: 'Synchronous replication' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="AETHEL Cloud | Enterprise Platform Engineering Simulation"
+    description="AETHEL Cloud is a fictional enterprise platform demonstrating Platform Engineering, DevOps, SRE, and Infrastructure Engineering at scale across GCP, AWS, and OCI."
+    url="https://korab.space/aethel/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to AETHEL Cloud</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- AETHEL notice -->
+      <AethelNotice />
+
+      <!-- Hero -->
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label" style="color: var(--aethel);">Fictional Enterprise Platform</span>
+        </div>
+        <h1 class="eng-page-title">
+          AETHEL Cloud
+        </h1>
+        <p class="eng-page-lead">
+          A comprehensive enterprise platform engineering simulation. 50 microservices running
+          continuously across GCP, AWS, and OCI — with GitOps, chaos engineering, full
+          observability, and SRE practices operating at scale. Built by Korab Cenaj to
+          demonstrate what production-grade platform engineering looks like end-to-end.
+        </p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem;">
+          <a href="/aethel/topology/" class="button primary" style="background: var(--aethel); border-color: var(--aethel); color: #ffffff;">View Topology</a>
+          <a href="/engineering/" class="button ghost">Engineering Hub →</a>
+          <a href="/aethel/simulation/" class="button ghost">Simulation Engine →</a>
+        </div>
+      </header>
+
+      <!-- Platform metrics -->
+      <section aria-labelledby="platform-metrics-heading" style="margin-bottom: 3rem;">
+        <h2 id="platform-metrics-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Platform at a Glance</h2>
+        <div class="platform-metric-grid">
+          {platformStats.map(stat => (
+            <div class="platform-metric" style="border-color: var(--aethel-border);">
+              <span class="platform-metric-label">{stat.label}</span>
+              <span class="platform-metric-value" style="color: var(--aethel);">{stat.value}</span>
+              <span class="platform-metric-sub">{stat.sub}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- Section navigation -->
+      <section aria-labelledby="aethel-sections-heading">
+        <h2 id="aethel-sections-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Platform Documentation</h2>
+        <div class="eng-hub-grid">
+          {aethelSections.map(s => (
+            <a href={s.href} class="eng-hub-card eng-hub-card-aethel">
+              <span class="eng-hub-card-icon">{s.icon}</span>
+              <h3 class="eng-hub-card-title" style="color: var(--aethel);">{s.title}</h3>
+              <p class="eng-hub-card-desc">{s.desc}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Architecture overview callout -->
+      <section style="margin-top: 3rem; padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+        <h2 style="font-size: 1.1rem; color: var(--text); margin: 0 0 0.75rem; font-weight: 700;">Architecture Stack</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.5rem; margin-top: 1rem;">
+          {[
+            { layer: 'Networking', tech: 'Cilium + WireGuard, Cloudflare, Gateway API' },
+            { layer: 'Compute', tech: 'GKE, EKS, OKE, k3s (edge)' },
+            { layer: 'GitOps', tech: 'ArgoCD + Argo Rollouts + ApplicationSets' },
+            { layer: 'Data', tech: 'CloudNativePG, Kafka (Strimzi), Redis' },
+            { layer: 'Security', tech: 'Vault, Keycloak, Kyverno, Falco' },
+            { layer: 'Observability', tech: 'Prometheus, Grafana, Tempo, Loki, OTel' },
+            { layer: 'Autoscaling', tech: 'KEDA + Prometheus adapter + HPA' },
+            { layer: 'Disaster Recovery', tech: 'Velero, 42s RTO, 0s RPO (sync)' },
+          ].map(item => (
+            <div>
+              <p style="font-size: 0.72rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); margin: 0 0 0.25rem;">{item.layer}</p>
+              <p style="font-size: 0.875rem; color: var(--muted); margin: 0;">{item.tech}</p>
+            </div>
+          ))}
+        </div>
+        <div style="margin-top: 1.5rem;">
+          <a href="/engineering/architecture/" style="color: var(--aethel); font-weight: 600; text-decoration: none; font-size: 0.875rem;">View full architecture diagrams →</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/aethel/topology/">Topology</a>
+    </div>
+  </footer>
+</body>
+</html>

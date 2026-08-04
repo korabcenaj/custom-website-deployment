@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terraform Best Practices — AETHEL Cloud Engineering</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="doc-body">
+  <header class="resource-header">
+    <p class="kicker">Reference · Infrastructure as Code</p>
+    <h1>Terraform Best Practices</h1>
+    <p>Module structure, state management, workspace strategies, and CI/CD integration patterns for production Terraform.</p>
+  </header>
+
+  <h2>Module Structure</h2>
+  <p>Keep modules focused and composable. One module per infrastructure concern, with a clear public contract.</p>
+  <pre><code>modules/
+  network/          # VPCs, subnets, gateways
+    main.tf
+    variables.tf    # required inputs documented
+    outputs.tf      # only what consumers need
+    versions.tf     # provider + terraform constraints
+    README.md
+  kubernetes/       # managed clusters, node pools
+  observability/    # dashboards, alert policies, log sinks</code></pre>
+  <ul>
+    <li>Use <strong>root modules per environment</strong> (dev, staging, prod) that compose shared child modules.</li>
+    <li>Declare <code>required_version</code> and pinned provider versions in <code>versions.tf</code>.</li>
+    <li>Document every variable and output; defaults only where safe.</li>
+    <li>Keep child modules environment-agnostic — pass environment through variables.</li>
+  </ul>
+
+  <h2>State Management</h2>
+  <div class="callout"><strong>Never store state locally or commit it.</strong> Use a remote backend with locking and encryption.</div>
+  <pre><code>terraform {
+  backend "gcs" {
+    bucket = "tf-state"
+    prefix = "prod/networking"
+  }
+}</code></pre>
+  <ul>
+    <li>One state per environment or per component boundary; avoid one giant state.</li>
+    <li>Use <strong>state locking</strong> to prevent concurrent applies.</li>
+    <li>Encrypt state at rest and restrict access with least-privilege IAM.</li>
+    <li>Protect production state from deletion with versioning and soft-delete.</li>
+  </ul>
+
+  <h2>Workspaces vs. Directory Layout</h2>
+  <table>
+    <thead><tr><th>Approach</th><th>Use when</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Workspaces</td><td>Small, identical environments</td><td>Single state with workspaces; risk of config drift between envs</td></tr>
+      <tr><td>Environment directories</td><td>Different config per env</td><td>Separate state per env; clearer diffs and review</td></tr>
+    </tbody>
+  </table>
+
+  <h2>CI/CD Integration</h2>
+  <ol>
+    <li><strong>Format and validate</strong> on every change: <code>terraform fmt -check</code>, <code>terraform validate</code>.</li>
+    <li><strong>Plan in a pull request</strong>; review the diff before merge.</li>
+    <li><strong>Apply only after merge</strong> from the main branch, with an audit trail.</li>
+    <li><strong>Pin provider versions</strong> and use a lock file (<code>.terraform.lock.hcl</code>).</li>
+    <li><strong>Scan for secrets</strong> and run static analysis (e.g. tfsec/trivy) on the plan.</li>
+  </ol>
+  <pre><code># example CI steps
+terraform init -backend-config=backend.tfvars
+terraform fmt -check -recursive
+terraform validate
+terraform plan -out=tfplan -lock-timeout=5m
+# review gate
+terraform apply tfplan</code></pre>
+
+  <h2>Cost &amp; Governance Guardrails</h2>
+  <ul>
+    <li>Set resource quotas and budgets per environment; tag everything for cost attribution.</li>
+    <li>Prefer managed services and <strong>boring technology</strong> over bespoke infrastructure.</li>
+    <li>Use policy-as-code to enforce naming, tags, and region restrictions.</li>
+    <li>Add <code>prevent_destroy</code> on critical resources and document exceptions.</li>
+  </ul>
+
+  <div class="callout ok"><strong>Golden rule:</strong> the plan output is the review artifact. If it cannot be reviewed, it should not be applied.</div>
+
+  <footer class="resource-footer">AETHEL Cloud Engineering · Korab Cenaj · Reference material · 2026</footer>
+</body>
+</html>

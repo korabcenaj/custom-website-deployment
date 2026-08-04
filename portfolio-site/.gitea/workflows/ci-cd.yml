@@ -1,0 +1,137 @@
+name: Homelab Portfolio Demo CI/CD
+
+"on":
+  push:
+    branches: ["dev"]
+
+env:
+  GITEA_URL: https://git.korab.space
+  REGISTRY: git.korab.space
+  REGISTRY_REPO: gitea_admin/portfolio-site
+  K8S_NAMESPACE: portfolio-dev
+  K8S_DEPLOYMENT: portfolio-web
+  K8S_CONTAINER: portfolio
+
+jobs:
+  build-push-deploy:
+    runs-on: [self-hosted, linux, homelab, buildkit]
+    steps:
+      - name: Build, push, and deploy to portfolio-dev
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          export PATH="/tools/bin:${PATH}"
+
+          SHA="${GITHUB_SHA:0:8}"
+          TAG="dev-${SHA}"
+          IMAGE="${REGISTRY}/${REGISTRY_REPO}:${TAG}"
+          LATEST_IMAGE="${REGISTRY}/${REGISTRY_REPO}:latest"
+          WORKDIR="/tmp/portfolio-build-${SHA}"
+          export DOCKER_CONFIG="${DOCKER_CONFIG:-/data/.docker}"
+
+          cleanup() {
+            rm -rf "${WORKDIR}" /tmp/repo.tar.gz
+          }
+          trap cleanup EXIT
+
+          require_env() {
+            name="$1"
+            if [ -z "${!name:-}" ]; then
+              echo "ERROR: ${name} is required."
+              exit 1
+            fi
+          }
+
+          require_tool() {
+            name="$1"
+            if ! command -v "${name}" >/dev/null 2>&1; then
+              echo "ERROR: ${name} is not available on the Gitea runner."
+              exit 1
+            fi
+          }
+
+          require_env GITHUB_TOKEN
+          require_tool curl
+          require_tool tar
+          require_tool node
+          require_tool npm
+          require_tool buildctl
+          require_tool kubectl
+
+          if [ ! -s "${DOCKER_CONFIG}/config.json" ]; then
+            echo "==================================================================="
+            echo "ERROR: ${DOCKER_CONFIG}/config.json not found."
+            echo ""
+            echo "The gitea-registry-auth secret is missing from the actions namespace."
+            echo "Create it before running this workflow:"
+            echo ""
+            echo "  kubectl create secret docker-registry gitea-registry-auth \\"
+            echo "    --namespace actions \\"
+            echo "    --docker-server=git.korab.space \\"
+            echo "    --docker-username=<gitea-username> \\"
+            echo "    --docker-password=<gitea-personal-access-token>"
+            echo ""
+            echo "Then restart the gitea-runner pod:"
+            echo "  kubectl -n actions rollout restart deploy/gitea-runner"
+            echo "==================================================================="
+            exit 1
+          fi
+
+          echo "=== CI/CD context ==="
+          echo "Repository: ${GITHUB_REPOSITORY}"
+          echo "Ref:        ${GITHUB_REF_NAME}"
+          echo "Commit:     ${GITHUB_SHA}"
+          echo "Image:      ${IMAGE}"
+          echo "Target:     ${K8S_NAMESPACE}/${K8S_DEPLOYMENT} container ${K8S_CONTAINER}"
+
+          echo "=== Preflight: cluster and registry ==="
+          kubectl get deployment "${K8S_DEPLOYMENT}" -n "${K8S_NAMESPACE}" >/dev/null
+          curl -fsSL "${GITEA_URL}/api/v1/version" >/dev/null
+          REGISTRY_STATUS="$(curl -sSL -o /dev/null -w '%{http_code}' "https://${REGISTRY}/v2/")"
+          if [ "${REGISTRY_STATUS}" != "401" ] && [ "${REGISTRY_STATUS}" != "200" ]; then
+            echo "ERROR: unexpected registry /v2/ status: ${REGISTRY_STATUS}"
+            exit 1
+          fi
+          echo "Gitea registry /v2/: HTTP ${REGISTRY_STATUS}"
+
+          echo "=== Downloading source from Gitea ==="
+          rm -rf "${WORKDIR}"
+          mkdir -p "${WORKDIR}"
+          curl -fsSL -H "Authorization: token ${GITHUB_TOKEN}" \
+            -o /tmp/repo.tar.gz \
+            "${GITEA_URL}/api/v1/repos/${GITHUB_REPOSITORY}/archive/${GITHUB_SHA}.tar.gz"
+          tar xzf /tmp/repo.tar.gz -C "${WORKDIR}" --strip-components=1
+          cd "${WORKDIR}"
+          echo "OK: source ready at ${WORKDIR}"
+
+          echo "=== Building static assets ==="
+          node --version
+          npm --version
+          npm ci --prefer-offline --no-audit --no-fund
+          npm run validate:data
+          npm run validate:html
+          npm run build
+          npm test
+
+          echo "=== Building and pushing image ==="
+          buildctl \
+            --addr tcp://buildkit.actions.svc.cluster.local:1234 \
+            build \
+            --frontend dockerfile.v0 \
+            --local context="${WORKDIR}" \
+            --local dockerfile="${WORKDIR}/deploy" \
+            --output "type=image,\"name=${IMAGE},${LATEST_IMAGE}\",push=true"
+          echo "OK: pushed ${IMAGE} and ${LATEST_IMAGE}"
+
+          echo "=== Deploying to Kubernetes ==="
+          kubectl set image deployment/"${K8S_DEPLOYMENT}" -n "${K8S_NAMESPACE}" "${K8S_CONTAINER}=${IMAGE}"
+          kubectl rollout status deployment/"${K8S_DEPLOYMENT}" -n "${K8S_NAMESPACE}" --timeout=180s
+
+          CURRENT_IMAGE="$(kubectl get deployment "${K8S_DEPLOYMENT}" -n "${K8S_NAMESPACE}" -o jsonpath='{.spec.template.spec.containers[0].image}')"
+          echo "=== Deployment complete ==="
+          echo "Deployed image: ${CURRENT_IMAGE}"
+          echo "Namespace:      ${K8S_NAMESPACE}"
+          echo "Deployment:     ${K8S_DEPLOYMENT}"

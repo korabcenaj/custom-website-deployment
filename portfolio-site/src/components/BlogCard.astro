@@ -1,0 +1,66 @@
+---
+/**
+ * BlogCard.astro — Engineering blog/article list card.
+ * Single source of truth for article cards across every listing page
+ * (index, paginated, per-author, per-series). Supports featured posts,
+ * categories, reading time, series labels, and client-side filter hooks.
+ */
+interface Props {
+  title: string;
+  description: string;
+  slug: string;
+  date: Date;
+  categories?: string[];
+  tags?: string[];
+  series?: string;
+  readingTime?: number;
+  featured?: boolean;
+  section?: string; // URL prefix e.g. '/engineering/blog'
+  partLabel?: string; // e.g. "Part 2" for series listings
+  cats?: string; // raw comma-joined categories for the client-side filter (data-cats)
+  tagFilter?: string; // raw comma-joined tags for the client-side filter (data-tags)
+}
+const {
+  title,
+  description,
+  slug,
+  date,
+  categories = [],
+  tags = [],
+  series,
+  readingTime,
+  featured = false,
+  section = '/engineering/blog',
+  partLabel,
+  cats,
+  tagFilter,
+} = Astro.props;
+
+const href = `${section}/${slug}/`;
+const formatted = new Date(date).toLocaleDateString('en-GB', {
+  year: 'numeric', month: 'short', day: 'numeric',
+});
+const primaryCategory = categories[0] ?? 'Engineering';
+const label = partLabel ?? primaryCategory;
+---
+
+<article class={`blog-card ${featured ? 'blog-card-featured' : ''}`} data-cats={cats} data-tags={tagFilter}>
+  {series && <span class="blog-card-series">{series}</span>}
+  <span class="blog-card-meta">
+    <span class="mini-label">{label}</span>
+    <span class="blog-card-date">{formatted}</span>
+    {readingTime && <span class="blog-card-rt">{readingTime} min read</span>}
+  </span>
+  <h3 class="blog-card-title"><a href={href}>{title}</a></h3>
+  <p class="blog-card-desc">{description}</p>
+  {tags.length > 0 && (
+    <ul class="evidence-bar blog-card-tags" aria-label="Tags">
+      {tags.slice(0, 4).map(t => (
+        <li><a href={`/engineering/tags/${t.toLowerCase().replace(/\s+/g,'-')}/`}>{t}</a></li>
+      ))}
+    </ul>
+  )}
+  <a href={href} class="blog-card-cta" aria-label={`Read ${title}`}>
+    Read article <span aria-hidden="true">→</span>
+  </a>
+</article>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Incident Response Playbook — AETHEL Cloud Engineering</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="doc-body">
+  <header class="resource-header">
+    <p class="kicker">Reference · SRE</p>
+    <h1>Incident Response Playbook</h1>
+    <p>Step-by-step incident response procedures: detection, triage, communication, mitigation, and post-mortem templates.</p>
+  </header>
+
+  <h2>Severity Definitions</h2>
+  <table>
+    <thead><tr><th>Severity</th><th>Definition</th><th>Response</th></tr></thead>
+    <tbody>
+      <tr><td>SEV-1</td><td>Major user-facing outage, data loss risk, or security incident</td><td>Immediate; declare, assemble team, comms cadence 30 min</td></tr>
+      <tr><td>SEV-2</td><td>Significant degradation or SLO breach</td><td>Within 30 min; on-call + escalation as needed</td></tr>
+      <tr><td>SEV-3</td><td>Non-urgent degradation with workaround</td><td>Within 4 h; normal queue</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1. Detect</h2>
+  <ul>
+    <li>Automated alerts (SLO burn-rate, golden signals), user reports, or dashboards.</li>
+    <li>Confirm it is real: check severity and whether it is customer-impacting.</li>
+    <li>Record start time and any early observations — they matter for the post-mortem.</li>
+  </ul>
+
+  <h2>2. Respond (SEV-1 / SEV-2)</h2>
+  <ol>
+    <li><strong>Declare</strong> the incident; assign an incident commander (IC).</li>
+    <li><strong>Open a comms channel</strong>; post the timeline stub and severity.</li>
+    <li><strong>Assign roles</strong>: IC (coordination), scribe (timeline), engineers (mitigation).</li>
+    <li><strong>Assess impact</strong>: affected services, users, regions, data risk.</li>
+    <li><strong>Follow the runbook</strong> for the affected service if one exists.</li>
+  </ol>
+
+  <h2>3. Communicate</h2>
+  <ul>
+    <li>Post to status page and internal channels at a fixed cadence (e.g. every 30 min).</li>
+    <li>Use clear language: what is affected, what is being done, ETA (if known).</li>
+    <li>Keep external comms factual; never speculate on root cause.</li>
+  </ul>
+
+  <h2>4. Mitigate</h2>
+  <div class="callout warn"><strong>Automation first, manual fallback documented.</strong> The goal is to stop impact, not to root-cause while burning users.</div>
+  <ul>
+    <li>Prefer safe, reversible mitigations: rollback, scale-out, traffic shift, feature flag.</li>
+    <li>Avoid risky actions during mitigation unless impact demands them.</li>
+    <li>Track mitigations in the timeline; note what was tried and the outcome.</li>
+    <li>Only declare "monitoring" once impact is clearly stopped and stable.</li>
+  </ul>
+
+  <h2>5. Learn (Post-mortem)</h2>
+  <p>Write the post-mortem within days, while memory is fresh. Structure:</p>
+  <ol>
+    <li><strong>Summary</strong> — one paragraph; severity, duration, impact.</li>
+    <li><strong>Impact</strong> — users, SLOs, revenue, data (quantify what is possible).</li>
+    <li><strong>Timeline</strong> — detection, actions, key events with UTC timestamps.</li>
+    <li><strong>Root cause</strong> — the mechanism, not the blame; include contributing factors.</li>
+    <li><strong>What went well / what went wrong</strong> — honest and specific.</li>
+    <li><strong>Action items</strong> — owners and dates; track to closure.</li>
+  </ol>
+
+  <h2>Post-mortem Template</h2>
+  <pre><code># Incident NNN — &lt;title&gt;
+Severity: SEV-x · Status: resolved · Date: yyyy-mm-dd
+Duration: &lt;start&gt; – &lt;end&gt; (HH:MM UTC)
+
+## Summary
+## Impact
+## Timeline
+## Root Cause
+## What Went Well
+## What Went Wrong
+## Action Items
+- [ ] &lt;owner&gt; &lt;date&gt; — &lt;action&gt;</code></pre>
+
+  <div class="callout ok"><strong>Remember:</strong> the post-mortem is about the system, not the person. Blameless culture is what makes the next incident shorter.</div>
+
+  <footer class="resource-footer">AETHEL Cloud Engineering · Korab Cenaj · Reference material · 2026</footer>
+</body>
+</html>

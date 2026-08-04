@@ -1,0 +1,225 @@
+---
+title: "Gateway API in Production: Migrating from Nginx Ingress"
+description: "A hands-on migration guide covering HTTPRoute, GRPCRoute, ReferenceGrant, and the operational differences between the legacy Ingress resource and the Kubernetes Gateway API."
+date: 2026-02-28
+author: "Korab Cenaj"
+categories: ["Kubernetes", "Networking"]
+tags: ["Gateway API", "Kubernetes", "Cilium", "Networking", "Production"]
+readingTime: 10
+---
+
+> **Note:** AETHEL Cloud is a fictional enterprise platform created for educational purposes and to demonstrate Platform Engineering, Infrastructure, DevOps, Cloud Architecture and SRE practices. The migration timeline and scale referenced in this article are illustrative, not claims of production operation.
+
+Kubernetes Ingress was designed in 2015. It was intentionally minimal — a lowest-common-denominator
+abstraction that different controllers could implement. That minimalism has become a liability.
+Ingress doesn't model load balancers, can't express cross-namespace traffic policy, has no concept
+of request weighting, and requires controller-specific annotations for anything non-trivial.
+
+Gateway API fixes all of this. After running it in production at AETHEL Cloud for six months,
+here's what the migration looks like.
+
+## The Core Problem with Ingress
+
+Ingress conflates three separate concerns into one resource:
+
+1. **Infrastructure provisioning** — the load balancer itself
+2. **Traffic routing** — which path goes where  
+3. **Service binding** — which service handles the route
+
+This works fine with one team and one controller. It breaks down when you have eight product
+teams, two networking teams, and three cluster operators all modifying `Ingress` objects.
+
+Gateway API solves this with **role separation**:
+
+| Resource | Owner | Responsibility |
+|:---|:---|:---|
+| `GatewayClass` | Cluster operator | Which implementation to use |
+| `Gateway` | Infrastructure team | Load balancer, TLS termination, listeners |
+| `HTTPRoute` | Application team | Path/header routing, weights |
+| `ReferenceGrant` | Service owner | Cross-namespace access permission |
+
+Teams can now operate independently within their scope. A product team can update their
+`HTTPRoute` without touching the `Gateway` — and without waiting for an infrastructure team
+review.
+
+## The Ingress vs HTTPRoute YAML Comparison
+
+A simple Ingress route for a service:
+
+```yaml
+# OLD: Ingress (nginx-specific annotations required)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: order-api
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: api.aethel.cloud
+      http:
+        paths:
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: order-api
+                port:
+                  number: 8080
+```
+
+The equivalent `HTTPRoute`:
+
+```yaml
+# NEW: HTTPRoute (standard, portable, no annotations)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: order-api
+  namespace: orders
+spec:
+  parentRefs:
+    - name: aethel-gateway
+      namespace: platform
+      sectionName: https
+  hostnames:
+    - api.aethel.cloud
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /orders
+      backendRefs:
+        - name: order-api
+          port: 8080
+```
+
+No controller-specific annotations. The timeout is now expressed as a standard
+`HTTPRouteFilter`. The routing intent is immediately readable without knowing Nginx's
+annotation vocabulary.
+
+## Canary Traffic Splitting
+
+This is where HTTPRoute shines. Deploying a canary with Ingress required either a separate
+Ingress object with weight annotations (controller-specific) or an external tool like Flagger.
+With HTTPRoute:
+
+```yaml
+spec:
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /orders
+      backendRefs:
+        - name: order-api-stable
+          port: 8080
+          weight: 90
+        - name: order-api-canary
+          port: 8080
+          weight: 10
+```
+
+This is a first-class resource property. Any Gateway API implementation must honour it.
+
+## GRPCRoute for gRPC Services
+
+AETHEL Cloud has several internal gRPC services — inter-service communication for latency-sensitive
+paths like the fraud detection and inventory check services. Ingress had no gRPC understanding:
+you were routing raw HTTP/2 with controller-specific configuration.
+
+Gateway API v1.1 introduced `GRPCRoute`:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
+metadata:
+  name: fraud-detector
+  namespace: risk
+spec:
+  parentRefs:
+    - name: aethel-gateway
+      namespace: platform
+  hostnames:
+    - grpc.internal.aethel.cloud
+  rules:
+    - matches:
+        - method:
+            service: aethel.risk.FraudDetector
+            method: Check
+      backendRefs:
+        - name: fraud-detector
+          port: 9090
+```
+
+Service-and-method level routing, fully declarative, no annotations.
+
+## ReferenceGrant for Cross-Namespace Routing
+
+Multi-tenant clusters hit the Ingress wall immediately: an Ingress in namespace `orders`
+can't route to a service in namespace `auth` without special controller behaviour.
+
+`ReferenceGrant` solves this explicitly:
+
+```yaml
+# In the 'auth' namespace
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: allow-orders-to-auth
+  namespace: auth
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: orders
+  to:
+    - group: ""
+      kind: Service
+```
+
+The `auth` namespace's team explicitly grants permission. No implicit cross-namespace access.
+
+## Cilium as the Gateway API Implementation
+
+We use Cilium as both our CNI and our Gateway API implementation. This means traffic policy
+enforcement (network policy, L7 visibility) and routing happen in the same eBPF data plane —
+no separate proxy process, no extra hop.
+
+```bash
+# Install Cilium with Gateway API enabled
+helm upgrade --install cilium cilium/cilium \
+  --namespace kube-system \
+  --set gatewayAPI.enabled=true \
+  --set gatewayAPI.secretsNamespace.name=gateway-secrets
+```
+
+The performance benefit is measurable: our P99 latency dropped by ~8ms on the `/orders`
+path when we moved from Nginx to Cilium Gateway API, because we eliminated the Nginx
+proxy hop entirely.
+
+## Migration Strategy
+
+We migrated in three phases, running Ingress and Gateway API in parallel:
+
+1. **Shadow routing** — HTTPRoutes created but with no traffic. Verified routing correctness
+   with integration tests.
+2. **Canary shift** — 10% of traffic to HTTPRoute, 90% to Ingress. Monitored error rates
+   and latency percentiles for 48 hours.
+3. **Full cutover** — 100% HTTPRoute, Ingress objects deleted.
+
+The full migration took 6 weeks for 50 services. Zero production incidents.
+
+## What's Not Ready Yet
+
+Gateway API is not perfect for every case. As of v1.1:
+
+- **TCP and UDP routing** are still experimental (`TCPRoute`, `UDPRoute`)
+- **Multi-cluster routing** requires provider-specific extensions (we use Cilium's
+  `ServiceEntry` for this)
+- **Rate limiting** is not yet standardised — controllers have divergent approaches
+
+These are known gaps on the Gateway API roadmap. For now, we handle rate limiting at
+the Cloudflare edge layer rather than at the Kubernetes gateway.

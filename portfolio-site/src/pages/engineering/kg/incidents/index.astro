@@ -1,0 +1,47 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import StatusBadge from '../../../../components/StatusBadge.astro';
+import { kg, entityName, ownerLabel, sevRank } from '../../../../data/kg';
+
+const incidents = [...kg.incidents].sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || a.id.localeCompare(b.id));
+const bySev = {
+  'SEV-1': incidents.filter((i) => i.severity === 'SEV-1'),
+  'SEV-2': incidents.filter((i) => i.severity === 'SEV-2'),
+  'SEV-3': incidents.filter((i) => i.severity === 'SEV-3'),
+};
+const affectedLabel = (i: typeof incidents[number]) => i.affected.map(entityName).join(', ');
+---
+<KgExplorerLayout
+  title="Incident Explorer"
+  description="Production incidents from the Knowledge Graph — severity, MTTR/MTTD, affected components, runbooks and related ADRs."
+  url="https://korab.space/engineering/kg/incidents/"
+  eyebrow="Knowledge Graph · Incident Explorer"
+  heroLead={`${incidents.length} incidents from the incident history. Every row is generated from the Knowledge Graph.`}
+>
+  <div class="platform-metric-grid" style="margin-bottom: 2rem;">
+    <div class="platform-metric platform-metric-warn"><span class="platform-metric-label">SEV-1</span><span class="platform-metric-value">{bySev['SEV-1'].length}</span></div>
+    <div class="platform-metric"><span class="platform-metric-label">SEV-2</span><span class="platform-metric-value">{bySev['SEV-2'].length}</span></div>
+    <div class="platform-metric platform-metric-good"><span class="platform-metric-label">SEV-3</span><span class="platform-metric-value">{bySev['SEV-3'].length}</span></div>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Incidents">
+      <thead>
+        <tr><th>ID</th><th>Incident</th><th>Severity</th><th>MTTD</th><th>MTTR</th><th>Affected</th><th>Runbook</th></tr>
+      </thead>
+      <tbody>
+        {incidents.map((i) => (
+          <tr>
+            <td class="eng-index-id">{i.id}</td>
+            <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(i.id)}/`}>{i.name}</a></td>
+            <td><StatusBadge status={i.severity.toLowerCase()} size="sm" /></td>
+            <td style="font-size: 0.8rem; color: var(--muted);">{i.mttd || '—'}</td>
+            <td style="font-size: 0.8rem; color: var(--muted);">{i.mttr || '—'}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{affectedLabel(i) || '—'}</td>
+            <td style="font-size: 0.78rem;">{i.runbook ? <a href={`/engineering/kg/entity/${encodeURIComponent(i.runbook)}/`} style="color: var(--accent); text-decoration: none;">{entityName(i.runbook)}</a> : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</KgExplorerLayout>

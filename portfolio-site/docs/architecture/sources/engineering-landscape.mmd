@@ -1,0 +1,57 @@
+flowchart LR
+  subgraph public[Public internet]
+    visitor[Public user or recruiter]
+    dns[DNS and TLS]
+    hosting[Firebase Hosting]
+    portfolio[Portfolio and documentation]
+    visitor --> dns --> hosting --> portfolio
+  end
+  subgraph source[Source control]
+    git[Git repository]
+    ci[Dev validation workflow]
+    git --> ci --> hosting
+  end
+  subgraph cloud[Google Cloud boundary]
+    storage[(Private Cloud Storage)]
+    identity[IAM and WIF]
+    monitor[Monitoring and alerts]
+    budget[Budget controls]
+    identity --> storage
+    storage -.-> monitor
+    budget -.-> monitor
+  end
+  subgraph oci[Oracle Cloud recovery boundary]
+    ociStorage[(Private Object Storage)]
+    ociIdentity[Scoped IAM]
+    ociGovernance[Vault, lifecycle, and budget controls]
+    ociIdentity --> ociStorage
+    ociGovernance -.-> ociStorage
+  end
+  subgraph local[Local infrastructure]
+    cluster[k3s cluster]
+    apps[Applications and services]
+    ingress[Traefik and MetalLB]
+    persistent[(Persistent storage)]
+    cluster --> apps
+    ingress --> apps
+    apps --> persistent
+  end
+  subgraph automation[Automation boundary]
+    tools[Terraform · Python · Bash · Ansible]
+  end
+  ci -.-> identity
+  cluster -->|encrypted backup| storage
+  cluster -->|encrypted recovery artifact| ociStorage
+  tools --> git
+  tools --> cluster
+  tools --> cloud
+  tools --> oci
+  classDef public fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef cloud fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef cluster fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef automation fill:#fef3c7,stroke:#d97706,color:#0f172a
+  class visitor,dns,hosting,portfolio public
+  class storage,identity,monitor,budget cloud
+  class ociStorage,ociIdentity,ociGovernance cloud
+  class cluster,apps,ingress,persistent cluster
+  class git,ci,tools automation

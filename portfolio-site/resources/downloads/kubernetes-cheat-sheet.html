@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kubernetes Cheat Sheet — AETHEL Cloud Engineering</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="doc-body">
+  <header class="resource-header">
+    <p class="kicker">Reference · Kubernetes</p>
+    <h1>Kubernetes Cheat Sheet</h1>
+    <p>Quick reference for common kubectl commands, resource definitions, RBAC configuration, and troubleshooting techniques.</p>
+  </header>
+
+  <h2>Contexts &amp; Cluster Access</h2>
+  <pre><code>kubectl config get-contexts                 # list all contexts
+kubectl config use-context &lt;name&gt;           # switch context
+kubectl config current-context              # show active context
+kubectl cluster-info                        # cluster endpoints
+kubectl get nodes -o wide                   # node health and addresses
+kubectl auth can-i --list                   # current user permissions</code></pre>
+
+  <h2>Workloads</h2>
+  <pre><code>kubectl get pods -A                        # all pods, all namespaces
+kubectl get deploy,sts,ds -n &lt;ns&gt;          # workload kinds
+kubectl describe pod &lt;name&gt; -n &lt;ns&gt;        # events + conditions
+kubectl logs -f deploy/&lt;name&gt; -n &lt;ns&gt;      # follow deployment logs
+kubectl logs &lt;pod&gt; -c &lt;container&gt; --previous  # logs from previous instance
+kubectl rollout status deploy/&lt;name&gt; -n &lt;ns&gt;  # rollout progress
+kubectl rollout undo deploy/&lt;name&gt; -n &lt;ns&gt;    # rollback</code></pre>
+
+  <h2>Debugging &amp; Exec</h2>
+  <pre><code>kubectl exec -it &lt;pod&gt; -n &lt;ns&gt; -- /bin/sh
+kubectl exec &lt;pod&gt; -n &lt;ns&gt; -- env              # one-shot command
+kubectl port-forward svc/&lt;name&gt; 8080:80 -n &lt;ns&gt;
+kubectl cp &lt;ns&gt;/&lt;pod&gt;:&lt;path&gt; ./local -c &lt;ctr&gt;   # copy out
+kubectl debug node/&lt;node&gt; -it --image=busybox   # node debugging pod</code></pre>
+
+  <h2>Networking</h2>
+  <pre><code>kubectl get svc,ep,endpointslices -n &lt;ns&gt;
+kubectl get networkpolicy -A                  # all network policies
+kubectl get ingressclass,ingress -A
+kubectl run tmp --rm -it --image=curlimages/curl -- sh   # in-cluster curl</code></pre>
+
+  <h2>RBAC</h2>
+  <pre><code>kubectl get role,rolebinding,clusterrole,clusterrolebinding -A
+kubectl create role &lt;name&gt; --verb=get,list --resource=pods -n &lt;ns&gt;
+kubectl auth can-i get pods --as=system:serviceaccount:&lt;ns&gt;:&lt;sa&gt;
+kubectl get secrets -n &lt;ns&gt; --field-selector type=kubernetes.io/service-account-token</code></pre>
+
+  <h2>Diagnosing Common Failures</h2>
+  <table>
+    <thead><tr><th>Symptom</th><th>First Checks</th></tr></thead>
+    <tbody>
+      <tr><td>Pod Pending</td><td>Node capacity, taints/tolerations, PVC availability, quotas: <code>kubectl describe pod</code> and <code>kubectl get events</code></td></tr>
+      <tr><td>CrashLoopBackOff</td><td><code>kubectl logs --previous</code>, resource limits (OOMKilled), liveness probe failures, init container errors</td></tr>
+      <tr><td>ImagePullBackOff</td><td>Registry auth (imagePullSecrets), tag existence, private registry DNS/egress</td></tr>
+      <tr><td>Node NotReady</td><td>Kubelet status, container runtime, disk pressure, kernel/network issues; check node conditions</td></tr>
+      <tr><td>Service unreachable</td><td>Endpoints populated? selector labels match? NetworkPolicy blocking? kube-proxy/Cilium health</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Common Resource Definitions</h2>
+  <h3>Pod (minimal)</h3>
+  <pre><code>apiVersion: v1
+kind: Pod
+metadata:
+  name: example
+spec:
+  containers:
+  - name: app
+    image: nginx:1.27
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits:   {cpu: 500m, memory: 256Mi}</code></pre>
+  <h3>Deployment</h3>
+  <pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata: {name: app, labels: {app: app}}
+spec:
+  replicas: 3
+  selector: {matchLabels: {app: app}}
+  template:
+    metadata: {labels: {app: app}}
+    spec:
+      containers:
+      - name: app
+        image: app:1.2.3
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /healthz, port: 8080}, initialDelaySeconds: 5}</code></pre>
+
+  <div class="callout warn"><strong>Note:</strong> Always pin image tags or digests, set resource requests/limits, and define readiness and liveness probes before deploying to production.</div>
+
+  <footer class="resource-footer">AETHEL Cloud Engineering · Korab Cenaj · Reference material · 2026</footer>
+</body>
+</html>

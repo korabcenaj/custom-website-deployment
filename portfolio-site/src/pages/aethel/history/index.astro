@@ -1,0 +1,73 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const timelineItems = [
+  { quarter: '2022 Q1', title: 'Monolith Inception', desc: 'AETHEL began as a single Node.js monolith deployed on a bare-metal server. All business logic — orders, billing, analytics — lived in one codebase with a shared PostgreSQL database.' },
+  { quarter: '2022 Q3', title: 'First Microservices', desc: 'Extracted billing and order processing into separate services. Introduced event-driven communication via RabbitMQ. First steps toward domain-driven design.' },
+  { quarter: '2023 Q1', title: 'Kubernetes Migration', desc: 'Migrated all services to GKE (Google Kubernetes Engine). Adopted Helm charts, implemented horizontal pod autoscaling, and established container image scanning in CI.' },
+  { quarter: '2023 Q3', title: 'Multi-Cloud Expansion', desc: 'Added AWS EKS as a secondary cluster for disaster recovery. Implemented CloudNativePG with streaming replication. Cloudflare introduced for global DNS and edge caching.' },
+  { quarter: '2024 Q1', title: 'GitOps Adoption', desc: 'Replaced manual deployments with ArgoCD. Adopted the App-of-Apps pattern. All 50 services now deployed via Git pull requests with automated sync and health monitoring.' },
+  { quarter: '2024 Q3', title: 'OCI Cloud & Cilium Mesh', desc: 'Added Oracle Cloud Infrastructure (OKE) as the tertiary region. Deployed Cilium Cluster Mesh with WireGuard encryption across all three clouds. Zero-trust networking established.' },
+  { quarter: '2025 Q1', title: 'Full Observability Stack', desc: 'Deployed Prometheus, Grafana, Loki, and Tempo with OpenTelemetry Collector. Every service emits structured logs, metrics, and distributed traces. SLO-based alerting activated.' },
+  { quarter: '2025 Q3', title: 'Platform Engineering Maturity', desc: '50 microservices running continuously. Internal Developer Platform (Backstage) launched. Chaos engineering programme active. Full FinOps cost visibility achieved.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Engineering History | AETHEL Cloud"
+    description="The 5-year evolution of AETHEL Cloud: from monolith inception to multi-cloud platform engineering maturity."
+    url="https://korab.space/aethel/history/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to history</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Engineering History</h1>
+      <p class="eng-page-lead">
+        Five years of platform evolution — from a single monolith on bare metal to 50
+        microservices running across GCP, AWS, and OCI with full GitOps, chaos engineering,
+        and SRE practices.
+      </p>
+    </header>
+
+    <!-- Timeline -->
+    <div class="eng-timeline" aria-label="Platform evolution timeline">
+      {timelineItems.map((item, i) => (
+        <div class="eng-timeline-item">
+          <div class="eng-timeline-marker eng-timeline-marker-aethel">
+            <span class="eng-timeline-marker-dot"></span>
+            {i < timelineItems.length - 1 && <span class="eng-timeline-marker-line"></span>}
+          </div>
+          <div class="eng-timeline-content">
+            <p style="font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.35rem;">{item.quarter}</p>
+            <h2 style="font-size: 1.05rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{item.title}</h2>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{item.desc}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+</body>
+</html>

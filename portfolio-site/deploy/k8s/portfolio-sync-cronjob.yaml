@@ -1,0 +1,61 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: portfolio-sync
+  namespace: portfolio
+  labels:
+    app.kubernetes.io/name: portfolio-sync
+    app.kubernetes.io/part-of: portfolio
+spec:
+  # Run every 4 hours — adjust as needed
+  schedule: "0 */4 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: portfolio-sync
+          containers:
+            - name: sync
+              # Pinned to a verified Bitnami digest instead of `latest` so the
+              # CronJob is reproducible and not silently changed by a rebuild.
+              # Re-pin when upgrading: pull bitnami/kubectl:latest, then use
+              # its current digest. kubectl is version-skew tolerant within
+              # +/-1 minor of the control plane.
+              image: bitnami/kubectl@sha256:e2313c7fc4454aefebabc06cab818485cd06d16dd906d9d489aa81909285dea9
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  cd /workspace
+                  bash scripts/sync-portfolio-from-cluster.sh --write
+                  # If there are changes, commit and push
+                  if ! git diff --quiet dashboard.json; then
+                    git config user.email "portfolio-sync@korabcenaj.com"
+                    git config user.name "Portfolio Sync Bot"
+                    git add dashboard.json
+                    git commit -m "auto: sync cluster dashboard data [skip ci]"
+                    git push origin main
+                  fi
+              volumeMounts:
+                - name: repo
+                  mountPath: /workspace
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 64Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi
+          restartPolicy: OnFailure
+          # The push credential is NOT embedded in this manifest: the PVC holds
+          # a clone whose remote/credential helper provides write access to the
+          # repository. Rotate via the PV credential helper, or (preferred)
+          # mount a Kubernetes Secret-backed git credential and reference it
+          # here explicitly, to keep the write path auditable.
+          volumes:
+            - name: repo
+              persistentVolumeClaim:
+                claimName: portfolio-repo

@@ -1,0 +1,74 @@
+---
+/**
+ * Pagination.astro — Reusable pagination component for blog listings.
+ *
+ * Page 1 of a listing lives at `baseHref` (e.g. /engineering/blog/), and
+ * subsequent pages at `${pageHref}${n}/` (e.g. /engineering/blog/page/2/).
+ * Splitting the two URLs avoids a duplicate page-1 route.
+ *
+ * Disabled steps render as a <span> (not a focusable link) for accessibility.
+ */
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  baseHref: string;
+  pageHref: string;
+}
+
+const { currentPage, totalPages, baseHref, pageHref } = Astro.props;
+
+const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+
+function pageUrl(page: number): string {
+  return page === 1 ? `${baseHref}` : `${pageHref}${page}/`;
+}
+---
+
+<nav class="eng-pagination" aria-label="Pagination">
+  {currentPage > 1 ? (
+    <a
+      href={currentPage === 2 ? `${baseHref}` : `${pageHref}${currentPage - 1}/`}
+      class="eng-pagination-link"
+    >
+      &larr; Previous
+    </a>
+  ) : (
+    <span class="eng-pagination-link eng-pagination-disabled" aria-disabled="true">&larr; Previous</span>
+  )}
+
+  {pages.map(page => (
+    page === currentPage ? (
+      <a
+        href={pageUrl(page)}
+        class="eng-pagination-link eng-pagination-active"
+        aria-current="page"
+      >
+        {page}
+      </a>
+    ) : (
+      <a href={pageUrl(page)} class="eng-pagination-link">
+        {page}
+      </a>
+    )
+  ))}
+
+  {currentPage < totalPages ? (
+    <a
+      href={`${pageHref}${currentPage + 1}/`}
+      class="eng-pagination-link"
+    >
+      Next &rarr;
+    </a>
+  ) : (
+    <span class="eng-pagination-link eng-pagination-disabled" aria-disabled="true">Next &rarr;</span>
+  )}
+</nav>
+
+<style>
+  .eng-pagination-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+    text-decoration: none;
+  }
+</style>

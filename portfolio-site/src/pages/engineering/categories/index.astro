@@ -1,0 +1,72 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import { slugifyTaxonomy } from '../../../lib/content-utils';
+
+/**
+ * Category index for the engineering blog.
+ * Lists every category with its post count, sorted alphabetically.
+ */
+const posts = (await getCollection('blog', (p) => !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const categoryCounts = new Map<string, number>();
+for (const post of posts) {
+  for (const cat of post.data.categories) {
+    categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
+  }
+}
+const categories = [...categoryCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Categories | AETHEL Cloud Engineering"
+    description="Browse engineering blog articles by category: Platform Engineering, Kubernetes, GitOps, SRE, Observability, and more."
+    url="https://korab.space/engineering/categories/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to categories</a>
+  <EngineeringNav />
+
+  <main id="main" class="eng-page-container">
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label">Engineering Blog</span>
+      </div>
+      <h1 class="eng-page-title">Categories</h1>
+      <p class="eng-page-lead">
+        Browse the engineering knowledge base by category.
+      </p>
+    </header>
+
+    <section aria-labelledby="categories-heading">
+      <h2 id="categories-heading" class="sr-only">All categories</h2>
+      <div class="eng-hub-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
+        {categories.map(([category, count]) => (
+          <a href={`/engineering/categories/${slugifyTaxonomy(category)}/`} class="eng-hub-card">
+            <h3 class="eng-hub-card-title">{category}</h3>
+            <span class="eng-hub-card-count">{count} article{count === 1 ? '' : 's'}</span>
+          </a>
+        ))}
+        {categories.length === 0 && (
+          <p style="grid-column: 1 / -1; text-align: center; color: var(--subtle); padding: 3rem 0;">No categories published yet.</p>
+        )}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/blog/">Engineering Blog</a>
+      <a href="/engineering/tags/">Tags</a>
+      <a href="/engineering/">Engineering Hub</a>
+    </div>
+  </footer>
+</body>
+</html>

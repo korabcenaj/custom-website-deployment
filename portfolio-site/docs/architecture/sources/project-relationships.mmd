@@ -1,0 +1,22 @@
+flowchart LR
+  platform[k3s platform] --> path[Service Path Analyzer]
+  platform --> dr[Disaster-Recovery Validator]
+  platform --> rbac[RBAC Privilege Analyzer]
+  platform --> hybrid[Hybrid-Cloud Backup]
+  platform --> lifecycle[Cluster Lifecycle Automation]
+  platform --> gpu[Heterogeneous GPU Orchestrator]
+  hybrid --> observe[Observability and Cost Controls]
+  path --> troubleshooting[Troubleshooting]
+  dr --> reliability[Reliability and recovery]
+  rbac --> security[Security]
+  hybrid --> cloud[Cloud and Terraform]
+  lifecycle --> automation[Automation]
+  observe --> monitoring[Monitoring]
+  gpu --> distributed[Distributed application platforms]
+  gpu --> heterogeneous[Heterogeneous compute]
+  classDef platform fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef project fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef capability fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  class platform platform
+  class path,dr,rbac,hybrid,lifecycle,observe,gpu project
+  class troubleshooting,reliability,security,cloud,automation,monitoring,distributed,heterogeneous capability

@@ -1,0 +1,58 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import { kg, entityName, tierLabel, ownerLabel } from '../../../../data/kg';
+
+const services = [...kg.services].sort((a, b) => a.name.localeCompare(b.name));
+const byDomain = new Map<string, typeof services>();
+for (const s of services) {
+  byDomain.set(s.domain, [...(byDomain.get(s.domain) ?? []), s]);
+}
+const domains = [...byDomain.entries()].sort((a, b) => b[1].length - a[1].length);
+const tier0 = services.filter((s) => s.tier === 0).length;
+const topDep = [...services].sort((a, b) => b.dependsOn.length - a.dependsOn.length)[0];
+---
+<KgExplorerLayout
+  title="Service Catalog"
+  description="Every AETHEL microservice from the Knowledge Graph — domain, tier, SLA, stack, middleware, owner and dependencies."
+  url="https://korab.space/engineering/kg/services/"
+  eyebrow="Knowledge Graph · Service Catalog"
+  heroLead="50 microservices from the Knowledge Graph. Each row is generated from catalog data — nothing is hand-maintained."
+>
+  <div class="platform-metric-grid" style="margin-bottom: 2rem;">
+    <div class="platform-metric"><span class="platform-metric-label">Services</span><span class="platform-metric-value">{services.length}</span></div>
+    <div class="platform-metric platform-metric-warn"><span class="platform-metric-label">Tier 0 (critical)</span><span class="platform-metric-value">{tier0}</span></div>
+    <div class="platform-metric"><span class="platform-metric-label">Domains</span><span class="platform-metric-value">{domains.length}</span></div>
+    <div class="platform-metric platform-metric-good"><span class="platform-metric-label">Most depended-on</span><span class="platform-metric-value">{topDep?.name ?? '—'}</span></div>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Service catalog">
+      <thead>
+        <tr><th>Service</th><th>Domain</th><th>Tier</th><th>Stack</th><th>Middleware</th><th>Owner</th><th>Depends on</th></tr>
+      </thead>
+      <tbody>
+        {services.map((s) => (
+          <tr>
+            <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(s.id)}/`}>{s.name}</a></td>
+            <td>{s.domain}</td>
+            <td title={tierLabel(s.tier)}>{s.tier !== undefined ? `T${s.tier}` : '—'}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{s.stack || '—'}</td>
+            <td style="font-size: 0.78rem; color: var(--muted);">{s.middleware.slice(0, 3).join(', ')}{s.middleware.length > 3 ? '…' : ''}</td>
+            <td>{s.owner ? ownerLabel(s.owner) : '—'}</td>
+            <td style="font-size: 0.78rem;">{s.dependsOn.length}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin: 2.5rem 0 1rem;">By domain</h2>
+  <div class="kg-explorer-grid">
+    {domains.map(([domain, list]) => (
+      <article class="kg-card">
+        <a href={`/engineering/kg/services/?domain=${encodeURIComponent(domain)}`}>{domain}</a>
+        <p>{list.length} services · {list.filter((s) => s.tier === 0).length} tier 0</p>
+      </article>
+    ))}
+  </div>
+</KgExplorerLayout>

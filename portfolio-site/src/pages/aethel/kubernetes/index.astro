@@ -1,0 +1,176 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+
+const clusters = [
+  { name: 'prod-gcp-primary', cloud: 'GCP', region: 'europe-west1', role: 'Primary production', version: '1.29' },
+  { name: 'prod-gcp-secondary', cloud: 'GCP', region: 'europe-west1', role: 'Secondary / canary', version: '1.29' },
+  { name: 'prod-aws', cloud: 'AWS', region: 'eu-west-1', role: 'Multi-cloud redundancy', version: '1.28' },
+  { name: 'prod-aws-analytics', cloud: 'AWS', region: 'eu-west-1', role: 'Analytics workloads', version: '1.28' },
+  { name: 'prod-oci', cloud: 'OCI', region: 'eu-frankfurt-1', role: 'Disaster recovery', version: '1.28' },
+  { name: 'staging', cloud: 'GCP', region: 'europe-west1', role: 'Pre-production staging', version: '1.29' },
+];
+
+const features = [
+  { title: 'Cilium CNI', desc: 'eBPF-based networking with transparent encryption, load balancing, and policy enforcement at the kernel level. Replaces kube-proxy for improved performance.' },
+  { title: 'Gateway API', desc: 'Next-generation ingress using Kubernetes Gateway API with HTTPRoute and TLSRoute resources. Replaces legacy Ingress controllers with a more expressive, role-oriented model.' },
+  { title: 'Autoscaling', desc: 'HPA for CPU/memory-based scaling, VPA for right-sizing resource requests, and KEDA for event-driven scaling based on Kafka lag, queue depth, and custom Prometheus metrics.' },
+  { title: 'Pod Security Standards', desc: 'Enforced via Kyverno policies at the namespace level. All production namespaces use the "restricted" PSS profile. Mutating policies inject security contexts automatically.' },
+  { title: 'Resource Management', desc: 'LimitRange defaults, ResourceQuotas per namespace, and PriorityClasses for workload preemption. Overcommit ratios tuned per cluster role (1.5x for production, 3x for staging).' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Kubernetes | AETHEL Cloud"
+    description="AETHEL Cloud multi-cluster Kubernetes architecture: 6 clusters across GCP, AWS, and OCI with Cilium CNI, Gateway API, and event-driven autoscaling."
+    url="https://korab.space/aethel/kubernetes/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to kubernetes</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Kubernetes</h1>
+      <p class="eng-page-lead">
+        AETHEL Cloud operates six Kubernetes clusters across GCP, AWS, and OCI, connected via
+        Cilium Cluster Mesh. Each cluster serves a specific role &mdash; from primary production
+        workloads to analytics and disaster recovery &mdash; with consistent policy, networking,
+        and autoscaling across the fleet.
+      </p>
+    </header>
+
+    <!-- Cluster topology stats -->
+    <div class="platform-metric-grid" style="margin-bottom: 3rem;">
+      {[
+        { label: 'Clusters', value: '6', sub: 'Across GCP, AWS, OCI' },
+        { label: 'Total Nodes', value: '42', sub: 'Mixed instance types' },
+        { label: 'CNI', value: 'Cilium', sub: 'eBPF + WireGuard' },
+        { label: 'Ingress', value: 'Gateway API', sub: 'HTTPRoute + TLSRoute' },
+        { label: 'K8s Version', value: '1.28–1.29', sub: 'N-1 version policy' },
+        { label: 'Pod Count', value: '1,200+', sub: 'Peak concurrent' },
+      ].map(m => (
+        <div class="platform-metric" style="border-color: var(--aethel-border);">
+          <span class="platform-metric-label">{m.label}</span>
+          <span class="platform-metric-value" style="color: var(--aethel); font-size: clamp(0.8rem, 1.5vw, 1.2rem);">{m.value}</span>
+          <span class="platform-metric-sub">{m.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- Cluster topology diagram -->
+    <section aria-labelledby="cluster-topology-heading" style="margin-bottom: 3rem;">
+      <h2 id="cluster-topology-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Cluster Topology</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">Multi-Cluster Architecture</h3>
+            <p class="arch-diagram-card-desc">Six clusters across three cloud providers, connected via Cilium Cluster Mesh with WireGuard encryption. Cilium provides eBPF-based networking, replacing kube-proxy for improved performance.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">Cilium</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">Gateway API</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">KEDA</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="kubernetes-mermaid">
+          <pre><code class="language-mermaid">flowchart TB
+    subgraph GCP["GCP europe-west1"]
+      GKE1["prod-gcp-primary\nK8s 1.29 · Cilium"]
+      GKE2["prod-gcp-secondary\nK8s 1.29 · Canary"]
+      STG["staging\nK8s 1.29"]
+    end
+
+    subgraph AWS["AWS eu-west-1"]
+      EKS1["prod-aws\nK8s 1.28 · Multi-cloud"]
+      EKS2["prod-aws-analytics\nK8s 1.28 · Kafka/Flink"]
+    end
+
+    subgraph OCI["OCI eu-frankfurt-1"]
+      OKE1["prod-oci\nK8s 1.28 · DR"]
+    end
+
+    GKE1 <-->|"Cilium Mesh\nWireGuard"| GKE2
+    GKE1 <-->|"Cilium Mesh\nWireGuard"| EKS1
+    GKE1 <-->|"Cilium Mesh\nWireGuard"| OKE1
+    EKS1 <-->|"Cilium Mesh\nWireGuard"| EKS2
+    GKE1 -->|"Promote"| STG
+
+    subgraph Scaling["Autoscaling Stack"]
+      HPA["HPA\nCPU/Memory"]
+      VPA["VPA\nRight-sizing"]
+      KEDA["KEDA\nEvent-driven"]
+    end
+
+    GKE1 --> Scaling
+    EKS1 --> Scaling</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cluster table -->
+    <section aria-labelledby="cluster-table-heading" style="margin-bottom: 3rem;">
+      <h2 id="cluster-table-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Cluster Inventory</h2>
+      <div style="overflow-x: auto;">
+        <table class="eng-index-table" aria-label="Cluster inventory table">
+          <thead>
+            <tr>
+              <th>Cluster</th>
+              <th>Cloud</th>
+              <th>Region</th>
+              <th>Role</th>
+              <th>Version</th>
+            </tr>
+          </thead>
+          <tbody>
+            {clusters.map(c => (
+              <tr>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--aethel);">{c.name}</td>
+                <td style="color: var(--text); font-weight: 600;">{c.cloud}</td>
+                <td style="color: var(--muted);">{c.region}</td>
+                <td style="color: var(--muted);">{c.role}</td>
+                <td><span class="eng-tag-chip" style="pointer-events: none;">{c.version}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Key Features -->
+    <section aria-labelledby="features-heading" style="margin-bottom: 2rem;">
+      <h2 id="features-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Key Capabilities</h2>
+      <div class="eng-about-grid">
+        {features.map(f => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{f.title}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{f.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

@@ -1,0 +1,420 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+interface ArchDiagram {
+  title: string;
+  description: string;
+  category: string;
+  type: 'flowchart' | 'sequence' | 'timeline' | 'topology' | 'state';
+  mermaidSource: string;
+}
+
+const diagrams: ArchDiagram[] = [
+  {
+    title: 'AETHEL Cloud Platform Overview',
+    description: 'High-level service architecture showing the major platform components, API gateway, service mesh, and data layer.',
+    category: 'Platform',
+    type: 'flowchart',
+    mermaidSource: `graph TB
+  subgraph Edge["Edge Layer"]
+    CF[Cloudflare CDN]
+    LB[Global Load Balancer]
+  end
+  subgraph Services["Service Mesh"]
+    APIGW[API Gateway]
+    AUTH[Auth Service]
+    USER[User Service]
+    ORDER[Order Service]
+    PAY[Payment Service]
+    NOTIFY[Notification Service]
+  end
+  subgraph Data["Data Layer"]
+    PG[(PostgreSQL)]
+    REDIS[(Redis Cache)]
+    KAFKA[Kafka Cluster]
+    S3[Object Storage]
+  end
+  CF --> LB
+  LB --> APIGW
+  APIGW --> AUTH
+  APIGW --> USER
+  APIGW --> ORDER
+  ORDER --> PAY
+  ORDER --> NOTIFY
+  AUTH --> REDIS
+  USER --> PG
+  ORDER --> PG
+  ORDER --> KAFKA
+  PAY --> PG
+  NOTIFY --> KAFKA
+  KAFKA --> S3`,
+  },
+  {
+    title: 'Multi-Cloud Network Topology',
+    description: 'GCP, AWS, and OCI network architecture with Cilium service mesh spanning all three cloud providers.',
+    category: 'Network',
+    type: 'topology',
+    mermaidSource: `graph LR
+  subgraph GCP["Google Cloud Platform"]
+    VPC_GCP[VPC: 10.0.0.0/16]
+    GKE[GKE Cluster]
+    SUB_GCP[Subnet: 10.0.1.0/24]
+  end
+  subgraph AWS["Amazon Web Services"]
+    VPC_AWS[VPC: 10.1.0.0/16]
+    EKS[EKS Cluster]
+    SUB_AWS[Subnet: 10.1.1.0/24]
+  end
+  subgraph OCI["Oracle Cloud Infrastructure"]
+    VPC_OCI[VCN: 10.2.0.0/16]
+    OKE[OKE Cluster]
+    SUB_OCI[Subnet: 10.2.1.0/24]
+  end
+  GKE --> SUB_GCP
+  EKS --> SUB_AWS
+  OKE --> SUB_OCI
+  SUB_GCP <-->|Transit Gateway| SUB_AWS
+  SUB_AWS <-->|FastConnect| SUB_OCI
+  SUB_GCP <-->|FastConnect| SUB_OCI
+  GKE ---|Cilium Mesh| EKS
+  EKS ---|Cilium Mesh| OKE`,
+  },
+  {
+    title: 'GitOps Deployment Pipeline',
+    description: 'ArgoCD App-of-Apps pattern showing the deployment flow from Git repositories to cluster workloads.',
+    category: 'CI/CD',
+    type: 'flowchart',
+    mermaidSource: `graph TD
+  DEV[Developer Push] -->|git push| GITHUB[GitHub Repository]
+  GITHUB -->|webhook| TEKON[Tekton Pipeline]
+  TEKON -->|build & test| BUILD[Build Stage]
+  BUILD -->|scan| TRIVY[Trivy Scan]
+  BUILD -->|push| REGISTRY[Container Registry]
+  GITHUB -->|sync| ARGOCD[ArgoCD App-of-Apps]
+  ARGOCD --> APP_PLATFORM[Platform Apps]
+  ARGOCD --> APP_SERVICES[Service Apps]
+  ARGOCD --> APP_DATA[Data Apps]
+  APP_PLATFORM --> K8S[GKE / EKS / OKE]
+  APP_SERVICES --> K8S
+  APP_DATA --> K8S
+  REGISTRY -->|image ref| K8S`,
+  },
+  {
+    title: 'Kubernetes Cluster Architecture',
+    description: 'GKE, EKS, and OKE cluster internal components including control plane, worker nodes, and add-ons.',
+    category: 'Compute',
+    type: 'flowchart',
+    mermaidSource: `graph TB
+  subgraph ControlPlane["Control Plane"]
+    API[API Server]
+    ETCD[etcd]
+    SCHED[Scheduler]
+    CM[Controller Manager]
+  end
+  subgraph Workers["Worker Nodes"]
+    N1[Node 1]
+    N2[Node 2]
+    N3[Node 3]
+  end
+  subgraph Addons["Cluster Add-ons"]
+    CILIUM[Cilium CNI]
+    COREDNS[CoreDNS]
+    METRICS[Metrics Server]
+    PROM[Prometheus Operator]
+  end
+  API --> ETCD
+  API --> SCHED
+  API --> CM
+  API --> N1
+  API --> N2
+  API --> N3
+  N1 --> CILIUM
+  N2 --> CILIUM
+  N3 --> CILIUM
+  N1 --> COREDNS
+  N2 --> METRICS
+  N3 --> PROM`,
+  },
+  {
+    title: 'Observability Stack',
+    description: 'OpenTelemetry collection pipeline flowing through collectors to Prometheus, Loki, and Tempo backends.',
+    category: 'Observability',
+    type: 'flowchart',
+    mermaidSource: `graph LR
+  subgraph Apps["Applications"]
+    SVC1[Service A]
+    SVC2[Service B]
+    SVC3[Service C]
+  end
+  subgraph OTel["OpenTelemetry"]
+    SDK[OTel SDK]
+    AGENT[OTel Collector Agent]
+    GW[OTel Collector Gateway]
+  end
+  subgraph Backends["Storage Backends"]
+    PROM[(Prometheus)]
+    LOKI[(Loki)]
+    TEMPO[(Tempo)]
+  end
+  subgraph Viz["Visualization"]
+    GRAFANA[Grafana]
+    ALERT[Alertmanager]
+  end
+  SVC1 --> SDK
+  SVC2 --> SDK
+  SVC3 --> SDK
+  SDK --> AGENT
+  AGENT --> GW
+  GW --> PROM
+  GW --> LOKI
+  GW --> TEMPO
+  PROM --> GRAFANA
+  LOKI --> GRAFANA
+  TEMPO --> GRAFANA
+  PROM --> ALERT`,
+  },
+  {
+    title: 'Event-Driven Architecture',
+    description: 'Kafka topic topology showing producers, consumer groups, and downstream processing pipelines.',
+    category: 'Data',
+    type: 'flowchart',
+    mermaidSource: `graph TD
+  subgraph Producers["Producers"]
+    ORD_SVC[Order Service]
+    PAY_SVC[Payment Service]
+    USER_SVC[User Service]
+  end
+  subgraph Kafka["Kafka Cluster"]
+    T_ORDERS[orders.created]
+    T_PAYMENTS[payments.processed]
+    T_USERS[users.registered]
+    T_NOTIFICATIONS[notifications.send]
+  end
+  subgraph Consumers["Consumer Groups"]
+    CG_NOTIFY[Notification Consumer]
+    CG_ANALYTICS[Analytics Consumer]
+    CG_AUDIT[Audit Consumer]
+    CG_DLQ[Dead Letter Queue]
+  end
+  ORD_SVC --> T_ORDERS
+  PAY_SVC --> T_PAYMENTS
+  USER_SVC --> T_USERS
+  T_ORDERS --> CG_NOTIFY
+  T_ORDERS --> CG_ANALYTICS
+  T_PAYMENTS --> CG_ANALYTICS
+  T_PAYMENTS --> CG_AUDIT
+  T_USERS --> CG_NOTIFY
+  T_USERS --> CG_AUDIT
+  CG_NOTIFY --> T_NOTIFICATIONS
+  CG_NOTIFY -.->|failures| CG_DLQ`,
+  },
+  {
+    title: 'Service Dependency Flow',
+    description: 'Sequence diagram showing a typical order flow through the microservice mesh, including authentication, payment processing, and event-driven notifications.',
+    category: 'Services',
+    type: 'sequence',
+    mermaidSource: `sequenceDiagram
+  participant C as Client
+  participant GW as API Gateway
+  participant O as Order Service
+  participant A as Auth Service
+  participant P as Payment Service
+  participant N as Notification Service
+  participant K as Kafka
+  C->>GW: POST /orders
+  GW->>A: Validate JWT
+  A-->>GW: Token valid
+  GW->>O: Create order
+  O->>P: Process payment
+  P-->>O: Payment confirmed
+  O->>K: Publish order.created
+  O-->>GW: 201 Created
+  GW-->>C: Order response
+  K->>N: Consume order.created
+  N->>N: Send confirmation email`,
+  },
+  {
+    title: 'Platform Evolution Timeline',
+    description: 'Chronological milestones of the AETHEL Cloud platform from initial monolith to multi-cloud service mesh.',
+    category: 'Platform',
+    type: 'timeline',
+    mermaidSource: `timeline
+  title AETHEL Cloud Platform Evolution
+  2022 Q1 : Monolith migration began
+           : Initial Kubernetes cluster on GCP
+  2022 Q3 : First 5 microservices deployed
+           : ArgoCD GitOps adoption
+  2023 Q1 : Multi-cloud expansion to AWS EKS
+           : Cilium service mesh deployed
+  2023 Q3 : OCI OKE cluster added
+           : Cilium Cluster Mesh across 3 clouds
+  2024 Q1 : 25 microservices running
+           : OpenTelemetry full adoption
+  2024 Q3 : 50 microservices milestone
+           : Zero-trust security model
+  2025 Q1 : Platform engineering IDP launched
+           : FinOps cost optimisation`,
+  },
+];
+
+const categories = [...new Set(diagrams.map(d => d.category))];
+const typeLabels: Record<string, string> = {
+  flowchart: 'Flowchart',
+  sequence: 'Sequence',
+  timeline: 'Timeline',
+  topology: 'Topology',
+  state: 'State',
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Architecture Explorer | AETHEL Cloud Engineering"
+    description="Interactive system architecture diagrams for AETHEL Cloud: cloud platform overview, network topology, GitOps pipelines, Kubernetes clusters, observability stack, event-driven architecture, service dependencies, and platform evolution timeline."
+    url="https://korab.space/engineering/architecture/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">System Design</span>
+        </div>
+        <h1 class="eng-page-title">Architecture Diagrams</h1>
+        <p class="eng-page-lead">
+          Interactive architecture diagrams for the AETHEL Cloud platform. Explore cloud
+          topology, deployment pipelines, cluster internals, observability stack, event-driven
+          data flows, service dependencies, and the platform evolution timeline.
+        </p>
+        <p class="eng-page-meta mini-label">{diagrams.length} diagrams across {categories.length} categories</p>
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem;">
+          <a href="/engineering/architecture/explorer/" class="button primary" style="font-size: 0.82rem;">Interactive Service Graph →</a>
+        </div>
+      </header>
+
+      <AethelNotice />
+
+      <div class="eng-arch-explorer">
+        <!-- Search -->
+        <div class="eng-arch-search">
+          <label for="arch-search" class="sr-only">Search diagrams</label>
+          <input type="search" id="arch-search" class="eng-arch-search-input" placeholder="Search diagrams by title, description, or category..." autocomplete="off" />
+        </div>
+
+        <!-- Filter bar -->
+        <div class="eng-arch-filter" role="group" aria-label="Filter diagrams by category">
+          <button class="eng-arch-filter-chip active" data-category="all">All</button>
+          {categories.map(cat => (
+            <button class="eng-arch-filter-chip" data-category={cat}>{cat}</button>
+          ))}
+        </div>
+
+        <!-- Zoom controls -->
+        <div class="eng-arch-zoom-controls">
+          <button id="zoom-in" aria-label="Zoom in">+</button>
+          <button id="zoom-out" aria-label="Zoom out">-</button>
+          <button id="zoom-reset" aria-label="Reset zoom">Reset</button>
+        </div>
+
+        <!-- Diagram cards -->
+        <div class="eng-arch-viewport" id="arch-viewport">
+          {diagrams.map(diagram => (
+            <div class="arch-diagram-card" data-category={diagram.category} data-search={`${diagram.title} ${diagram.description} ${diagram.category}`.toLowerCase()}>
+              <div class="arch-diagram-card-header">
+                <span class="mini-label">{diagram.category}</span>
+                <span class="arch-diagram-type mini-label" title={`Diagram type: ${typeLabels[diagram.type] || diagram.type}`}>{typeLabels[diagram.type] || diagram.type}</span>
+                <h3>{diagram.title}</h3>
+              </div>
+              <p class="arch-diagram-card-desc">{diagram.description}</p>
+              <div class="arch-diagram-card-render">
+                <pre><code class="language-mermaid">{diagram.mermaidSource}</code></pre>
+              </div>
+              <details class="arch-diagram-source">
+                <summary>View Mermaid source</summary>
+                <pre><code>{diagram.mermaidSource}</code></pre>
+              </details>
+            </div>
+          ))}
+        </div>
+
+        <p class="eng-arch-empty mini-label" id="arch-empty" hidden>No diagrams match your search or filter.</p>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/rfc/">RFC Library</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+
+  <script>
+    const chips = document.querySelectorAll<HTMLElement>('.eng-arch-filter-chip');
+    const cards = document.querySelectorAll<HTMLElement>('.arch-diagram-card');
+    const searchInput = document.getElementById('arch-search') as HTMLInputElement;
+    const emptyMsg = document.getElementById('arch-empty');
+    let activeCategory = 'all';
+
+    function filterCards() {
+      const query = searchInput.value.toLowerCase().trim();
+      let visible = 0;
+      cards.forEach(card => {
+        const matchesCategory = activeCategory === 'all' || card.dataset.category === activeCategory;
+        const matchesSearch = !query || (card.dataset.search ?? '').includes(query);
+        const show = matchesCategory && matchesSearch;
+        card.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      if (emptyMsg) emptyMsg.hidden = visible > 0;
+    }
+
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        chips.forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        activeCategory = chip.dataset.category ?? 'all';
+        filterCards();
+      });
+    });
+
+    searchInput.addEventListener('input', filterCards);
+
+    // Zoom controls
+    const viewport = document.getElementById('arch-viewport');
+    let scale = 1;
+
+    document.getElementById('zoom-in')!.addEventListener('click', () => {
+      scale = Math.min(scale + 0.1, 2);
+      viewport!.style.transform = `scale(${scale})`;
+      viewport!.style.transformOrigin = 'top left';
+    });
+
+    document.getElementById('zoom-out')!.addEventListener('click', () => {
+      scale = Math.max(scale - 0.1, 0.5);
+      viewport!.style.transform = `scale(${scale})`;
+      viewport!.style.transformOrigin = 'top left';
+    });
+
+    document.getElementById('zoom-reset')!.addEventListener('click', () => {
+      scale = 1;
+      viewport!.style.transform = 'scale(1)';
+    });
+  </script>
+</body>
+</html>

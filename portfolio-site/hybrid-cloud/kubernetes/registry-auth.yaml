@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: registry-auth-script
+  namespace: hybrid-cloud
+data:
+  refresh.sh: |
+    #!/usr/bin/env bash
+    set -Eeuo pipefail
+    umask 077
+    : "${GOOGLE_APPLICATION_CREDENTIALS:?missing WIF configuration}"
+    access_token="$(gcloud auth application-default print-access-token --quiet)"
+    docker_auth="$(printf 'oauth2accesstoken:%s' "${access_token}" | base64 -w0)"
+    docker_config="$(printf '{"auths":{"europe-west1-docker.pkg.dev":{"auth":"%s"}}}' "${docker_auth}" | base64 -w0)"
+    api="https://${KUBERNETES_SERVICE_HOST}:${KUBERNETES_SERVICE_PORT_HTTPS}"
+    sa_path=/var/run/secrets/kubernetes.io/serviceaccount
+    patch="$(printf '{"data":{".dockerconfigjson":"%s"}}' "${docker_config}")"
+    status="$(curl -sS -o /dev/null -w '%{http_code}' \
+      --cacert "${sa_path}/ca.crt" \
+      -H "Authorization: Bearer $(<"${sa_path}/token")" \
+      -H 'Content-Type: application/merge-patch+json' \
+      -X PATCH --data "${patch}" \
+      "${api}/api/v1/namespaces/hybrid-cloud/secrets/gcp-artifact-registry")"
+    [[ "${status}" == 200 ]]
+    printf '{"event":"registry_auth_refresh","status":"success"}\n'
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: registry-auth-refresh
+  namespace: hybrid-cloud
+  labels: {app.kubernetes.io/name: registry-auth, app.kubernetes.io/part-of: hybrid-cloud}
+spec:
+  schedule: "*/30 * * * *"
+  timeZone: UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata: {labels: {app.kubernetes.io/name: registry-auth}}
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: registry-auth
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+          - name: refresh
+            image: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:43615664f8761295cd0e6f2536ffbe0db528f143f0c8742e2abbec791957b81f
+            imagePullPolicy: IfNotPresent
+            command: ["/bin/bash", "/opt/registry/refresh.sh"]
+            env:
+            - {name: GOOGLE_APPLICATION_CREDENTIALS, value: /var/run/gcp/registry-wif.json}
+            - {name: CLOUDSDK_CONFIG, value: /tmp/gcloud}
+            resources:
+              requests: {cpu: 10m, memory: 64Mi, ephemeral-storage: 16Mi}
+              limits: {cpu: 200m, memory: 256Mi, ephemeral-storage: 128Mi}
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: script, mountPath: /opt/registry, readOnly: true}
+            - {name: wif-credentials, mountPath: /var/run/gcp, readOnly: true}
+          volumes:
+          - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+          - name: script
+            configMap: {name: registry-auth-script, defaultMode: 0555}
+          - name: wif-credentials
+            projected:
+              defaultMode: 0440
+              sources:
+              - serviceAccountToken:
+                  audience: //iam.googleapis.com/projects/__GCP_PROJECT_NUMBER__/locations/global/workloadIdentityPools/homelab-k3s/providers/k3s-provider
+                  expirationSeconds: 3600
+                  path: token
+              - configMap:
+                  name: backup-config
+                  items:
+                  - {key: registry-wif.json, path: registry-wif.json}

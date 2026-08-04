@@ -1,0 +1,41 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import { kg, entityName, ownerLabel } from '../../../../data/kg';
+
+const ps = [...kg.platformServices].sort((a, b) => a.name.localeCompare(b.name));
+// Derive a rough category from outgoing link types (deployed_to targets / platform groups).
+const categories = new Map<string, typeof ps>();
+for (const p of ps) categories.set('Platform', [...(categories.get('Platform') ?? []), p]);
+const deployedToCount = (p: typeof ps[number]) => kg.edges.filter((e) => e.source === p.id && e.type === 'deployed_to').length;
+const managedBy = (p: typeof ps[number]) => kg.edges.filter((e) => e.source === p.id && e.type === 'managed_by').map((e) => e.target);
+const servedBy = (p: typeof ps[number]) => kg.edges.filter((e) => e.source === p.id && e.type === 'serves').map((e) => e.target);
+---
+<KgExplorerLayout
+  title="Platform Catalog"
+  description="Platform & CNCF components from the Knowledge Graph — networking, security, storage, observability and data infrastructure."
+  url="https://korab.space/engineering/kg/platform/"
+  eyebrow="Knowledge Graph · Platform Catalog"
+  heroLead={`${ps.length} platform & CNCF components managed by the platform teams. Each row is generated from the Knowledge Graph.`}
+>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Platform catalog">
+      <thead>
+        <tr><th>Component</th><th>Owner</th><th>Serves</th><th>Managed by</th></tr>
+      </thead>
+      <tbody>
+        {ps.map((p) => {
+          const serves = servedBy(p);
+          const mby = managedBy(p);
+          return (
+            <tr>
+              <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(p.id)}/`}>{p.name}</a></td>
+              <td>{p.metadata?.owner ? ownerLabel(String(p.metadata.owner)) : '—'}</td>
+              <td style="font-size: 0.78rem; color: var(--muted);">{serves.slice(0, 3).map(entityName).join(', ') || '—'}</td>
+              <td style="font-size: 0.78rem; color: var(--muted);">{mby.map(entityName).join(', ') || '—'}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</KgExplorerLayout>

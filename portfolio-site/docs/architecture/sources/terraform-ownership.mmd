@@ -1,0 +1,31 @@
+flowchart TB
+  subgraph terraform[Terraform-managed]
+    firebase[Firebase and custom-domain configuration]
+    cloudstorage[Cloud Storage and lifecycle]
+    iam[IAM and WIF]
+    monitoring[Monitoring, alerts, dashboard, uptime]
+    budget[Budget controls]
+    artifact[Artifact policies]
+  end
+  subgraph manifests[Kubernetes-manifest-managed]
+    k8s[Kubernetes namespaces, RBAC, NetworkPolicies, CronJobs]
+  end
+  subgraph ci[CI-managed]
+    delivery[Static build, validation, deployment]
+  end
+  subgraph manual[Manual or external]
+    dns[DNS record changes]
+    channels[Notification-channel configuration]
+    recovery[Restore review and approval]
+  end
+  legacy[Legacy or removed infrastructure] -.-> firebase
+  classDef tf fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef manifest fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef ci fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef manual fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef legacy fill:#e5e7eb,stroke:#6b7280,color:#374151
+  class firebase,cloudstorage,iam,monitoring,budget,artifact tf
+  class k8s manifest
+  class delivery ci
+  class dns,channels,recovery manual
+  class legacy legacy

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SREcon 2025 — Observability Beyond Metrics</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="slide-body">
+  <section class="slide">
+    <p class="slide-kicker">SREcon 2025 · Reliability</p>
+    <h1>Observability Beyond Metrics</h1>
+    <p>Moving beyond metrics to a three-pillar observability model with OpenTelemetry, distributed tracing with Tempo, structured logging with Loki, and alerting that actually reduces noise.</p>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Agenda</p>
+    <h2>What we will cover</h2>
+    <ul>
+      <li>Why metrics alone are not enough</li>
+      <li>Three pillars, one pipeline</li>
+      <li>Tracing with Tempo and correlation</li>
+      <li>Structured logging with Loki</li>
+      <li>Alerting on burn rate, not noise</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">The problem</p>
+    <h2>Why metrics alone fall short</h2>
+    <ul>
+      <li>Metrics tell you <em>something</em> is wrong, not <em>why</em></li>
+      <li>Distributed systems fail along request paths, not single counters</li>
+      <li>MTTR is dominated by finding the request, not the metric</li>
+    </ul>
+    <div class="callout warn">Dashboards are for watching; traces and logs are for finding.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Pipeline</p>
+    <h2>Three pillars, one pipeline</h2>
+    <pre><code>Services ──OTel──▶ Collector ──▶ Prometheus
+                          ├──▶ Tempo   (traces)
+                          └──▶ Loki    (logs)
+Correlated by service, namespace, cluster, env</code></pre>
+    <ul>
+      <li>OpenTelemetry is the single instrumentation contract</li>
+      <li>Common labels make every signal linkable</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Tracing</p>
+    <h2>Tracing with Tempo</h2>
+    <ul>
+      <li>Trace every request through the service graph</li>
+      <li>Find the slow hop, the failing dependency, the retry storm</li>
+      <li>Correlate traces to logs and metrics by trace ID</li>
+    </ul>
+    <div class="callout ok">The trace ID is the incident's fingerprint — always propagate it.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Logging</p>
+    <h2>Structured logging with Loki</h2>
+    <ul>
+      <li>JSON structured logs with consistent fields</li>
+      <li>No indexes to tune — labels drive queries</li>
+      <li>Logs are cheap to keep; they pay for themselves in incidents</li>
+    </ul>
+    <pre><code>{"level":"error","service":"billing",
+ "trace_id":"abc123","msg":"payment declined",
+ "error":"card_declined","latency_ms":412}</code></pre>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Alerting</p>
+    <h2>Alert on burn rate, not noise</h2>
+    <ul>
+      <li>SLO burn-rate alerts at 14.4x / 6x / 1x windows</li>
+      <li>Alerts map to user impact, not raw thresholds</li>
+      <li>Every alert has a runbook or it is not a valid alert</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Impact</p>
+    <h2>What changed</h2>
+    <table>
+      <thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead>
+      <tbody>
+        <tr><td>Mean time to detect</td><td>~8 min</td><td>~1 min</td></tr>
+        <tr><td>Mean time to restore</td><td>~22 min</td><td>~4 min</td></tr>
+        <tr><td>Alerts / week</td><td>~90</td><td>~12 (actionable)</td></tr>
+      </tbody>
+    </table>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Lessons</p>
+    <h2>Lessons learned</h2>
+    <ul>
+      <li>Instrumentation is a contract — enforce it at onboarding</li>
+      <li>Correlation beats collection: a linked trace+log beats either alone</li>
+      <li>Reduce alert noise first; nobody acts on a noisy page</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Thank you</p>
+    <h2>Observability is not the tools you run; it is how fast you find the answer.</h2>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>SREcon 2025</span></div>
+  </section>
+</body>
+</html>

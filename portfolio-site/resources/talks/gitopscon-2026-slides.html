@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GitOpsCon 2026 — GitOps at Scale: ArgoCD App-of-Apps</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="slide-body">
+  <section class="slide">
+    <p class="slide-kicker">GitOpsCon 2026 · Delivery</p>
+    <h1>GitOps at Scale: ArgoCD App-of-Apps</h1>
+    <p>Managing 50+ microservices across three cloud providers with the ArgoCD App-of-Apps pattern.</p>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Agenda</p>
+    <h2>What we will cover</h2>
+    <ul>
+      <li>The App-of-Apps pattern and why it scales</li>
+      <li>Repository structure that survives growth</li>
+      <li>Secrets without putting secrets in Git</li>
+      <li>Environment promotion and progressive delivery</li>
+      <li>Rollback that actually works</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Pattern</p>
+    <h2>App-of-Apps</h2>
+    <pre><code>ApplicationSet (root)
+ ├─ billing       → apps/billing/overlays/dev
+ ├─ payments      → apps/payments/overlays/dev
+ ├─ ...50 more
+ └─ infrastructure→ cluster add-ons</code></pre>
+    <ul>
+      <li>One root defines the fleet; services declare their own overlays</li>
+      <li>New service = new directory, no ArgoCD reconfiguration</li>
+      <li>Drift is reverted; the cluster always converges to Git</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Structure</p>
+    <h2>A repository that survives growth</h2>
+    <pre><code>gitops/
+  apps/{service}/{base,overlays/{dev,staging,prod}}
+  infrastructure/        # CRDs, namespaces, add-ons
+  applicationset.yaml    # the root
+  policies/              # admission policies</code></pre>
+    <div class="callout ok">Convention over configuration: if every service follows the same shape, automation and review stay trivial at 50 services.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Secrets</p>
+    <h2>No secrets in Git</h2>
+    <pre><code>kind: ExternalSecret
+spec:
+  secretStoreRef: {name: vault, kind: SecretStore}
+  data:
+  - secretKey: password
+    remoteRef: {key: kv/data/db, property: password}</code></pre>
+    <ul>
+      <li>Manifests reference secrets; Vault holds the values</li>
+      <li>Dynamic credentials and automated rotation</li>
+      <li>Least privilege: a namespace only gets the secrets it needs</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Promotion</p>
+    <h2>Environment promotion</h2>
+    <ol>
+      <li>Merge → CI builds and validates the image</li>
+      <li>Promotion PR updates the tag in <code>overlays/dev</code></li>
+      <li>Auto-sync dev; automated tests validate</li>
+      <li>Staging via canary analysis (Argo Rollouts)</li>
+      <li>Production with manual approval + rollback window</li>
+    </ol>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Progressive Delivery</p>
+    <h2>Canary with analysis</h2>
+    <ul>
+      <li>Argo Rollouts canary with Prometheus metric analysis</li>
+      <li>Failed analysis auto-rolls-back — no human in the loop</li>
+      <li>~40 deployments/day across the fleet, CFR ≈ 2%</li>
+    </ul>
+    <pre><code>analysis:
+  metrics:
+  - name: error-rate
+    successCondition: result &lt; 0.5</code></pre>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Rollback</p>
+    <h2>Rollback is a revert</h2>
+    <ul>
+      <li>Revert to last-known-good revision — not a forward fix</li>
+      <li>ArgoCD converges the cluster back automatically</li>
+      <li>Verify health and SLOs during the rollback window</li>
+      <li>Investigate root cause separately; keep the revert clean</li>
+    </ul>
+    <div class="callout warn">A rollback is a restore of trust, not a band-aid. Keep it boring.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Thank you</p>
+    <h2>If it is not in Git, it does not exist in the cluster.</h2>
+    <p>Scale the convention, not the ceremony.</p>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>GitOpsCon 2026</span></div>
+  </section>
+</body>
+</html>

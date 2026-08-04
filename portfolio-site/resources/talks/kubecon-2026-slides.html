@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KubeCon 2026 — Building a Multi-Cloud Platform with Cilium</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="slide-body">
+  <section class="slide">
+    <p class="slide-kicker">KubeCon 2026 · Platform Engineering</p>
+    <h1>Building a Multi-Cloud Platform with Cilium</h1>
+    <p>A multi-cloud Kubernetes platform spanning GCP, AWS, and OCI with cross-cluster connectivity, transparent encryption, and observability.</p>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Agenda</p>
+    <h2>What we will cover</h2>
+    <ul>
+      <li>Why multi-cloud and what it costs in complexity</li>
+      <li>Cilium Cluster Mesh for cross-cluster networking</li>
+      <li>Transparent encryption with WireGuard</li>
+      <li>Network policy at scale</li>
+      <li>Observability across clusters</li>
+      <li>Lessons learned and when NOT to go multi-cloud</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Motivation</p>
+    <h2>Why run three clouds?</h2>
+    <ul>
+      <li><strong>Resilience</strong>: survive a regional or provider failure with a defined path</li>
+      <li><strong>Data locality</strong> and regulatory requirements</li>
+      <li><strong>Portability discipline</strong>: forces platform thinking, not one-cloud muscle memory</li>
+    </ul>
+    <div class="callout warn">Multi-cloud is a decision, not a default. It triples your failure domains and your operational surface.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Architecture</p>
+    <h2>Cluster Mesh across three providers</h2>
+    <pre><code>GCP europe-west1 ──┐
+                   ├── Cilium Cluster Mesh (WireGuard)
+AWS eu-west-1    ──┤
+                   └── OCI eu-frankfurt-1
+Non-overlapping CIDRs · GlobalService · unified policy</code></pre>
+    <ul>
+      <li>Non-overlapping CIDRs so routing stays direct and unambiguous</li>
+      <li>GlobalService for cross-cluster load balancing</li>
+      <li>One policy model across all clusters</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Security</p>
+    <h2>Transparent encryption with WireGuard</h2>
+    <ul>
+      <li>Kernel-level encryption — no userspace proxy, low overhead</li>
+      <li>Measured ~3% throughput impact in our benchmarks</li>
+      <li>East-west traffic encrypted by default; zero-trust posture</li>
+    </ul>
+    <div class="callout ok">Encryption is not a feature you retrofit. Make it the default and it never becomes an incident.</div>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Policy</p>
+    <h2>Network policy at scale</h2>
+    <pre><code># default-deny per namespace
+kind: CiliumNetworkPolicy
+spec:
+  endpointSelector: {}
+  egress: []</code></pre>
+    <ul>
+      <li>Default-deny, explicit allow — every service declares its peers</li>
+      <li>DNS and L7-aware policies for meaningful egress control</li>
+      <li>Audited as part of every service onboarding</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Observability</p>
+    <h2>Seeing across clusters</h2>
+    <ul>
+      <li>OpenTelemetry → Prometheus / Tempo / Loki in every cluster</li>
+      <li>Shared labels (<code>cluster</code>, <code>namespace</code>, <code>service</code>) for correlation</li>
+      <li>SLO burn-rate alerting, not raw thresholds</li>
+      <li>Hubble for flow-level visibility into cross-cluster traffic</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Lessons</p>
+    <h2>What we learned</h2>
+    <ul>
+      <li>Non-overlapping CIDRs are non-negotiable from day one</li>
+      <li>Automate cluster bring-up; hand-built clusters drift apart</li>
+      <li>Chaos-validate failover — a DR plan you never run is a hypothesis</li>
+      <li>Start single-cloud, earn multi-cloud</li>
+    </ul>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+
+  <section class="slide">
+    <p class="slide-kicker">Thank you</p>
+    <h2>Multi-cloud is a platform capability, not a number of clouds.</h2>
+    <p>Build the platform first; the clouds are just places it runs.</p>
+    <div class="slide-foot"><span>Korab Cenaj · AETHEL Cloud</span><span>KubeCon 2026</span></div>
+  </section>
+</body>
+</html>

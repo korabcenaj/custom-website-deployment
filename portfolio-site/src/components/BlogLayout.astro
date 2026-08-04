@@ -1,0 +1,223 @@
+---
+/**
+ * BlogLayout.astro — MDX article layout with ToC, reading time, Mermaid, copy buttons,
+ * author block, and related articles.
+ */
+import SEOHead from './SEOHead.astro';
+import EngineeringNav from './EngineeringNav.astro';
+import TableOfContents from './TableOfContents.astro';
+import StatusBadge from './StatusBadge.astro';
+import SeriesBanner from './SeriesBanner.astro';
+import MermaidDiagram from './MermaidDiagram.astro';
+import CopyCode from './CopyCode.astro';
+
+interface Heading { depth: number; slug: string; text: string; }
+
+interface PostLink { title: string; slug: string; }
+
+interface Props {
+  title: string;
+  description: string;
+  date: Date;
+  updated?: Date;
+  author?: string;
+  categories?: string[];
+  tags?: string[];
+  series?: string;
+  seriesOrder?: number;
+  seriesTotal?: number;
+  readingTime?: number;
+  headings?: Heading[];
+  slug: string;
+  contentType?: string;
+  sectionLabel?: string;
+  sectionHref?: string;
+  status?: string;
+  image?: string;
+  prevPost?: PostLink;
+  nextPost?: PostLink;
+}
+
+const {
+  title,
+  description,
+  date,
+  updated,
+  author = 'Korab Cenaj',
+  categories = [],
+  tags = [],
+  series,
+  seriesOrder,
+  seriesTotal,
+  readingTime,
+  headings = [],
+  slug,
+  contentType = 'Engineering Article',
+  sectionLabel = 'Engineering Blog',
+  sectionHref = '/engineering/blog/',
+  status,
+  image,
+  prevPost,
+  nextPost,
+} = Astro.props;
+
+const url = `https://korab.space${sectionHref}${slug}/`;
+const formatted = new Date(date).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+const updatedFormatted = updated ? new Date(updated).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={title}
+    description={description}
+    url={url}
+    image={image}
+    type="article"
+    publishedDate={date}
+    updatedDate={updated}
+    author={author}
+    rssHref="/engineering/rss.xml"
+    rssTitle="AETHEL Cloud Engineering — Articles"
+  />
+  <!-- KaTeX for math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#article-content">Skip to article</a>
+  <EngineeringNav />
+
+  <div class="eng-article-shell">
+    <!-- Sidebar: ToC -->
+    <aside class="eng-toc-sidebar" aria-label="Article navigation">
+      <TableOfContents headings={headings} />
+    </aside>
+
+    <!-- Main article -->
+    <main id="article-content" class="eng-article-main">
+      <!-- Breadcrumb -->
+      <nav class="eng-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/engineering/">Engineering</a></li>
+          <li><a href={sectionHref}>{sectionLabel}</a></li>
+          <li aria-current="page">{title}</li>
+        </ol>
+      </nav>
+
+      <article class="eng-article" itemscope itemtype="https://schema.org/TechArticle">
+        <!-- Article header -->
+        <header class="eng-article-header">
+          {series && seriesOrder && seriesTotal && (
+            <SeriesBanner series={series} order={seriesOrder} total={seriesTotal} />
+          )}
+          <div class="eng-article-meta">
+            {categories.slice(0, 2).map(c => (
+              <a href={`/engineering/categories/${c.toLowerCase().replace(/\s+/g,'-')}/`} class="mini-label eng-category-link">{c}</a>
+            ))}
+            {status && <StatusBadge status={status} size="sm" />}
+          </div>
+          <h1 class="eng-article-title" itemprop="headline">{title}</h1>
+          <p class="eng-article-desc" itemprop="description">{description}</p>
+          <div class="eng-article-byline">
+            <span class="eng-byline-author" itemprop="author" itemscope itemtype="https://schema.org/Person">
+              <meta itemprop="name" content={author} />
+              <a href={`/engineering/blog/authors/${author.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/`} style="color: var(--accent); text-decoration: none;"><strong>{author}</strong></a>
+            </span>
+            <time class="eng-byline-date" itemprop="datePublished" datetime={date.toISOString()}>{formatted}</time>
+            {updatedFormatted && <span class="eng-byline-updated">Updated {updatedFormatted}</span>}
+            {readingTime && <span class="eng-byline-rt">{readingTime} min read</span>}
+          </div>
+          {tags.length > 0 && (
+            <ul class="evidence-bar eng-article-tags" aria-label="Article tags">
+              {tags.map(t => (
+                <li><a href={`/engineering/tags/${t.toLowerCase().replace(/\s+/g,'-')}/`}>{t}</a></li>
+              ))}
+            </ul>
+          )}
+        </header>
+
+        <!-- MDX content injected here -->
+        <div class="eng-article-body prose" itemprop="articleBody">
+          <slot />
+        </div>
+
+        <!-- Article footer -->
+        <footer class="eng-article-footer">
+          <div class="eng-article-tags-footer">
+            {tags.map(t => (
+              <a href={`/engineering/tags/${t.toLowerCase().replace(/\s+/g,'-')}/`} class="eng-tag-chip">{t}</a>
+            ))}
+          </div>
+          <div class="eng-article-share">
+            <span>Found this useful?</span>
+            <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`}
+               target="_blank" rel="noopener noreferrer" class="button ghost eng-share-btn">Share on X</a>
+          </div>
+        </footer>
+
+        {/* Prev/Next navigation */}
+        {(prevPost || nextPost) && (
+          <nav class="eng-article-nav" aria-label="Article navigation" style="display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border, #2a2a2a);">
+            {prevPost ? (
+              <a href={`/engineering/blog/${prevPost.slug}/`} class="eng-article-nav-link" style="flex: 1; text-align: left;">
+                <span style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.25rem;">&larr; Previous</span>
+                <span style="font-size: 0.95rem; color: var(--text, #e0e0e0);">{prevPost.title}</span>
+              </a>
+            ) : <span style="flex: 1;"></span>}
+            {nextPost ? (
+              <a href={`/engineering/blog/${nextPost.slug}/`} class="eng-article-nav-link" style="flex: 1; text-align: right;">
+                <span style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.25rem;">Next &rarr;</span>
+                <span style="font-size: 0.95rem; color: var(--text, #e0e0e0);">{nextPost.title}</span>
+              </a>
+            ) : <span style="flex: 1;"></span>}
+          </nav>
+        )}
+      </article>
+    </main>
+  </div>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="https://github.com/korabcenaj" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://www.linkedin.com/in/korab-cenaj" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href="/engineering/rss.xml">RSS</a>
+      <a href="/">Back to portfolio</a>
+    </div>
+  </footer>
+
+  <!-- Mermaid: client-side rendering via reusable component -->
+  <MermaidDiagram />
+
+  <!-- Copy-to-clipboard for code blocks (shared implementation) -->
+  <CopyCode />
+
+  <!-- KaTeX: render math once the library and DOM are ready. Bundled as a
+       module script (not inline) so the strict CSP (script-src 'self') allows
+       it; it executes after the deferred KaTeX CDN scripts in <head>. -->
+  <script>
+    function renderMath() {
+      if (typeof window.renderMathInElement === 'function') {
+        window.renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+          ],
+          throwOnError: false,
+        });
+      }
+    }
+    if (document.readyState === 'complete') {
+      renderMath();
+    } else {
+      document.addEventListener('DOMContentLoaded', renderMath);
+      // Also retry after load in case the deferred CDN script finished late.
+      window.addEventListener('load', renderMath);
+    }
+  </script>
+</body>
+</html>

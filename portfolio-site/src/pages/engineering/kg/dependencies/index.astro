@@ -1,0 +1,89 @@
+---
+import KgExplorerLayout from '../../../../components/KgExplorerLayout.astro';
+import { kg, entityName, out } from '../../../../data/kg';
+
+const sg = kg.dependencies.serviceGraph;
+const edges = sg.edges;
+const services = [...kg.services].sort((a, b) => b.dependsOn.length - a.dependsOn.length);
+const mostDep = services.slice(0, 15);
+const mostDependedOn = [...kg.services].sort((a, b) => {
+  const ad = kg.services.filter((s) => s.dependsOn.includes(a.id)).length;
+  const bd = kg.services.filter((s) => s.dependsOn.includes(b.id)).length;
+  return bd - ad;
+}).slice(0, 15);
+const fanIn = (id: string) => kg.services.filter((s) => s.dependsOn.includes(id)).length;
+const fanOut = (id: string) => kg.services.find((s) => s.id === id)?.dependsOn.length ?? 0;
+---
+<KgExplorerLayout
+  title="Dependency Explorer"
+  description="Service dependency graph from the Knowledge Graph — fan-in/fan-out, dependency chains, cycles and the critical path."
+  url="https://korab.space/engineering/kg/dependencies/"
+  eyebrow="Knowledge Graph · Dependency Explorer"
+  heroLead={`${edges.length} dependency edges across ${sg.nodes.length} services, generated from the Knowledge Graph.`}
+>
+  <div class="platform-metric-grid" style="margin-bottom: 2rem;">
+    <div class="platform-metric"><span class="platform-metric-label">Dependency edges</span><span class="platform-metric-value">{edges.length}</span></div>
+    <div class="platform-metric platform-metric-warn"><span class="platform-metric-label">Cycles</span><span class="platform-metric-value">{kg.dependencies.cycles.length}</span></div>
+    <div class="platform-metric platform-metric-good"><span class="platform-metric-label">Critical path</span><span class="platform-metric-value">{kg.dependencies.criticalPath.length} nodes</span></div>
+  </div>
+
+  {kg.dependencies.cycles.length > 0 && (
+    <section style="margin-bottom: 2rem;">
+      <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.75rem;">Dependency cycles</h2>
+      {kg.dependencies.cycles.map((cycle, i) => (
+        <p style="font-size: 0.82rem; font-family: var(--mono); margin: 0.2rem 0;">#{i + 1}: {cycle.map(entityName).join(' → ')}</p>
+      ))}
+    </section>
+  )}
+
+  <section style="margin-bottom: 2rem;">
+    <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.75rem;">Critical path</h2>
+    <p style="font-size: 0.82rem; font-family: var(--mono); margin: 0.2rem 0;">{kg.dependencies.criticalPath.map(entityName).join(' → ')}</p>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+    <section>
+      <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.75rem;">Highest fan-out (most dependencies)</h2>
+      <table class="eng-index-table" aria-label="Highest fan-out">
+        <thead><tr><th>Service</th><th>Depends on</th></tr></thead>
+        <tbody>
+          {mostDep.map((s) => (
+            <tr>
+              <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(s.id)}/`} style="color: var(--accent); text-decoration: none;">{s.name}</a></td>
+              <td>{fanOut(s.id)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.75rem;">Highest fan-in (most depended-on)</h2>
+      <table class="eng-index-table" aria-label="Highest fan-in">
+        <thead><tr><th>Service</th><th>Dependents</th></tr></thead>
+        <tbody>
+          {mostDependedOn.map((s) => (
+            <tr>
+              <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(s.id)}/`} style="color: var(--accent); text-decoration: none;">{s.name}</a></td>
+              <td>{fanIn(s.id)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <h2 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.75rem;">All dependency edges</h2>
+  <div style="overflow-x: auto;">
+    <table class="eng-index-table" aria-label="Dependency edges">
+      <thead><tr><th>Source</th><th>Depends on</th></tr></thead>
+      <tbody>
+        {edges.map((e) => (
+          <tr>
+            <td class="eng-index-title"><a href={`/engineering/kg/entity/${encodeURIComponent(e.source)}/`} style="color: var(--accent); text-decoration: none;">{entityName(e.source)}</a></td>
+            <td><a href={`/engineering/kg/entity/${encodeURIComponent(e.target)}/`} style="color: var(--accent); text-decoration: none;">{entityName(e.target)}</a></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</KgExplorerLayout>

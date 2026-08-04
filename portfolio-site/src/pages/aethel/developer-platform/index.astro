@@ -1,0 +1,182 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+
+const selfServiceCapabilities = [
+  { title: 'Namespace Provisioning', desc: 'Engineers request a new namespace via the platform CLI. Automatically provisioned with RBAC, network policies, resource quotas, and monitoring dashboards.' },
+  { title: 'Database Self-Service', desc: 'On-demand CloudNativePG instances with automated backups, connection pooling, and connection string injection into Kubernetes Secrets via External Secrets Operator.' },
+  { title: 'Kafka Topic Creation', desc: 'Self-service topic provisioning with configurable partitions, replication factor, retention policies, and schema registry integration.' },
+  { title: 'CI/CD Pipeline Templates', desc: 'Standardised GitHub Actions workflows for build, test, scan, and deploy. Teams customise via configuration, not code.' },
+  { title: 'Monitoring & Alerting', desc: 'Automatic Grafana dashboard generation from service annotations. SLO-based alerts created from declarative configuration.' },
+  { title: 'Secret Management', desc: 'Self-service secret provisioning via Vault UI or CLI. Automatic rotation, versioning, and Kubernetes Secret sync via External Secrets Operator.' },
+];
+
+const goldenPaths = [
+  { name: 'New Microservice', desc: 'Scaffold a new service with standard structure, CI/CD pipeline, Helm chart, monitoring, and ArgoCD deployment — in under 15 minutes.', steps: ['Run aethel-ctl scaffold service', 'Configure service metadata', 'Push to Git — ArgoCD syncs automatically'] },
+  { name: 'Database Provisioning', desc: 'Spin up a production-ready PostgreSQL instance with backups, monitoring, and connection secrets injected into your namespace.', steps: ['Run aethel-ctl db create', 'Configure instance size and HA mode', 'Connection string available in Secrets'] },
+  { name: 'Deploy to Production', desc: 'Standard deployment flow with automated canary analysis, progressive rollout, and automatic rollback on SLO breach.', steps: ['Push code to main branch', 'CI builds, tests, scans, signs image', 'Argo Rollouts manages canary deployment'] },
+  { name: 'Incident Response', desc: 'Structured incident response with automated paging, war room creation, timeline tracking, and post-mortem generation.', steps: ['Alert triggers PagerDuty', 'War room auto-created in Slack', 'Post-mortem template auto-generated'] },
+];
+
+const apiCatalogue = [
+  { name: 'Platform API', version: 'v2.4', desc: 'Core platform operations: namespace, database, topic, and secret management.' },
+  { name: 'Service Registry API', version: 'v1.8', desc: 'Service discovery, health checks, and dependency graph queries.' },
+  { name: 'Deployment API', version: 'v3.1', desc: 'Trigger deployments, query rollout status, and manage canary configurations.' },
+  { name: 'Observability API', version: 'v2.0', desc: 'Query metrics, logs, and traces. Create and manage dashboards and alerts.' },
+  { name: 'Cost API', version: 'v1.2', desc: 'Per-service cost attribution, budget queries, and optimisation recommendations.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Developer Platform | AETHEL Cloud"
+    description="AETHEL Cloud Internal Developer Platform (IDP): self-service capabilities, golden paths, API catalogue, and developer onboarding."
+    url="https://korab.space/aethel/developer-platform/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to developer platform</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">Developer Platform</h1>
+      <p class="eng-page-lead">
+        The AETHEL Internal Developer Platform (IDP) empowers engineers with self-service
+        capabilities, golden paths, and a curated API catalogue. Built on Backstage, it
+        reduces cognitive load and accelerates delivery.
+      </p>
+    </header>
+
+    <!-- IDP Architecture -->
+    <section aria-labelledby="arch-heading" style="margin-bottom: 3rem;">
+      <h2 id="arch-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">IDP Architecture</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">Internal Developer Platform — Architecture</h3>
+            <p class="arch-diagram-card-desc">How the IDP connects developer workflows to platform capabilities through Backstage, CLI tools, and self-service APIs.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">Backstage</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">aethel-ctl</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="idp-mermaid">
+          <pre><code class="language-mermaid">flowchart TB
+    Dev["Developer"] --> Portal["Backstage Portal"]
+    Dev --> CLI["aethel-ctl CLI"]
+
+    Portal --> SS["Self-Service APIs"]
+    CLI --> SS
+
+    SS --> NS["Namespace\nProvisioning"]
+    SS --> DB["Database\nProvisioning"]
+    SS --> Topic["Kafka Topic\nCreation"]
+    SS --> Secret["Secret\nManagement"]
+
+    Portal --> Catalogue["Service Catalogue"]
+    Portal --> Docs["Tech Docs"]
+    Portal --> Score["Maturity\nScorecards"]
+
+    SS --> ArgoCD["ArgoCD\nGitOps Deploy"]
+    SS --> Vault["Vault\nSecrets"]
+    SS --> Platform["Platform\nAPI"]</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Self-Service Capabilities -->
+    <section aria-labelledby="capabilities-heading" style="margin-bottom: 3rem;">
+      <h2 id="capabilities-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Self-Service Capabilities</h2>
+      <div class="eng-about-grid">
+        {selfServiceCapabilities.map(cap => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0 0 0.5rem;">{cap.title}</h3>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.6;">{cap.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Golden Paths -->
+    <section aria-labelledby="golden-heading" style="margin-bottom: 3rem;">
+      <h2 id="golden-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Golden Paths</h2>
+      <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+        {goldenPaths.map((gp, i) => (
+          <div style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+              <span style="width: 28px; height: 28px; border-radius: 50%; background: var(--aethel); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; flex-shrink: 0;">{i + 1}</span>
+              <h3 style="font-size: 1rem; font-weight: 700; color: var(--text); margin: 0;">{gp.name}</h3>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0 0 0.75rem; line-height: 1.6;">{gp.desc}</p>
+            <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+              {gp.steps.map((step, j) => (
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--muted);">
+                  <span style="font-family: var(--mono); font-size: 0.72rem; color: var(--aethel); font-weight: 600;">{j + 1}.</span>
+                  <code style="font-family: var(--mono); font-size: 0.78rem; color: var(--text); background: rgba(56,189,248,0.08); padding: 0.15rem 0.4rem; border-radius: 3px;">{step}</code>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- API Catalogue -->
+    <section aria-labelledby="api-heading" style="margin-bottom: 3rem;">
+      <h2 id="api-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">API Catalogue</h2>
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        {apiCatalogue.map(api => (
+          <div style="padding: 1.25rem 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius); display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--aethel); margin: 0; font-family: var(--mono); min-width: 180px;">{api.name}</h3>
+            <span style="font-family: var(--mono); font-size: 0.72rem; color: var(--subtle);">{api.version}</span>
+            <p style="font-size: 0.82rem; color: var(--muted); margin: 0; flex: 1;">{api.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Onboarding Flow -->
+    <section aria-labelledby="onboarding-heading">
+      <h2 id="onboarding-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Onboarding Flow</h2>
+      <div style="padding: 2rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          {[
+            { day: 'Day 1', task: 'Access granted: Backstage portal, GitHub org, Kubernetes clusters (read-only), Vault, Grafana.' },
+            { day: 'Day 2-3', task: 'Complete platform walkthrough: deploy a sample service using the "New Microservice" golden path.' },
+            { day: 'Week 1', task: 'Provision your team\'s namespace, database, and Kafka topics via aethel-ctl. Set up monitoring dashboards.' },
+            { day: 'Week 2', task: 'First production deployment via ArgoCD. On-call shadowing with SRE team. Incident response drill.' },
+            { day: 'Week 3+', task: 'Fully autonomous. Your team owns the service end-to-end. Platform team available for consultation.' },
+          ].map(item => (
+            <div style="display: flex; gap: 1rem; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid var(--aethel-border);">
+              <span style="font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: var(--aethel); min-width: 60px; flex-shrink: 0;">{item.day}</span>
+              <p style="font-size: 0.82rem; color: var(--muted); margin: 0; line-height: 1.6;">{item.task}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

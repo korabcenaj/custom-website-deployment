@@ -1,0 +1,156 @@
+---
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+
+const pipelineStages = [
+  { stage: 'Checkout', tool: 'actions/checkout', desc: 'Clone repository and fetch PR context. Checkout specific commit SHA for reproducibility.' },
+  { stage: 'Lint &amp; Format', tool: 'golangci-lint / prettier', desc: 'Static analysis, linting, and format checks. Fails fast on style violations before expensive build steps.' },
+  { stage: 'Unit Tests', tool: 'go test / jest', desc: 'Unit test suite with coverage enforcement (minimum 80%). Results uploaded to Codecov for trend tracking.' },
+  { stage: 'Build', tool: 'Docker Buildx', desc: 'Multi-architecture container build (amd64 + arm64). Layer caching via GitHub Actions cache and BuildKit.' },
+  { stage: 'Image Scan', tool: 'Trivy', desc: 'Vulnerability scanning of the container image against OS and language-specific CVE databases. CRITICAL findings block promotion.' },
+  { stage: 'Sign', tool: 'Cosign', desc: 'Keyless signing with Sigstore/Fulcio. Image provenance attestation via SLSA Level 3. Signature stored in OCI registry.' },
+  { stage: 'Push', tool: 'GHCR / ECR', desc: 'Push signed image to registry with Git SHA tag and semantic version tag. Triggers ArgoCD Image Updater webhook.' },
+  { stage: 'Deploy', tool: 'ArgoCD', desc: 'ArgoCD detects new image tag and syncs to staging. Manual approval gate for production promotion.' },
+];
+
+const testingStrategy = [
+  { title: 'Unit Tests', desc: 'Per-service unit tests with mocked dependencies. Coverage threshold enforced at 80%. Run on every PR.' },
+  { title: 'Integration Tests', desc: 'End-to-end service tests using testcontainers. Validate database migrations, API contracts, and message queue flows.' },
+  { title: 'Contract Tests', desc: 'Pact-based consumer-driven contract tests between services. Ensure API changes do not break downstream consumers.' },
+  { title: 'Security Scanning', desc: 'Trivy for container images, Trufflehog for secret detection in PRs, and OPA/Kyverno policy validation against manifests.' },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="CI/CD | AETHEL Cloud"
+    description="AETHEL Cloud CI/CD pipelines with GitHub Actions: build stages, testing strategy, image scanning with Trivy, signing with Cosign, and deployment promotion."
+    url="https://korab.space/aethel/ci-cd/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to ci-cd</a>
+  <EngineeringNav sectionLabel="AETHEL Cloud" isAethel={true} />
+
+  <main id="main" class="eng-page-container">
+    <AethelNotice />
+
+    <header class="eng-page-hero">
+      <div class="eng-page-eyebrow eng-page-eyebrow-aethel">
+        <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+        <span class="mini-label" style="color: var(--aethel);">AETHEL Cloud</span>
+      </div>
+      <h1 class="eng-page-title">CI/CD</h1>
+      <p class="eng-page-lead">
+        AETHEL Cloud runs 40+ deployments per day through GitHub Actions pipelines. Every change
+        goes through linting, testing, image scanning, and signing before reaching any cluster.
+        Promotion from staging to production requires manual approval with automated rollback
+        capabilities.
+      </p>
+    </header>
+
+    <!-- CI/CD stats -->
+    <div class="platform-metric-grid" style="margin-bottom: 3rem;">
+      {[
+        { label: 'Daily Deploys', value: '40+', sub: 'Across all services' },
+        { label: 'Pipeline Time', value: '< 8 min', sub: 'PR to image push' },
+        { label: 'Test Coverage', value: '80%+', sub: 'Minimum threshold' },
+        { label: 'Image Signing', value: 'Cosign', sub: 'Keyless / Sigstore' },
+        { label: 'Scan Tool', value: 'Trivy', sub: 'OS + language CVEs' },
+        { label: 'Rollback Time', value: '< 30s', sub: 'ArgoCD rollback' },
+      ].map(m => (
+        <div class="platform-metric" style="border-color: var(--aethel-border);">
+          <span class="platform-metric-label">{m.label}</span>
+          <span class="platform-metric-value" style="color: var(--aethel); font-size: clamp(0.8rem, 1.5vw, 1.2rem);">{m.value}</span>
+          <span class="platform-metric-sub">{m.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- Pipeline diagram -->
+    <section aria-labelledby="pipeline-heading" style="margin-bottom: 3rem;">
+      <h2 id="pipeline-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Build Pipeline</h2>
+      <div class="arch-diagram-card">
+        <div class="arch-diagram-card-header">
+          <div>
+            <h3 class="arch-diagram-card-title">GitHub Actions Pipeline</h3>
+            <p class="arch-diagram-card-desc">Every PR triggers the full pipeline. Images are scanned with Trivy and signed with Cosign before being pushed to the registry. ArgoCD picks up new tags and deploys to staging, with manual approval for production.</p>
+          </div>
+          <div class="arch-diagram-card-tags">
+            <span class="eng-tag-chip" style="pointer-events: none;">GitHub Actions</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">Trivy</span>
+            <span class="eng-tag-chip" style="pointer-events: none;">Cosign</span>
+          </div>
+        </div>
+        <div class="arch-diagram-wrapper" id="cicd-mermaid">
+          <pre><code class="language-mermaid">flowchart LR
+    PR["Pull Request"] --> Checkout["Checkout"]
+    Checkout --> Lint["Lint &amp; Format\ngolangci-lint"]
+    Lint --> Test["Unit Tests\n80% coverage"]
+    Test --> Build["Docker Buildx\namd64 + arm64"]
+    Build --> Scan["Trivy Scan\nCVE detection"]
+    Scan --> Sign["Cosign Sign\nSigstore/Fulcio"]
+    Sign --> Push["Push to GHCR\nSHA + semver tags"]
+    Push --> Staging["ArgoCD Sync\n→ Staging"]
+    Staging -->|"Manual approve"| Prod["ArgoCD Sync\n→ Production"]
+
+    Scan -->|"CRITICAL found"| Block["Block Pipeline"]
+    Staging -->|"Health check fail"| Rollback["Auto Rollback\n&lt; 30s"]</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pipeline Stages -->
+    <section aria-labelledby="stages-heading" style="margin-bottom: 3rem;">
+      <h2 id="stages-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Pipeline Stages</h2>
+      <div style="overflow-x: auto;">
+        <table class="eng-index-table" aria-label="Pipeline stages table">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Tool</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pipelineStages.map(s => (
+              <tr>
+                <td style="color: var(--text); font-weight: 600;">{s.stage}</td>
+                <td style="font-family: var(--mono); font-size: 0.82rem; color: var(--aethel);">{s.tool}</td>
+                <td style="color: var(--muted); font-size: 0.875rem;">{s.desc}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Testing Strategy -->
+    <section aria-labelledby="testing-heading" style="margin-bottom: 2rem;">
+      <h2 id="testing-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1.25rem;">Testing Strategy</h2>
+      <div class="eng-about-grid">
+        {testingStrategy.map(t => (
+          <div class="eng-about-section" style="padding: 1.5rem; background: var(--panel); border: 1px solid var(--aethel-border); border-radius: var(--radius);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem;">{t.title}</h3>
+            <p style="font-size: 0.875rem; color: var(--muted); margin: 0; line-height: 1.6;">{t.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/aethel/">AETHEL Cloud</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+</body>
+</html>

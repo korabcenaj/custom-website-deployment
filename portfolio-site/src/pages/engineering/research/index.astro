@@ -1,0 +1,110 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+
+const papers = (await getCollection('research', r => !r.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Research | AETHEL Cloud Engineering"
+    description="Whitepapers, benchmarks, and technical analysis from the AETHEL Cloud platform: performance experiments, capacity studies, and engineering findings."
+    url="https://korab.space/engineering/research/"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Technical Research</span>
+        </div>
+        <h1 class="eng-page-title">Research</h1>
+        <p class="eng-page-lead">
+          Whitepapers, benchmarks, and technical analysis from the AETHEL Cloud platform.
+          Performance experiments, capacity studies, and findings from production operations.
+        </p>
+      </header>
+
+      <AethelNotice />
+
+      <!-- Stats -->
+      <div class="platform-metric-grid" style="margin-bottom: 2.5rem;">
+        <div class="platform-metric">
+          <span class="platform-metric-label">Total Papers</span>
+          <span class="platform-metric-value">{papers.length}</span>
+        </div>
+        <div class="platform-metric">
+          <span class="platform-metric-label">Whitepapers</span>
+          <span class="platform-metric-value">{papers.filter(p => p.data.type === 'whitepaper').length}</span>
+        </div>
+        <div class="platform-metric">
+          <span class="platform-metric-label">Benchmarks</span>
+          <span class="platform-metric-value">{papers.filter(p => p.data.type === 'benchmark').length}</span>
+        </div>
+        <div class="platform-metric">
+          <span class="platform-metric-label">Experiments</span>
+          <span class="platform-metric-value">{papers.filter(p => p.data.type === 'experiment').length}</span>
+        </div>
+      </div>
+
+      <!-- Research table -->
+      <section aria-labelledby="research-table-heading">
+        <h2 id="research-table-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">All Research</h2>
+        <div style="overflow-x: auto;">
+          <table class="eng-index-table" aria-label="Research index">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Date</th>
+                <th>Tags</th>
+              </tr>
+            </thead>
+            <tbody>
+              {papers.map(paper => (
+                <tr>
+                  <td style="font-size: 0.82rem; text-transform: capitalize;">{paper.data.type}</td>
+                  <td class="eng-index-title">
+                    <a href={`/engineering/research/${paper.id}/`}>{paper.data.title}</a>
+                  </td>
+                  <td style="font-size: 0.82rem; color: var(--muted);">{paper.data.author}</td>
+                  <td style="font-size: 0.82rem; color: var(--subtle); white-space: nowrap;">
+                    {new Date(paper.data.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}
+                  </td>
+                  <td style="font-size: 0.82rem; color: var(--subtle);">
+                    {paper.data.tags.slice(0, 3).join(', ')}
+                  </td>
+                </tr>
+              ))}
+              {papers.length === 0 && (
+                <tr><td colspan="5" style="text-align: center; color: var(--subtle); padding: 3rem;">No research papers published yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/blog/">Blog</a>
+    </div>
+  </footer>
+</body>
+</html>

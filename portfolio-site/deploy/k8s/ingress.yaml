@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: portfolio-web
+  namespace: portfolio
+  labels:
+    app: portfolio
+    component: web
+  annotations:
+    # Traefik handles TLS at the entrypoint level; no additional annotations needed for HTTP-only
+    # Uncomment below for HTTPS with cert-manager
+    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: portfolio.local.lan
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: portfolio-web
+            port:
+              number: 80
+  # Uncomment to enable HTTPS
+  # tls:
+  # - hosts:
+  #   - portfolio.local.lan
+  #   secretName: portfolio-tls

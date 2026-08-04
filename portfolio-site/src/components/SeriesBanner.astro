@@ -1,0 +1,51 @@
+---
+/**
+ * SeriesBanner.astro — Series progress indicator for blog articles.
+ * Shows which part of a series the reader is on and links to adjacent parts.
+ */
+interface Props {
+  series: string;
+  order: number;
+  total: number;
+  prevSlug?: string;
+  prevTitle?: string;
+  nextSlug?: string;
+  nextTitle?: string;
+  section?: string;
+}
+const {
+  series,
+  order,
+  total,
+  prevSlug,
+  prevTitle,
+  nextSlug,
+  nextTitle,
+  section = '/engineering/blog',
+} = Astro.props;
+---
+
+<div class="series-banner" aria-label={`Part ${order} of ${total} in the series: ${series}`}>
+  <div class="series-banner-header">
+    <span class="mini-label">Series</span>
+    <strong class="series-banner-name">{series}</strong>
+    <span class="series-banner-progress">Part {order} of {total}</span>
+  </div>
+  <div class="series-banner-track" aria-hidden="true">
+    {Array.from({ length: total }).map((_, i) => (
+      <span class={`series-dot ${i + 1 === order ? 'series-dot-active' : i + 1 < order ? 'series-dot-done' : ''}`}></span>
+    ))}
+  </div>
+  <div class="series-banner-nav">
+    {prevSlug && (
+      <a href={`${section}/${prevSlug}/`} class="series-nav-link series-nav-prev">
+        <span aria-hidden="true">←</span> {prevTitle ?? 'Previous'}
+      </a>
+    )}
+    {nextSlug && (
+      <a href={`${section}/${nextSlug}/`} class="series-nav-link series-nav-next">
+        {nextTitle ?? 'Next'} <span aria-hidden="true">→</span>
+      </a>
+    )}
+  </div>
+</div>

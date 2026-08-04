@@ -1,0 +1,29 @@
+flowchart LR
+  subgraph backup[Backup verification]
+    select[Select approved resources] --> sanitize[Sanitize exports]
+    sanitize --> exclude[Exclude Secret values]
+    exclude --> compress[Compress archive]
+    compress --> encrypt[Encrypt archive]
+    encrypt --> auth[Authenticate]
+    auth --> upload[Upload]
+    upload --> verify[Verify remote object]
+    verify --> emit[Emit metrics and logs]
+    emit --> retention[Apply lifecycle retention]
+  end
+  subgraph restore[Restore validation]
+    choose[Select backup] --> download[Download]
+    download --> integrity[Verify integrity]
+    integrity --> decrypt[Decrypt]
+    decrypt --> inspect[Inspect contents]
+    inspect --> dryrun[Dry-run restore]
+    dryrun --> controlled[Controlled application]
+    controlled --> post[Post-restore verification]
+  end
+  verify -.-> choose
+  inspect -.-> note[Current evidence: decrypt/list inspection; no live apply claim]
+  classDef backup fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef restore fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef note fill:#fef3c7,stroke:#d97706,color:#0f172a
+  class select,sanitize,exclude,compress,encrypt,auth,upload,verify,emit,retention backup
+  class choose,download,integrity,decrypt,inspect,dryrun,controlled,post restore
+  class note note

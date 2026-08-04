@@ -1,0 +1,132 @@
+---
+import { getCollection, render } from 'astro:content';
+import SEOHead from '../../../components/SEOHead.astro';
+import EngineeringNav from '../../../components/EngineeringNav.astro';
+import TableOfContents from '../../../components/TableOfContents.astro';
+import MermaidDiagram from '../../../components/MermaidDiagram.astro';
+import CopyCode from '../../../components/CopyCode.astro';
+import AethelNotice from '../../../components/AethelNotice.astro';
+import { formatDate } from '../../../lib/content-utils';
+
+/**
+ * Release note detail page.
+ */
+export async function getStaticPaths() {
+  const releases = await getCollection('releases', (r) => !r.data.draft);
+  return releases.map((release) => ({
+    params: { slug: release.id },
+    props: { release },
+  }));
+}
+
+const { release } = Astro.props;
+const { Content, headings } = await render(release);
+
+const typeLabels: Record<string, string> = {
+  major: '🚀 Major',
+  minor: '✨ Minor',
+  patch: '🔧 Patch',
+  hotfix: '🔥 Hotfix',
+};
+
+const sorted = (await getCollection('releases', (r) => !r.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const idx = sorted.findIndex((r) => r.id === release.id);
+const prev = idx > 0 ? sorted[idx - 1] : undefined;
+const next = idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : undefined;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`v${release.data.version} — ${release.data.title} | Release Notes`}
+    description={release.data.description}
+    url={`https://korab.space/engineering/releases/${release.id}/`}
+    type="article"
+    publishedDate={release.data.date}
+    author={release.data.author}
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#release-content">Skip to release notes</a>
+  <EngineeringNav />
+
+  <div class="eng-article-shell">
+    <aside class="eng-toc-sidebar" aria-label="Release navigation">
+      <TableOfContents headings={headings} />
+    </aside>
+
+    <main id="release-content" class="eng-article-main">
+      <nav class="eng-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/engineering/">Engineering</a></li>
+          <li><a href="/engineering/releases/">Release Notes</a></li>
+          <li aria-current="page">v{release.data.version}</li>
+        </ol>
+      </nav>
+
+      <article class="eng-article">
+        <header class="eng-article-header">
+          <div class="eng-article-meta">
+            <span class="mini-label">{typeLabels[release.data.type] ?? release.data.type}</span>
+            <span class="eng-byline-date">{formatDate(release.data.date)}</span>
+          </div>
+          <h1 class="eng-article-title">v{release.data.version} — {release.data.title}</h1>
+          <p class="eng-article-desc">{release.data.description}</p>
+          <div class="eng-article-byline">
+            <span class="eng-byline-author"><strong>{release.data.author}</strong></span>
+            {release.data.tags.length > 0 && (
+              <span style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                {release.data.tags.map((t) => (
+                  <span class="eng-tag-chip" style="pointer-events: none;">{t}</span>
+                ))}
+              </span>
+            )}
+          </div>
+        </header>
+
+        <AethelNotice />
+
+        <div class="eng-article-body prose">
+          <Content />
+        </div>
+
+        <footer style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line);">
+          <a href="/engineering/releases/" style="color: var(--accent); text-decoration: none; font-weight: 600;">← Back to Release Notes</a>
+        </footer>
+
+        {(prev || next) && (
+          <nav class="eng-article-nav" aria-label="Release navigation" style="display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border, #2a2a2a);">
+            {next ? (
+              <a href={`/engineering/releases/${next.id}/`} class="eng-article-nav-link" style="flex: 1; text-align: left;">
+                <span style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.25rem;">&larr; Newer</span>
+                <span style="font-size: 0.95rem; color: var(--text, #e0e0e0);">v{next.data.version} — {next.data.title}</span>
+              </a>
+            ) : <span style="flex: 1;"></span>}
+            {prev ? (
+              <a href={`/engineering/releases/${prev.id}/`} class="eng-article-nav-link" style="flex: 1; text-align: right;">
+                <span style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 0.25rem;">Older &rarr;</span>
+                <span style="font-size: 0.95rem; color: var(--text, #e0e0e0);">v{prev.data.version} — {prev.data.title}</span>
+              </a>
+            ) : <span style="flex: 1;"></span>}
+          </nav>
+        )}
+      </article>
+    </main>
+  </div>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/engineering/releases/">Release Notes</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/">Portfolio</a>
+    </div>
+  </footer>
+
+  <MermaidDiagram />
+
+  <CopyCode />
+</body>
+</html>

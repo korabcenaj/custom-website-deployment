@@ -1,0 +1,100 @@
+---
+import { getCollection, render } from 'astro:content';
+import BlogLayout from '../../../components/BlogLayout.astro';
+import RelatedArticles from '../../../components/RelatedArticles.astro';
+import RelatedContent from '../../../components/RelatedContent.astro';
+import { relatedGroupsForTerms } from '../../../lib/content-graph';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', p => !p.data.draft);
+  return posts.map(post => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+
+// Reading time: prefer frontmatter value, fall back to auto-calculated from remark plugin
+const readingTime = post.data.readingTime ?? remarkPluginFrontmatter?.readingTime;
+
+// All non-draft posts sorted chronologically for general prev/next navigation
+const allPosts = await getCollection('blog', p => !p.data.draft);
+const allPostsSorted = [...allPosts].sort(
+  (a, b) => new Date(a.data.date).getTime() - new Date(b.data.date).getTime()
+);
+
+// General chronological prev/next (across ALL posts)
+const globalIdx = allPostsSorted.findIndex(p => p.id === post.id);
+let generalPrev = globalIdx > 0 ? allPostsSorted[globalIdx - 1] : undefined;
+let generalNext = globalIdx < allPostsSorted.length - 1 ? allPostsSorted[globalIdx + 1] : undefined;
+
+// Series context: find sibling posts (series nav takes priority)
+const { series, seriesOrder } = post.data;
+let prevPost, nextPost, seriesTotal = 0;
+if (series) {
+  const seriesPosts = (await getCollection('blog', p => p.data.series === series && !p.data.draft))
+    .sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0));
+  seriesTotal = seriesPosts.length;
+  const idx = seriesPosts.findIndex(p => p.id === post.id);
+  prevPost = idx > 0 ? seriesPosts[idx - 1] : undefined;
+  nextPost = idx < seriesPosts.length - 1 ? seriesPosts[idx + 1] : undefined;
+}
+
+// Use series nav when available, otherwise fall back to general chronological nav
+const displayPrev = prevPost ?? generalPrev;
+const displayNext = nextPost ?? generalNext;
+
+const { categories, tags } = post.data;
+
+// Content-graph cross-links: projects, docs, research, talks + KG records
+// related to this article's categories and tags.
+const [docs, papers] = await Promise.all([
+  getCollection('docs', (d) => !d.data.draft),
+  getCollection('research', (r) => !r.data.draft),
+]);
+const contentIndex = {
+  blog: allPosts.map((p) => ({ id: p.id, title: p.data.title, description: p.data.description, tags: p.data.tags, categories: p.data.categories })),
+  docs: docs.map((d) => ({ slug: d.data.slug, title: d.data.title, description: d.data.description, tags: d.data.tags, category: d.data.category })),
+  research: papers.map((r) => ({ id: r.id, title: r.data.title, description: r.data.description, tags: r.data.tags })),
+};
+const crossLinkGroups = relatedGroupsForTerms([...tags, ...categories], contentIndex, {
+  excludeArticle: post.id,
+  showArticles: false,
+  articleLimit: 3,
+  docLimit: 2,
+  researchLimit: 2,
+  projectLimit: 3,
+});
+---
+
+<BlogLayout
+  title={post.data.title}
+  description={post.data.description}
+  date={post.data.date}
+  updated={post.data.updated}
+  author={post.data.author}
+  categories={post.data.categories}
+  tags={post.data.tags}
+  series={post.data.series}
+  seriesOrder={post.data.seriesOrder}
+  seriesTotal={seriesTotal || undefined}
+  readingTime={readingTime}
+  headings={headings}
+  slug={post.id}
+  image={post.data.image}
+  prevPost={displayPrev ? { title: displayPrev.data.title, slug: displayPrev.id } : undefined}
+  nextPost={displayNext ? { title: displayNext.data.title, slug: displayNext.id } : undefined}
+>
+  <Content />
+</BlogLayout>
+
+<RelatedArticles currentSlug={post.id} currentCategories={categories} currentTags={tags} allPosts={allPosts} />
+
+<RelatedContent
+  title="See it in the wider platform"
+  lead="This article is one node in the engineering knowledge graph — follow the trail to the projects, documentation, research, and decision records that implement the same ideas."
+  groups={crossLinkGroups}
+  seeAll={{ label: 'Browse the Engineering Hub', href: '/engineering/' }}
+/>

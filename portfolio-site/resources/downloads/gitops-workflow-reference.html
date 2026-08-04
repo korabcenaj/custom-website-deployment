@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GitOps Workflow Reference — AETHEL Cloud Engineering</title>
+<link rel="stylesheet" href="../styles/resource.css">
+</head>
+<body class="doc-body">
+  <header class="resource-header">
+    <p class="kicker">Reference · GitOps</p>
+    <h1>GitOps Workflow Reference</h1>
+    <p>End-to-end GitOps workflow reference: repository structure, ArgoCD configuration, environment promotion, and rollback procedures.</p>
+  </header>
+
+  <h2>Principles</h2>
+  <ul>
+    <li><strong>Git is the single source of truth</strong> for desired state; the cluster always converges to it.</li>
+    <li><strong>Declarative configuration</strong> — no imperative changes; drift is reverted.</li>
+    <li><strong>Everything is reviewable</strong> — changes flow through pull requests.</li>
+    <li><strong>No secrets in Git</strong> — reference external secrets (e.g. Vault) instead.</li>
+  </ul>
+
+  <h2>Repository Structure</h2>
+  <pre><code>gitops/
+  apps/
+    billing/
+      base/            # shared manifest set
+        deployment.yaml
+        service.yaml
+      overlays/
+        dev/
+        staging/
+        prod/
+    payments/...
+  infrastructure/      # namespaces, CRDs, cluster add-ons
+  applicationset.yaml  # root ApplicationSet (App-of-Apps)
+  policies/            # Kyverno/OPA policies</code></pre>
+
+  <h2>ArgoCD ApplicationSet (App-of-Apps)</h2>
+  <pre><code>apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata: {name: apps}
+spec:
+  goTemplate: true
+  generators:
+  - git:
+      repoURL: https://git.example.com/gitops
+      directories:
+      - path: apps/*
+  template:
+    metadata:
+      name: '{{.path.basename}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://git.example.com/gitops
+        path: '{{.path}}/overlays/{{.targetEnvironment}}'
+      destination: {server: '{{.cluster}}', namespace: '{{.path.basename}}'}
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true</code></pre>
+
+  <h2>Environment Promotion</h2>
+  <ol>
+    <li>Merge to <code>main</code> → CI builds and validates the image.</li>
+    <li>Open a promotion PR updating the image tag in <code>overlays/dev</code>.</li>
+    <li>ArgoCD auto-syncs dev once merged; automated tests validate.</li>
+    <li>Promote staging with a canary/analysis gate (Argo Rollouts).</li>
+    <li>Promote production with a manual approval step and rollback window.</li>
+  </ol>
+
+  <h2>Secrets</h2>
+  <pre><code>apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata: {name: db-credentials}
+spec:
+  secretStoreRef: {name: vault, kind: SecretStore}
+  target: {name: db-credentials}
+  data:
+  - secretKey: password
+    remoteRef: {key: kv/data/db, property: password}</code></pre>
+
+  <h2>Rollback Procedure</h2>
+  <div class="callout warn"><strong>Rollback is a revert, not a fix.</strong> Revert the offending change to the last-known-good revision, not a forward fix, unless the forward fix is verified.</div>
+  <ol>
+    <li>Identify the last-known-good revision in Git (or <code>argocd app history</code>).</li>
+    <li>Revert the change and merge; ArgoCD converges the cluster back.</li>
+    <li>Verify health and SLOs; hold the revert window long enough to confirm.</li>
+    <li>Log the incident and the decision; investigate root cause separately.</li>
+  </ol>
+
+  <h2>Drift &amp; Sync Policies</h2>
+  <ul>
+    <li><code>selfHeal: true</code> — automatic re-convergence of manual changes.</li>
+    <li><code>prune: true</code> — remove resources no longer in Git (careful with data).</li>
+    <li>Sync windows to pause automatic syncs during maintenance.</li>
+    <li>Alert on sync failures and drift; route to on-call.</li>
+  </ul>
+
+  <div class="callout ok"><strong>Golden rule:</strong> if it is not in Git, it does not exist in the cluster.</div>
+
+  <footer class="resource-footer">AETHEL Cloud Engineering · Korab Cenaj · Reference material · 2026</footer>
+</body>
+</html>

@@ -1,0 +1,219 @@
+---
+import SEOHead from '../../components/SEOHead.astro';
+import EngineeringNav from '../../components/EngineeringNav.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getCollection } from 'astro:content';
+import {
+  relatedProjects,
+  relatedArticles,
+  relatedDocs,
+  relatedGroupsForTerms,
+} from '../../lib/content-graph';
+
+const experience = [
+  {
+    date: 'May 2023 — July 2026',
+    title: 'IT Application Specialist',
+    company: 'CGI Inc. · Wroclaw, Poland',
+    summary: 'Enterprise application and infrastructure operations: LDAP/Active Directory identity migration for 300+ users, CI/CD and automated release workflows, Ansible-based Infrastructure as Code, and Docker containerization.',
+    terms: ['LDAP', 'Active Directory', 'Ansible', 'Docker', 'CI/CD', 'Automation', 'Kubernetes', 'GitOps', 'Identity', 'Linux'],
+    articles: ['building-aethel-cloud-part-1', 'kubernetes-gateway-api-production'],
+  },
+  {
+    date: 'September 2020 — April 2023',
+    title: 'Business Application Support',
+    company: 'IBM · Wroclaw, Poland',
+    summary: 'Service Management and L2/L3 support for critical customer-facing applications across Linux, AIX, Unix, and Windows Server, including WebSphere/Tomcat/nginx administration, SQL Server and MySQL support, and IBM Tivoli Workload Scheduler automation.',
+    terms: ['Linux', 'Python', 'Bash', 'Recovery', 'Backup', 'Observability', 'Monitoring', 'Automation', 'Batch', 'Scheduling'],
+    articles: ['backup-does-not-prove-recoverability', 'tracing-dns-to-pod'],
+  },
+];
+
+const topSkills = [
+  'Kubernetes', 'Terraform', 'AWS', 'GCP', 'ArgoCD',
+  'Helm', 'Python', 'Go', 'Prometheus', 'Grafana',
+];
+
+// Content index for related-content lookups.
+const [posts, docs] = await Promise.all([
+  getCollection('blog', (p) => !p.data.draft),
+  getCollection('docs', (d) => !d.data.draft),
+]);
+const index = {
+  blog: posts.map((p) => ({ id: p.id, title: p.data.title, description: p.data.description, tags: p.data.tags, categories: p.data.categories })),
+  docs: docs.map((d) => ({ slug: d.data.slug, title: d.data.title, description: d.data.description, tags: d.data.tags, category: d.data.category })),
+};
+
+// Evidence per experience entry: projects + articles + docs + engineering records.
+const evidenceByEntry = experience.map((entry) => {
+  const projects = relatedProjects(entry.terms, undefined, 4);
+  const articles = relatedArticles(entry.terms, index, undefined, 3);
+  const docsList = relatedDocs(entry.terms, index, undefined, 3);
+  const groups = relatedGroupsForTerms(entry.terms, index, {
+    showProjects: false,
+    showArticles: false,
+    showDocs: false,
+    showTalks: true,
+    showKg: true,
+  });
+  return { entry, projects, articles, docs: docsList, groups };
+});
+
+const skillAnchor = (skill: string) =>
+  skill.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const resumeJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Korab Cenaj',
+  url: 'https://korab.space/resume/',
+  jobTitle: 'Senior Platform Engineer',
+  knowsAbout: topSkills,
+  hasOccupation: experience.map((e) => ({
+    '@type': 'Occupation',
+    name: e.title,
+    description: e.summary,
+    startDate: e.date.split('—')[0].trim(),
+  })),
+}).replace(/</g, '\\u003c');
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title="Resume | Korab Cenaj"
+    description="Resume of Korab Cenaj — Senior Platform Engineer. Experience, education, certifications, and technical skills, each linked to public engineering evidence."
+    url="https://korab.space/resume/"
+  />
+  <script type="application/ld+json" set:html={resumeJsonLd} />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <EngineeringNav section="about" />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Hero -->
+      <header class="eng-page-hero" style="padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 3rem;">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">Korab Cenaj</span>
+        </div>
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'About', href: '/about/' },
+            { label: 'Resume' },
+          ]}
+        />
+        <h1 class="eng-page-title">
+          Resume
+        </h1>
+        <p class="eng-page-lead">
+          Senior Platform Engineer with nearly six years of enterprise production operations
+          experience in infrastructure, cloud, and developer platform engineering. Every claim
+          below links to the public evidence behind it.
+        </p>
+        <div class="eng-evidence-trail" style="margin-top: 1rem;">
+          <span class="eng-evidence-trail-label">Start here</span>
+          <a href="/Resume.pdf" download class="eng-evidence-link">Download PDF resume</a>
+          <a href="/experience/" class="eng-evidence-link">Career timeline</a>
+          <a href="/projects/" class="eng-evidence-link">Project catalogue</a>
+          <a href="/skills/" class="eng-evidence-link">Skills with evidence</a>
+        </div>
+      </header>
+
+      <!-- Summary -->
+      <section class="eng-resume-section">
+        <h2 class="eng-resume-section-title">Summary</h2>
+        <p style="color: var(--muted); font-size: 0.92rem; line-height: 1.7;">
+          Infrastructure and Platform Engineer with nearly six years of enterprise production
+          operations experience designing, building, and operating reliable systems. Deep
+          expertise in Kubernetes, Terraform, multi-cloud architecture (AWS, GCP, OCI),
+          GitOps, and observability. Passionate about platform thinking, developer experience,
+          and automation-first engineering culture.
+        </p>
+      </section>
+
+      <!-- Experience -->
+      <section class="eng-resume-section">
+        <h2 class="eng-resume-section-title">Experience</h2>
+        {evidenceByEntry.map(({ entry, projects, articles, docs: docsList, groups }) => (
+          <div class="eng-resume-entry">
+            <div class="eng-resume-entry-header">
+              <div>
+                <h3 class="eng-resume-entry-title">{entry.title}</h3>
+                <p class="eng-resume-entry-subtitle">{entry.company}</p>
+              </div>
+              <span class="eng-resume-entry-date">{entry.date}</span>
+            </div>
+            <p style="color: var(--muted); font-size: 0.88rem; line-height: 1.6; margin: 0.5rem 0 0;">{entry.summary}</p>
+
+            {projects.length > 0 && (
+              <div class="eng-evidence-trail" style="margin-top: 0.75rem;" aria-label={`Projects evidence for ${entry.title}`}>
+                <span class="eng-evidence-trail-label">Supporting projects</span>
+                {projects.map(p => (
+                  <a href={`/projects/${p.slug}/`} class="eng-evidence-link">{p.title}</a>
+                ))}
+              </div>
+            )}
+            {articles.length > 0 && (
+              <div class="eng-evidence-trail" aria-label={`Articles evidence for ${entry.title}`}>
+                <span class="eng-evidence-trail-label">Supporting articles</span>
+                {articles.map(a => (
+                  <a href={`/engineering/blog/${a.id}/`} class="eng-evidence-link">{a.title}</a>
+                ))}
+              </div>
+            )}
+            {docsList.length > 0 && (
+              <div class="eng-evidence-trail" aria-label={`Documentation evidence for ${entry.title}`}>
+                <span class="eng-evidence-trail-label">Platform documentation</span>
+                {docsList.map(d => (
+                  <a href={`/engineering/docs/${d.slug}/`} class="eng-evidence-link">{d.title}</a>
+                ))}
+              </div>
+            )}
+            {groups.length > 0 && (
+              <div class="eng-evidence-trail" aria-label={`Engineering records for ${entry.title}`}>
+                <span class="eng-evidence-trail-label">Engineering records</span>
+                {groups.flatMap(g => g.items).slice(0, 4).map(item => (
+                  <a href={item.href} class="eng-evidence-link">{item.title}</a>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </section>
+
+      <!-- Skills -->
+      <section class="eng-resume-section">
+        <h2 class="eng-resume-section-title">Key Skills</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+          {topSkills.map(skill => (
+            <a
+              href={`/skills/#${skillAnchor(skill)}`}
+              class="eng-evidence-link"
+            >{skill}</a>
+          ))}
+        </div>
+        <p style="color: var(--subtle); font-size: 0.78rem; margin: 0.75rem 0 0; line-height: 1.5;">
+          Each skill links to its evidence trail on the <a href="/skills/" style="color: var(--accent);">skills page</a>.
+        </p>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/projects/">Projects</a>
+      <a href="/experience/">Experience</a>
+      <a href="/skills/">Skills</a>
+      <a href="/engineering/">Engineering Hub</a>
+    </div>
+  </footer>
+</body>
+</html>

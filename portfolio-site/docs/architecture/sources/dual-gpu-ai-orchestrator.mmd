@@ -1,0 +1,52 @@
+flowchart LR
+  subgraph client[Operator interface]
+    ui[React dashboard]
+  end
+
+  subgraph control[Control plane]
+    api[FastAPI gateway]
+    db[(PostgreSQL job state)]
+    dispatch[Celery dispatcher]
+    broker[(Redis queues and events)]
+    api --> db
+    api --> dispatch --> broker
+    broker -. status events .-> api
+  end
+
+  subgraph compute[Device-specific workers]
+    vision[Intel vision worker<br/>OpenVINO or CPU fallback]
+    llm[AMD language-model worker<br/>Vulkan or CPU fallback]
+    models[(Runtime model volumes)]
+    models --> vision
+    models --> llm
+  end
+
+  subgraph observe[Operations]
+    metrics[Prometheus metrics]
+    dashboards[Grafana dashboards]
+    metrics --> dashboards
+  end
+
+  ui --> api
+  api -. live status .-> ui
+  broker -->|vision queue| vision
+  broker -->|language-model queue| llm
+  vision --> db
+  llm --> db
+  api --> metrics
+  broker --> metrics
+  db --> metrics
+
+  boundary[Hosted CI validates contracts, builds, and rendered configuration<br/>GPU execution and throughput require separate hardware evidence]
+  boundary -. evidence boundary .-> compute
+
+  classDef interface fill:#e0f2fe,stroke:#0284c7,color:#0f172a
+  classDef control fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef compute fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef operations fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef boundary fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  class ui interface
+  class api,db,dispatch,broker control
+  class vision,llm,models compute
+  class metrics,dashboards operations
+  class boundary boundary

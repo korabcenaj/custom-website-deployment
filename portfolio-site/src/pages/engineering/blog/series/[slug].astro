@@ -1,0 +1,95 @@
+---
+import { getCollection } from 'astro:content';
+import SEOHead from '../../../../components/SEOHead.astro';
+import EngineeringNav from '../../../../components/EngineeringNav.astro';
+import BlogCard from '../../../../components/BlogCard.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', p => !p.data.draft && p.data.series);
+  const seriesMap = new Map();
+  for (const post of posts) {
+    const slug = post.data.series.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    if (!seriesMap.has(slug)) seriesMap.set(slug, { name: post.data.series, posts: [] });
+    seriesMap.get(slug).posts.push(post);
+  }
+  return [...seriesMap.entries()].map(([slug, { name, posts }]) => ({
+    params: { slug },
+    props: {
+      seriesName: name,
+      posts: posts.sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0)),
+    },
+  }));
+}
+
+const { seriesName, posts } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <SEOHead
+    title={`${seriesName} Series | AETHEL Cloud Engineering`}
+    description={`All articles in the "${seriesName}" series — technical articles on Platform Engineering, Kubernetes, GitOps, SRE, and Cloud Infrastructure.`}
+    url={`https://korab.space/engineering/blog/series/${Astro.params.slug}/`}
+    rssHref="/engineering/rss.xml"
+    rssTitle="AETHEL Cloud Engineering — Articles"
+  />
+</head>
+<body class="eng-body">
+  <a class="skip-link" href="#main">Skip to articles</a>
+  <EngineeringNav />
+
+  <main id="main">
+    <div class="eng-page-container">
+
+      <!-- Header -->
+      <header class="eng-page-hero">
+        <div class="eng-page-eyebrow">
+          <span class="eng-page-eyebrow-line" aria-hidden="true"></span>
+          <span class="mini-label">
+            <a href="/engineering/blog/" style="color: var(--subtle); text-decoration: none;">Blog</a> / Series
+          </span>
+        </div>
+        <h1 class="eng-page-title">{seriesName}</h1>
+        <p class="eng-page-lead">
+          A multi-part series covering topics in depth, grounded in real production experience.
+        </p>
+      </header>
+
+      <!-- Series articles -->
+      <section aria-labelledby="series-articles-heading">
+        <h2 id="series-articles-heading" style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--subtle); font-family: var(--mono); margin-bottom: 1rem;">
+          Articles in this series <span style="color: var(--accent);">{posts.length}</span>
+        </h2>
+        <ol class="eng-series-list" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 1rem;">
+          {posts.map((post, i) => (
+            <li class="eng-series-item">
+              <BlogCard
+                title={post.data.title}
+                description={post.data.description}
+                slug={post.id}
+                date={post.data.date}
+                categories={post.data.categories}
+                tags={post.data.tags}
+                series={post.data.series}
+                readingTime={post.data.readingTime}
+                partLabel={`Part ${post.data.seriesOrder ?? i + 1}`}
+              />
+            </li>
+          ))}
+        </ol>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer eng-footer">
+    <p>Korab Cenaj | Infrastructure and Platform Engineer</p>
+    <div class="footer-links">
+      <a href="/">Portfolio</a>
+      <a href="/engineering/">Engineering Hub</a>
+      <a href="/engineering/blog/">All Articles</a>
+      <a href="/engineering/rss.xml">RSS</a>
+    </div>
+  </footer>
+</body>
+</html>
